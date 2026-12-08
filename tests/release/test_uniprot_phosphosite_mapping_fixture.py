@@ -490,6 +490,26 @@ def test_verifier_detects_a_changed_expected_window(
     assert any("SHA-256 differs from MANIFEST.json" in problem for problem in problems)
 
 
+def test_verifier_detects_a_changed_group_composition(
+    verifier: ModuleType,
+    fixture_copy: Path,
+) -> None:
+    path = fixture_copy / "expected" / "expected_results.json"
+    data = json.loads(path.read_bytes())
+    case = _cases(data)["shared-group-same-position"]
+    case["benchmark_expectation"]["shared_group"]["composition"] = (
+        "shared_differing_positions"
+    )
+    path.write_bytes((json.dumps(data, indent=2) + "\n").encode("utf-8"))
+
+    assert any(
+        problem.startswith(
+            "shared-group-same-position: benchmark_expectation: shared_group.composition"
+        )
+        for problem in _problems(verifier, fixture_copy)
+    )
+
+
 def test_verifier_detects_a_changed_input_residue(
     verifier: ModuleType,
     fixture_copy: Path,

@@ -53,14 +53,31 @@ the same scientific counts.
   window and an independently derived reference window. All comparable
   windows matched exactly, including 394 staged windows padded at a protein
   terminus (179 N-terminal and 215 C-terminal).
-- **Annotations.** Coverage requires a uniquely mapped, sequence-consistent
-  site comparable to the pinned annotation set. A site with no annotation
+- **Annotations.** Coverage requires a sequence-consistent site comparable
+  to the pinned annotation set. The headline includes shared groups judged
+  on the carried accession and position. For strictly uniquely mapped
+  sites, see the single-member row below. A site with no annotation
   or only non-qualifying evidence has unknown phosphorylation status in
   the reference and contributes to the denominator only. A sequence-consistent
   isoform site without an annotation in its own coordinates or a verified
   canonical projection has no annotation comparison (24 staged, 6 retained).
   Among staged qualifiers, 2,133 used canonical coordinates, 32 used
   isoform coordinates and 874 used verified canonical projections. [Reference evidence and coordinate policy](reference-and-fixture.md)
+
+### Agreement and annotation coverage by protein-group composition
+
+The breakdown joins the published staged-row outcomes to the source
+`Proteins` and `Positions within proteins` cells by row ID. All 4,798
+sequence-agreement rows also agree on the sequence window. Coverage divides
+the qualifying annotation count by the qualifying plus no qualifying
+annotation counts. [Group composition rules](mapping-benchmark.md#55-protein-group-composition)
+
+| Group composition of sequence-agreement rows | Rows | Qualifying annotation | No qualifying annotation | Not comparable | Coverage |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Single member | 1,355 | 858 | 479 | 18 | 858 / 1,337 |
+| Shared, every member at the same position | 930 | 607 | 321 | 2 | 607 / 928 |
+| Shared, members at differing positions | 2,513 | 1,574 | 935 | 4 | 1,574 / 2,509 |
+| Total | 4,798 | 3,039 | 1,735 | 24 | 3,039 / 4,774 |
 
 ### Workflow and attrition
 

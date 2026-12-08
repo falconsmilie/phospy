@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import csv
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -56,6 +57,13 @@ class BenchmarkInputError(Exception):
     """The staged table cannot be read the way the benchmark requires."""
 
 
+class GroupComposition(StrEnum):
+    SINGLE_MEMBER = "single_member"
+    SHARED_SAME_POSITION = "shared_same_position"
+    SHARED_DIFFERING_POSITIONS = "shared_differing_positions"
+    UNREADABLE = "unreadable"
+
+
 @dataclass(frozen=True, slots=True)
 class StagedRow:
     """One row of the site table: one modified residue within one protein group."""
@@ -67,6 +75,7 @@ class StagedRow:
     sequence_windows: tuple[str, ...]
     proteins: tuple[str, ...]
     positions_within_proteins: tuple[int, ...]
+    group_composition: GroupComposition
     leading_proteins: str
     gene_names: str
     localization_prob: str
@@ -105,6 +114,7 @@ class StagedRow:
             "member_count": len(self.proteins),
             "positions_differ": len(set(self.positions_within_proteins)) > 1,
             "window_count": len(self.sequence_windows),
+            "composition": self.group_composition.value,
         }
 
     def input_block(self) -> dict[str, Any]:
@@ -160,6 +170,8 @@ def parse_staged_rows(table: pd.DataFrame) -> list[StagedRow]:
                 f"value in every row for lineage; offending value: {row_id!r}"
             )
         seen.add(row_id)
+        proteins = _split_group_cell(values[COLUMN_PROTEINS])
+        positions = _parse_group_positions(values[COLUMN_GROUP_POSITIONS], row_id)
         rows.append(
             StagedRow(
                 row_id=row_id,
@@ -167,11 +179,9 @@ def parse_staged_rows(table: pd.DataFrame) -> list[StagedRow]:
                 position=_parse_position(values[COLUMN_POSITION], row_id=row_id),
                 amino_acid=values[COLUMN_AMINO_ACID],
                 sequence_windows=_split_cell(values[COLUMN_WINDOW]),
-                proteins=_split_cell(values[COLUMN_PROTEINS]),
-                positions_within_proteins=tuple(
-                    _parse_position(token, row_id=row_id)
-                    for token in _split_cell(values[COLUMN_GROUP_POSITIONS])
-                ),
+                proteins=proteins,
+                positions_within_proteins=positions,
+                group_composition=_group_composition(proteins, positions),
                 leading_proteins=values[COLUMN_LEADING_PROTEINS],
                 gene_names=values[COLUMN_GENE_NAMES],
                 localization_prob=values[COLUMN_LOCALISATION],
@@ -186,6 +196,31 @@ def parse_staged_rows(table: pd.DataFrame) -> list[StagedRow]:
             )
         )
     return rows
+
+
+def _split_group_cell(cell: str) -> tuple[str, ...]:
+    return tuple(token for token in cell.split(LIST_SEPARATOR) if token.strip())
+
+
+def _parse_group_positions(cell: str, row_id: str) -> tuple[int, ...]:
+    try:
+        return tuple(
+            _parse_position(token, row_id=row_id) for token in _split_group_cell(cell)
+        )
+    except (BenchmarkInputError, ValueError):
+        return ()
+
+
+def _group_composition(
+    proteins: tuple[str, ...], positions: tuple[int, ...]
+) -> GroupComposition:
+    if not proteins or len(proteins) != len(positions):
+        return GroupComposition.UNREADABLE
+    if len(proteins) == 1:
+        return GroupComposition.SINGLE_MEMBER
+    if len(set(positions)) == 1:
+        return GroupComposition.SHARED_SAME_POSITION
+    return GroupComposition.SHARED_DIFFERING_POSITIONS
 
 
 def _split_cell(cell: str) -> tuple[str, ...]:

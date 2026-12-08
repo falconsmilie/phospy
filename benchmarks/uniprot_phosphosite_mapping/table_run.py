@@ -39,11 +39,14 @@ from .staged_table import (
     COLUMN_ROW_ID,
     LIST_SEPARATOR,
     BenchmarkInputError,
+    GroupComposition,
     StagedRow,
     parse_staged_rows,
 )
 from .summaries import (
+    MIXED_SOURCE_COMPOSITIONS,
     OWNER_BENCHMARK,
+    GroupEntry,
     outcome_counts,
     summarise_population,
     unavailable_population,
@@ -256,30 +259,42 @@ def run_table(
     # keys even if several source rows were merged into one.
     rows_by_id = {row.row_id: row for row in rows}
     dataset_row_comparisons: dict[str, list[SiteComparison | None]] = {}
+    dataset_groups: dict[str, list[GroupEntry]] = {}
     for mode in fasta_modes:
         view = datasets[mode]
         if view is None:
             continue
         first_source: dict[int, str] = {}
+        compositions_by_position: dict[int, set[GroupComposition]] = {}
         for source_id, position in view.lineage.dataset_position.items():
             first_source.setdefault(position, source_id)
+            compositions_by_position.setdefault(position, set()).add(
+                rows_by_id[source_id].group_composition
+            )
         dataset_row_comparisons[mode] = [
             _carried_comparison(
                 reference, record, rows_by_id.get(first_source.get(position, ""))
             )
             for position, record in enumerate(view.records)
         ]
+        dataset_groups[mode] = [
+            (
+                _built_group_composition(compositions_by_position.get(position, set())),
+                comparison,
+            )
+            for position, comparison in enumerate(dataset_row_comparisons[mode])
+        ]
 
     passed_to_importer_set = set(passed_to_importer)
     passed_to_builder_set = set(passed_to_builder)
     row_records: list[dict[str, Any]] = []
-    candidate_comparisons: list[SiteComparison] = []
+    candidate_groups: list[GroupEntry] = []
     expected_fasta_status: dict[str, str] = {}
     for row in rows:
         candidate = candidates.get(row.row_id)
         candidate_comparison = _carried_comparison(reference, candidate, row)
-        if candidate_comparison is not None:
-            candidate_comparisons.append(candidate_comparison)
+        if candidate is not None:
+            candidate_groups.append((row.group_composition.value, candidate_comparison))
         if candidate is not None and row.row_id in passed_to_builder_set:
             expected = _expected_fasta_status(reference, candidate)
             if expected is not None:
@@ -382,17 +397,20 @@ def run_table(
         "summaries": _summaries(
             rows=rows,
             staged=staged,
-            candidate_comparisons=candidate_comparisons,
-            dataset_comparisons={
-                mode: [found for found in comparisons if found is not None]
-                for mode, comparisons in dataset_row_comparisons.items()
-            },
+            candidate_groups=candidate_groups,
+            dataset_groups=dataset_groups,
             import_observation=import_observation,
             builds=builds,
         ),
         "discordant_rows": _discordant_rows(rows, row_records, builds),
         "rows": row_records,
     }
+
+
+def _built_group_composition(compositions: set[GroupComposition]) -> str:
+    if len(compositions) > 1:
+        return MIXED_SOURCE_COMPOSITIONS
+    return next(iter(compositions), GroupComposition.UNREADABLE).value
 
 
 @dataclass(frozen=True, slots=True)
@@ -1034,8 +1052,8 @@ def _summaries(
     *,
     rows: Sequence[StagedRow],
     staged: Mapping[str, SiteComparison],
-    candidate_comparisons: Sequence[SiteComparison],
-    dataset_comparisons: Mapping[str, Sequence[SiteComparison]],
+    candidate_groups: Sequence[GroupEntry],
+    dataset_groups: Mapping[str, Sequence[GroupEntry]],
     import_observation: ImportObservation,
     builds: Mapping[str, BuildObservation],
 ) -> list[dict[str, Any]]:
@@ -1064,6 +1082,9 @@ def _summaries(
             values_read_from="staged table",
             counting_unit=staged_unit,
             comparisons=[staged[row.row_id] for row in rows],
+            group_entries=(
+                (row.group_composition.value, staged[row.row_id]) for row in rows
+            ),
         ),
         summarise_population(
             population="staged_table_localisation_at_or_above_threshold",
@@ -1099,7 +1120,10 @@ def _summaries(
                 description=candidate_description,
                 values_read_from="importer candidate tables",
                 counting_unit=UNIT_CANDIDATE_ROW,
-                comparisons=candidate_comparisons,
+                comparisons=[
+                    found for _, found in candidate_groups if found is not None
+                ],
+                group_entries=candidate_groups,
             )
         )
     else:
@@ -1115,13 +1139,16 @@ def _summaries(
         population = f"built_dataset_{mode}"
         description = f"rows of the dataset built {mode.replace('_', ' ')}"
         if observation.outcome == BUILT:
+            groups = dataset_groups[mode]
             summaries.append(
                 summarise_population(
                     population=population,
                     description=description,
                     values_read_from="built dataset site metadata",
                     counting_unit=UNIT_SITE_KEY,
-                    comparisons=dataset_comparisons[mode],
+                    comparisons=[found for _, found in groups if found is not None],
+                    group_entries=groups,
+                    built_site_keys=True,
                 )
             )
         else:

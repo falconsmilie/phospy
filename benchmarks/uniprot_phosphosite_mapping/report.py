@@ -51,6 +51,7 @@ PER_ROW_TABLE_COLUMNS = (
     "reverse",
     "potential_contaminant",
     "group_member_count",
+    "group_composition",
     "window_count",
     "accession_class",
     "sequence_id",
@@ -137,6 +138,12 @@ CHECK_ATTRIBUTION: tuple[Mapping[str, str], ...] = (
         "reported_in": "attrition.counts",
     },
     {
+        "check": "protein-group composition",
+        "owner": OWNER_BENCHMARK,
+        "observed_through": "staged Proteins and Positions within proteins, joined by row lineage",
+        "reported_in": "rows.benchmark.shared_group.composition and summaries.by_group_composition",
+    },
+    {
         "check": (
             "accession class, bounds, residue agreement, reference window "
             "including termini, shared and ambiguous mapping, isoform "
@@ -211,6 +218,19 @@ def conventions(reference: PinnedReference) -> dict[str, Any]:
         "shared_groups": (
             "evaluated on the carried accession and its position; group size, "
             "differing positions and window count are reported, not judged"
+        ),
+        "group_composition": (
+            "After dropping blank list elements, paired accession and position lists "
+            "yield single_member, shared_same_position or shared_differing_positions. "
+            "Empty or unequal-length lists or invalid one-based positions yield "
+            "unreadable. Importer candidates inherit their staged row's composition. "
+            "Built site keys inherit their contributing rows' composition, with "
+            "mixed_source_compositions when those values differ and unreadable "
+            "when no source is linked."
+        ),
+        "annotation_coverage_by_group_composition": (
+            "Headline coverage includes shared groups judged on the carried "
+            "accession. For strictly uniquely mapped sites use single_member."
         ),
         "annotation": (
             "a sequence-consistent, comparable site without a qualifying "
@@ -422,6 +442,7 @@ def per_row_table(tables: Sequence[Mapping[str, Any]]) -> str:
                 source["reverse"],
                 source["potential_contaminant"],
                 benchmark["shared_group"]["member_count"],
+                benchmark["shared_group"]["composition"],
                 benchmark["shared_group"]["window_count"],
                 reference["accession_class"],
                 reference["sequence_id"],

@@ -11,6 +11,7 @@ behaviour and for the benchmark's own accounting. It is not external parity.
 from __future__ import annotations
 
 import ast
+import csv
 import hashlib
 import importlib.util
 import json
@@ -378,6 +379,48 @@ def test_summaries_give_counts_denominators_and_units(
     assert built["mapping"]["counts"]["ambiguous"] == 1
 
 
+@pytest.mark.parametrize(
+    ("population", "members", "agreement", "coverage"),
+    (
+        ("staged_table", 30, 17, (11, 15)),
+        ("importer_candidates", 27, 16, (10, 14)),
+    ),
+)
+def test_group_composition_breakdown_reconciles_headline_counts(
+    scientific: dict[str, Any],
+    population: str,
+    members: int,
+    agreement: int,
+    coverage: tuple[int, int],
+) -> None:
+    groups = _summary(_table(scientific, "main"), population)["by_group_composition"]
+    assert set(groups) == {
+        "single_member",
+        "shared_same_position",
+        "shared_differing_positions",
+        "unreadable",
+    }
+    assert sum(group["members"] for group in groups.values()) == members
+    assert (
+        sum(
+            group["mapping_outcomes"]["sequence_agreement"] for group in groups.values()
+        )
+        == agreement
+    )
+    assert (
+        tuple(
+            sum(group["annotation_coverage"][field] for group in groups.values())
+            for field in ("numerator", "denominator")
+        )
+        == coverage
+    )
+    for composition in ("shared_same_position", "shared_differing_positions"):
+        assert groups[composition]["sequence_agreement"]["numerator"] >= 1
+        assert groups[composition]["annotation_coverage"]["denominator"] >= 1
+    assert groups["unreadable"]["annotation_coverage"]["status"] == "unavailable"
+    assert groups["unreadable"]["members"] == (1 if population == "staged_table" else 0)
+
+
 def test_annotation_coverage_keeps_unknown_status_apart_from_unavailable_comparison(
     scientific: dict[str, Any],
 ) -> None:
@@ -502,6 +545,10 @@ def test_report_states_configuration_inputs_and_check_owners(
         entry["owner"] == "phospy_importer"
         and "identity selection" in entry["check"]
         and "workflow.import.failure" in entry["reported_in"]
+        for entry in scientific["check_attribution"]
+    )
+    assert any(
+        entry["owner"] == "benchmark" and entry["check"] == "protein-group composition"
         for entry in scientific["check_attribution"]
     )
     assert {entry["owner"] for entry in scientific["check_attribution"]} == {
@@ -780,7 +827,17 @@ def test_command_line_runs_the_fixture_offline(
     written = json.loads(report_path.read_text(encoding="utf-8"))
     assert written["scientific_output_sha256"] == output["scientific_output_sha256"]
     assert b"\r\n" not in report_path.read_bytes()
-    assert len(rows_path.read_text(encoding="utf-8").splitlines()) == 36
+    with rows_path.open(encoding="utf-8", newline="") as stream:
+        rows = {
+            (row["table_id"], row["row_id"]): row["group_composition"]
+            for row in csv.DictReader(stream, delimiter="\t")
+        }
+    assert rows == {
+        (case["table_id"], case["row_id"]): case["benchmark_expectation"][
+            "shared_group"
+        ]["composition"]
+        for case in CASES
+    }
 
 
 def test_command_line_exit_codes_separate_failed_fixture_from_bad_input(

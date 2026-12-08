@@ -169,7 +169,7 @@ digests for the reference.
 | `workflow.run_outcome` | Importer outcome, candidate count and the outcome and reason of each build. |
 | `outcome_counts_all_rows` | Plain outcome counts over every row, flagged rows included. |
 | `summaries` | Six populations, each with a unit and denominators (section 5.4). |
-| `discordant_rows` | The corruption evidence (section 5.5). |
+| `discordant_rows` | The corruption evidence (section 5.6). |
 | `per_row_records`, `rows` | Count, digest and, when included, one record per staged row. |
 
 A per-row record has `input`, `reference`, `benchmark` and `workflow` blocks.
@@ -208,7 +208,7 @@ Example, shortened, from the fixture run:
 `--rows-table` writes one line per staged row, tab-separated, UTF-8 with LF
 line endings. A blank cell means no value. Columns: `table_id`, `row_id`,
 `protein`, `amino_acid`, `position`, `localization_prob`, `reverse`,
-`potential_contaminant`, `group_member_count`, `window_count`,
+`potential_contaminant`, `group_member_count`, `group_composition`, `window_count`,
 `accession_class`, `sequence_id`, `mapping_outcome`, `mapping_reason`,
 `window_outcome`, `window_reason`, `near_terminus`, `annotation_outcome`,
 `annotation_reason`, `annotation_basis`, `sequence_consistent`,
@@ -316,7 +316,39 @@ summary with an empty denominator has `status` `unavailable` and a null
 fraction. Annotation status takes no part in the mapping or window outcome or
 in any workflow check.
 
-### 5.5 Discordant rows
+### 5.5 Protein-group composition
+
+The benchmark reads each staged row's semicolon-delimited `Proteins` and
+`Positions within proteins` cells. It drops empty and whitespace-only
+elements before checking that the lists are nonempty and have the same
+length, and that each position is a positive one-based integer.
+
+| Value | Rule |
+| --- | --- |
+| `single_member` | One accession. |
+| `shared_same_position` | Several accessions, all at the same numeric position. |
+| `shared_differing_positions` | Several accessions, with at least two distinct numeric positions. |
+| `unreadable` | An empty list, unequal list lengths, or an invalid position. |
+
+Importer candidates inherit the composition of their staged row. For built
+site keys the benchmark uses the contributing rows' classifications from the
+lineage join. A key with different contributing classifications is
+`mixed_source_compositions`. A key with no linked source is `unreadable`.
+
+The `by_group_composition` breakdown counts every member of each of those
+populations in its group, with mapping outcomes and a count for members
+without a carried identity comparison. Sequence agreement is divided by
+agreement plus disagreement. The annotation counts cover sequence-consistent
+members (sequence agreement with no window disagreement), including the
+annotation-incomparable count. Coverage divides the qualifying count by the
+sum of qualifying and no qualifying annotation. An empty denominator has an
+unavailable ratio.
+
+The headline annotation coverage includes shared groups judged on the
+carried accession and position. For strictly uniquely mapped sites, use
+the `single_member` row of the breakdown. [PXD063667 protein-group breakdown](baseline-and-rerun-guide.md#agreement-and-annotation-coverage-by-protein-group-composition)
+
+### 5.6 Discordant rows
 
 `discordant_rows` lists every row the independent comparison found discordant:
 sequence disagreement, or a supplied window that differs from the reference
@@ -344,6 +376,7 @@ build.
 | FASTA-stage status recomputed from the reference FASTA | Benchmark | The reference directory |
 | Accession, site token, window and localisation equal before and after the build | Benchmark | Candidates joined to the dataset |
 | Rows excluded before import or build | Benchmark | The staged table and the candidates |
+| Protein-group composition | Benchmark | Staged group lists and lineage to candidate rows and built keys |
 | Accession class, bounds, residue, reference window including termini, shared and ambiguous mapping, isoform projection, annotation coverage | Benchmark | The pinned reference and the staged table |
 
 PhosPy gives a failure no machine-readable code. The rejecting check is
@@ -423,7 +456,7 @@ on Windows 11 with the interpreter above.
 
 | Check | Result |
 | --- | --- |
-| `python benchmarks/measure_uniprot_phosphosite_mapping.py --fixture` | Exit 0. `fixture_tables=5`, `fixture_cases=35`, `fixture_checks_run=465`, `fixture_checks_failed=0`, `fixture_status=verified`, `network_access=blocked`. |
+| `python benchmarks/measure_uniprot_phosphosite_mapping.py --fixture` | Exit 0. `fixture_tables=5`, `fixture_cases=35`, `fixture_checks_run=474`, `fixture_checks_failed=0`, `fixture_status=verified`, `network_access=blocked`. |
 | Fixture outcomes | 30 main rows: 17 sequence agreement, 4 sequence disagreement, 3 ambiguous, 4 unresolved, 2 not evaluated. Window agreement 16 of 17. Annotation coverage 11 of 15, with 4 of unknown status. Ledger 30, 29, 27, 24, 24 with nothing unexplained. |
 | Corruption check | 6 corrupted inputs: all found by the benchmark, 1 rejected by PhosPy, 5 kept and flagged only in its FASTA diagnostics. |
 | Reproducibility | Two fixture runs gave the same scientific output and digest. A test asserts it. |

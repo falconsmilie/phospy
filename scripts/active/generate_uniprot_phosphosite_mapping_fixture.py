@@ -1244,10 +1244,20 @@ def benchmark_expectation(
     windows: Sequence[str],
 ) -> dict[str, Any]:
     group = case.group if case.group is not None else ((case.protein, case.position),)
+    distinct_positions = {position for _, position in group}
+    if not group:
+        composition = "unreadable"
+    elif len(group) == 1:
+        composition = "single_member"
+    elif len(distinct_positions) == 1:
+        composition = "shared_same_position"
+    else:
+        composition = "shared_differing_positions"
     shared_group = {
         "member_count": len(group),
-        "positions_differ": len({position for _, position in group}) > 1,
+        "positions_differ": len(distinct_positions) > 1,
         "window_count": len(windows),
+        "composition": composition,
     }
     distinct_windows = list(dict.fromkeys(windows))
     cls = expected_reference["accession_class"]

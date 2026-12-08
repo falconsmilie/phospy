@@ -10,19 +10,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[2]
-BENCHMARKS = ROOT / "benchmarks"
-for _path in (BENCHMARKS, ROOT / "src"):
-    if str(_path) not in sys.path:
-        sys.path.insert(0, str(_path))
-
-from uniprot_phosphosite_mapping.comparison import (  # noqa: E402
+from benchmarks.uniprot_phosphosite_mapping.comparison import (
     SiteComparison,
     SiteObservation,
     compare_site,
@@ -30,42 +23,43 @@ from uniprot_phosphosite_mapping.comparison import (  # noqa: E402
     reference_window,
     terminus_proximity,
 )
-from uniprot_phosphosite_mapping.reference import (  # noqa: E402
+from benchmarks.uniprot_phosphosite_mapping.reference import (
     PinnedReference,
     PinnedReferenceError,
     ReferenceScopeError,
     WindowConvention,
     load_reference,
 )
-from uniprot_phosphosite_mapping.report import (  # noqa: E402
+from benchmarks.uniprot_phosphosite_mapping.report import (
     ROWS_INCLUDED,
     ROWS_OMITTED,
     assemble_report,
     per_row_table,
 )
-from uniprot_phosphosite_mapping.staged_table import (  # noqa: E402
+from benchmarks.uniprot_phosphosite_mapping.staged_table import (
     BenchmarkInputError,
+    GroupComposition,
     parse_staged_rows,
     read_staged_table,
 )
-from uniprot_phosphosite_mapping.summaries import (  # noqa: E402
+from benchmarks.uniprot_phosphosite_mapping.summaries import (
     ratio,
     summarise_population,
 )
-from uniprot_phosphosite_mapping.table_run import (  # noqa: E402
+from benchmarks.uniprot_phosphosite_mapping.table_run import (
     ROUTE_PAIR,
     ROUTE_POSITION,
+    _built_group_composition,
     reconstruct_lineage,
     run_table,
 )
-from uniprot_phosphosite_mapping.workflow import (  # noqa: E402
+from benchmarks.uniprot_phosphosite_mapping.workflow import (
     INTENSITY_COLUMNS,
     REASON_UNCLASSIFIED,
     STAGE_BUILD,
     classify_failure,
 )
-
-from phospy.api import PhosPyInputError  # noqa: E402
+from phospy.api import PhosPyInputError
 
 CONVENTION = WindowConvention(flank=15, width=31, padding="_")
 _FILLER = "ACDEFGHIKLMNPQRVW"
@@ -837,6 +831,7 @@ def test_run_table_accounts_for_overlapping_exclusions_and_doubly_flagged_rows(
                 "id": "10",
                 "Protein": "P00001",
                 "Position": "20",
+                "Positions within proteins": "invalid",
                 "Amino acid": "S",
                 "Gene names": "TST",
                 "Localization prob": "0.99",
@@ -927,6 +922,17 @@ def test_run_table_accounts_for_overlapping_exclusions_and_doubly_flagged_rows(
     assert records["10"]["workflow"]["output"]["with_fasta"]["value_handling"] == (
         "preserved"
     )
+    for population in (
+        "staged_table",
+        "importer_candidates",
+        "built_dataset_with_fasta",
+    ):
+        summary = next(
+            item for item in run["summaries"] if item["population"] == population
+        )
+        unreadable = summary["by_group_composition"]["unreadable"]
+        assert unreadable["sequence_agreement"]["numerator"] == 1
+        assert unreadable["sequence_consistent"] == 1
 
     table = per_row_table([run]).splitlines()
     assert len(table) == 5
@@ -985,6 +991,62 @@ def test_staged_table_reading_is_fail_closed(
 
     with pytest.raises(BenchmarkInputError, match=message):
         parse_staged_rows(read_staged_table(table_path))
+
+
+@pytest.mark.parametrize(
+    ("proteins", "positions", "composition"),
+    (
+        ("P00001", "20", GroupComposition.SINGLE_MEMBER),
+        ("P00001;;P00002; ", "20; ;020;", GroupComposition.SHARED_SAME_POSITION),
+        ("P00001;P00002", "20;21", GroupComposition.SHARED_DIFFERING_POSITIONS),
+        (";", "20", GroupComposition.UNREADABLE),
+        ("P00001", "", GroupComposition.UNREADABLE),
+        ("P00001;P00002", "20", GroupComposition.UNREADABLE),
+        ("P00001", "20;21", GroupComposition.UNREADABLE),
+        ("P00001;P00002", "20;2.5", GroupComposition.UNREADABLE),
+        ("P00001", "0", GroupComposition.UNREADABLE),
+        ("P00001", "-20", GroupComposition.UNREADABLE),
+    ),
+)
+def test_staged_group_composition(
+    tmp_path: Path, proteins: str, positions: str, composition: GroupComposition
+) -> None:
+    path = _write_table(
+        tmp_path / "sites.txt",
+        [
+            {
+                "id": "0",
+                "Protein": "P00001",
+                "Position": "20",
+                "Amino acid": "S",
+                "Gene names": "TST",
+                "Localization prob": "0.99",
+                "Sequence window": "",
+                "Proteins": proteins,
+                "Positions within proteins": positions,
+            }
+        ],
+    )
+    (row,) = parse_staged_rows(read_staged_table(path))
+    assert row.group_composition == composition
+    assert row.position == 20
+
+
+def test_built_group_composition_uses_all_contributing_rows() -> None:
+    assert _built_group_composition({GroupComposition.SINGLE_MEMBER}) == "single_member"
+    assert _built_group_composition(set()) == "unreadable"
+    assert (
+        _built_group_composition(
+            {GroupComposition.SINGLE_MEMBER, GroupComposition.SHARED_SAME_POSITION}
+        )
+        == "mixed_source_compositions"
+    )
+    assert (
+        _built_group_composition(
+            {GroupComposition.UNREADABLE, GroupComposition.SINGLE_MEMBER}
+        )
+        == "mixed_source_compositions"
+    )
 
 
 def test_scientific_digest_ignores_run_metadata_and_omitted_row_records() -> None:

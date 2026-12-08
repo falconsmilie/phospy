@@ -88,6 +88,10 @@ REQUIRED_SCENARIOS: tuple[str, ...] = (
     "unevaluable mapping",
     "sequence-consistent site that is not comparable with annotations",
     "window derived by PhosPy",
+    "group composition single_member",
+    "group composition shared_same_position",
+    "group composition shared_differing_positions",
+    "group composition unreadable",
 )
 
 
@@ -607,6 +611,18 @@ def derive_benchmark(
             )
 
     positions = row_input["positions_within_proteins"]
+    members = len(row_input["proteins"])
+    positions_differ = len(set(positions)) > 1
+    composition = "unreadable"
+    if members and members == len(positions):
+        if members == 1:
+            composition = "single_member"
+        else:
+            composition = (
+                "shared_differing_positions"
+                if positions_differ
+                else "shared_same_position"
+            )
     matching = None
     for index, window in enumerate(windows, start=1):
         if window == derived["reference_window"]:
@@ -624,9 +640,10 @@ def derive_benchmark(
             outcome == "sequence_agreement" and window_outcome != "window_disagreement"
         ),
         "shared_group": {
-            "member_count": len(row_input["proteins"]),
-            "positions_differ": len(set(positions)) > 1,
+            "member_count": members,
+            "positions_differ": positions_differ,
             "window_count": len(windows),
+            "composition": composition,
         },
         "supplied_window_matching_reference": matching,
     }
@@ -886,15 +903,22 @@ def _differences(expected: Any, derived: Any, path: str = "") -> list[str]:
 
 
 def _row_input(row: Mapping[str, str]) -> dict[str, Any]:
+    tokens = [
+        p.strip() for p in row["Positions within proteins"].split(";") if p.strip()
+    ]
+    try:
+        positions = [int(p) for p in tokens if p.isascii() and p.isdecimal()]
+    except ValueError:
+        positions = []
+    if len(positions) != len(tokens) or any(p < 1 for p in positions):
+        positions = []
     return {
         "protein": row["Protein"],
         "position": int(row["Position"]),
         "amino_acid": row["Amino acid"],
         "sequence_windows": [w for w in row["Sequence window"].split(";") if w],
-        "proteins": [p for p in row["Proteins"].split(";") if p],
-        "positions_within_proteins": [
-            int(p) for p in row["Positions within proteins"].split(";") if p
-        ],
+        "proteins": [p for p in row["Proteins"].split(";") if p.strip()],
+        "positions_within_proteins": positions,
         "leading_proteins": row["Leading proteins"],
         "gene_names": row["Gene names"],
         "localization_prob": row["Localization prob"],
@@ -936,6 +960,7 @@ def scenarios_of(case: Mapping[str, Any]) -> list[str]:
         found.append("isoform coordinate that differs from the canonical coordinate")
     if benchmark["shared_group"]["member_count"] > 1:
         found.append("shared protein group")
+    found.append(f"group composition {benchmark['shared_group']['composition']}")
     if benchmark["mapping_outcome"] == "ambiguous":
         found.append("ambiguously mapped row")
     if valid and window.startswith(PAD):
@@ -1008,7 +1033,9 @@ def check_cases(fixture_dir: Path, reference: PinnedReference, report: Report) -
     for case in expected["cases"]:
         case_id = case["case_id"]
         rows = tables.get(case["table_id"], [])
-        row = next((item for item in rows if item["id"] == case["row_id"]), None)
+        row: dict[str, str] | None = next(
+            (item for item in rows if item["id"] == case["row_id"]), None
+        )
         if row is None:
             report.problem(f"{case_id}: no row {case['row_id']} in {case['table_id']}")
             continue
@@ -1017,10 +1044,11 @@ def check_cases(fixture_dir: Path, reference: PinnedReference, report: Report) -
         used.add((case["table_id"], case["row_id"]))
         row_input = _row_input(row)
         derived_reference = derive_reference(reference, row_input)
+        derived_benchmark = derive_benchmark(row_input, derived_reference)
         derived = {
             "input": row_input,
             "reference_expectation": derived_reference,
-            "benchmark_expectation": derive_benchmark(row_input, derived_reference),
+            "benchmark_expectation": derived_benchmark,
             "workflow_expectation": derive_workflow(
                 reference,
                 row,
@@ -1040,9 +1068,16 @@ def check_cases(fixture_dir: Path, reference: PinnedReference, report: Report) -
             report.problem(
                 f"{case_id}: {accession} is outside the subset and not declared absent"
             )
-        for member, position in zip(
-            row_input["proteins"], row_input["positions_within_proteins"], strict=True
-        ):
+        group = (
+            zip(
+                row_input["proteins"],
+                row_input["positions_within_proteins"],
+                strict=True,
+            )
+            if derived_benchmark["shared_group"]["composition"] != "unreadable"
+            else ()
+        )
+        for member, position in group:
             sequence = reference.sequences.get(member)
             if sequence is None or member == accession:
                 continue

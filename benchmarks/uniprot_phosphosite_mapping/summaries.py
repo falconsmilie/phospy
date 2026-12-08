@@ -9,7 +9,7 @@ whose denominator is empty is reported as unavailable, not as zero.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from typing import Any
 
 from .comparison import (
@@ -25,11 +25,14 @@ from .comparison import (
     WINDOW_DISAGREEMENT,
     SiteComparison,
 )
+from .staged_table import GroupComposition
 
 OWNER_BENCHMARK = "benchmark"
 STATUS_AVAILABLE = "available"
 STATUS_UNAVAILABLE = "unavailable"
 INTERIOR = "interior"
+MIXED_SOURCE_COMPOSITIONS = "mixed_source_compositions"
+GroupEntry = tuple[str, SiteComparison | None]
 
 _MAPPING_OUTCOMES = (
     MAPPING_AGREEMENT,
@@ -83,6 +86,8 @@ def summarise_population(
     values_read_from: str,
     counting_unit: str,
     comparisons: Sequence[SiteComparison],
+    group_entries: Iterable[GroupEntry] | None = None,
+    built_site_keys: bool = False,
 ) -> dict[str, Any]:
     """Mapping, window and annotation summaries for one population of rows."""
 
@@ -91,7 +96,7 @@ def summarise_population(
         for comparison in comparisons
         if comparison.benchmark["mapping_outcome"] != MAPPING_NOT_EVALUATED
     ]
-    return {
+    summary = {
         "population": population,
         "description": description,
         "values_read_from": values_read_from,
@@ -106,6 +111,64 @@ def summarise_population(
         "mapping": _mapping_summary(compared),
         "window": _window_summary(compared),
         "annotation": _annotation_summary(compared),
+    }
+    if group_entries is not None:
+        summary["by_group_composition"] = _group_composition_breakdown(
+            group_entries, built_site_keys=built_site_keys
+        )
+    return summary
+
+
+def _group_composition_breakdown(
+    entries: Iterable[GroupEntry], *, built_site_keys: bool
+) -> dict[str, Any]:
+    groups: dict[str, list[SiteComparison | None]] = {
+        composition.value: [] for composition in GroupComposition
+    }
+    if built_site_keys:
+        groups[MIXED_SOURCE_COMPOSITIONS] = []
+    for composition, comparison in entries:
+        groups[composition].append(comparison)
+    return {
+        composition: _group_composition_summary(members)
+        for composition, members in groups.items()
+    }
+
+
+def _group_composition_summary(
+    members: Sequence[SiteComparison | None],
+) -> dict[str, Any]:
+    compared = [member for member in members if member is not None]
+    mapping = Counter(member.benchmark["mapping_outcome"] for member in compared)
+    agreement = mapping[MAPPING_AGREEMENT]
+    evaluable = agreement + mapping[MAPPING_DISAGREEMENT]
+    consistent = [
+        member for member in compared if member.benchmark["sequence_consistent"]
+    ]
+    annotation = Counter(
+        member.benchmark["annotation_outcome"] for member in consistent
+    )
+    qualifying = annotation[ANNOTATION_QUALIFYING]
+    return {
+        "members": len(members),
+        "members_without_comparison": len(members) - len(compared),
+        "mapping_outcomes": {
+            outcome: mapping[outcome] for outcome in _MAPPING_OUTCOMES
+        },
+        "sequence_agreement": {
+            **ratio(agreement, evaluable),
+            "denominator_definition": "sequence agreement plus sequence disagreement",
+        },
+        "sequence_consistent": len(consistent),
+        "annotation_outcomes_among_sequence_consistent": {
+            outcome: annotation[outcome] for outcome in _ANNOTATION_OUTCOMES
+        },
+        "annotation_coverage": {
+            **ratio(qualifying, qualifying + annotation[ANNOTATION_NONE_QUALIFYING]),
+            "denominator_definition": (
+                "sequence-consistent members comparable with the pinned annotation set"
+            ),
+        },
     }
 
 
