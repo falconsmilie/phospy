@@ -49,16 +49,6 @@ COLUMN_MAPPING: Mapping[str, str] = {
     "potential_contaminant": "Potential contaminant",
     "reverse": "Reverse",
 }
-INTENSITY_COLUMNS = (
-    "Intensity A1.1",
-    "Intensity A1.2",
-    "Intensity B1.1",
-    "Intensity B1.2",
-    "Intensity C1.1",
-    "Intensity C1.2",
-    "Intensity D1.1",
-    "Intensity D1.2",
-)
 CONTAMINANT_POLICY = "remove"
 REVERSE_POLICY = "remove"
 LOCALISATION_SCALE = "probability"
@@ -208,7 +198,9 @@ class BuildObservation:
     fasta_stage: dict[str, Any] | None
 
 
-def describe_configuration(*, flank: int) -> dict[str, Any]:
+def describe_configuration(
+    *, flank: int, intensity_columns: Sequence[str]
+) -> dict[str, Any]:
     """The settings every run uses, in the terms of the fixture's own record."""
 
     return {
@@ -229,7 +221,7 @@ def describe_configuration(*, flank: int) -> dict[str, Any]:
         },
         "column_mapping": {
             **COLUMN_MAPPING,
-            "intensity_columns": list(INTENSITY_COLUMNS),
+            "intensity_columns": list(intensity_columns),
         },
         "contaminant_policy": CONTAMINANT_POLICY,
         "reverse_policy": REVERSE_POLICY,
@@ -257,14 +249,16 @@ def describe_configuration(*, flank: int) -> dict[str, Any]:
     }
 
 
-def run_import(table: pd.DataFrame) -> ImportObservation:
+def run_import(
+    table: pd.DataFrame, *, intensity_columns: Sequence[str]
+) -> ImportObservation:
     """Run the site-table importer on the rows handed to it."""
 
     try:
         result = import_maxquant_site_table(
             table,
             column_mapping=COLUMN_MAPPING,
-            intensity_columns=INTENSITY_COLUMNS,
+            intensity_columns=intensity_columns,
             contaminant_policy=CONTAMINANT_POLICY,
             reverse_policy=REVERSE_POLICY,
             localisation_confidence_scale=LOCALISATION_SCALE,

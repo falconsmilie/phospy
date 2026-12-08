@@ -93,10 +93,14 @@ python benchmarks/measure_uniprot_phosphosite_mapping.py \
 
 The fixture run is a regression assertion. A dataset run reports site identity,
 sequence context and annotation coverage. It sets no scientific pass threshold.
+For another MaxQuant export, repeat `--intensity-column` for each exact
+per-sample intensity header.
 
-- The corrected PXD063667 baseline includes the report, per-row
-  classifications, verified input provenance and offline replay commands.
-  [Baseline and rerun guide](uniprot_phosphosite_mapping/baseline-and-rerun-guide.md)
+- PXD063667 covers isoform mapping. The reviewed-only PXD066687 baseline
+  makes 10,452 of 10,529 compared staged rows sequence-evaluable and records
+  the builder rejection alongside the staged and importer comparisons.
+  Both baselines include reports, per-row classifications, verified input
+  provenance and offline replay commands. [Baseline and rerun guide](uniprot_phosphosite_mapping/baseline-and-rerun-guide.md)
 - [Mapping benchmark](uniprot_phosphosite_mapping/mapping-benchmark.md)
   records the commands, the report schema, the counting rules, the fixture
   assertions and the constraints the benchmark inherits from the workflow.

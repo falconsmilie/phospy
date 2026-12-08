@@ -1,0 +1,1817 @@
+{
+  "benchmark": "uniprot_phosphosite_mapping",
+  "mode": "dataset",
+  "report_schema_version": "uniprot-phosphosite-mapping-benchmark-v1",
+  "run_metadata": {
+    "command": [
+      "measure_uniprot_phosphosite_mapping.py",
+      "--input",
+      ".build/uniprot-baseline-replay/stage/PXD066687/PhosphoSTY-Sites_hours.txt",
+      "--table-id",
+      "PXD066687",
+      "--reference-dir",
+      ".build/uniprot-14/source/.build/uniprot-baseline-replay/stage/reference_human",
+      "--expected-reference-manifest",
+      "benchmarks/uniprot_phosphosite_mapping/human-reference-manifest.json",
+      "--expected-input-sha256",
+      "e22ea225a9b30fe334c7c0a956b986da14d610bf515388a9397bffcd9d73fe58",
+      "--intensity-column",
+      "Reporter intensity corrected 1 Rep 1 horas___1",
+      "--intensity-column",
+      "Reporter intensity corrected 2 Rep 1 horas___1",
+      "--intensity-column",
+      "Reporter intensity corrected 3 Rep 1 horas___1",
+      "--intensity-column",
+      "Reporter intensity corrected 4 Rep 1 horas___1",
+      "--report-path",
+      ".build/uniprot-13/a-dataset.json",
+      "--rows-table",
+      ".build/uniprot-13/a-dataset.tsv"
+    ],
+    "environment": {
+      "numpy": "2.5.4",
+      "pandas": "3.1.1",
+      "phospy": "1.8.1",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "python": "3.12.10"
+    },
+    "generated_at_utc": "2026-12-08T21:01:06+00:00",
+    "network": "socket creation blocked for the whole run",
+    "paths": {
+      "expected_reference_manifest": "benchmarks/uniprot_phosphosite_mapping/human-reference-manifest.json",
+      "input": ".build/uniprot-baseline-replay/stage/PXD066687/PhosphoSTY-Sites_hours.txt",
+      "reference_directory": ".build/uniprot-14/source/.build/uniprot-baseline-replay/stage/reference_human"
+    },
+    "source": {
+      "git_commit": "ad4455a23b69b3a951d42358a6ab1a15212a6ac3",
+      "working_tree_clean": false
+    }
+  },
+  "scientific_output": {
+    "check_attribution": [
+      {
+        "check": "site-table identity selection and retained-row identity and gene validation",
+        "observed_through": "import diagnostics or the public exception class and message",
+        "owner": "phospy_importer",
+        "reported_in": "workflow.import.reported_by_importer and workflow.import.failure"
+      },
+      {
+        "check": "reverse and contaminant rows removed",
+        "observed_through": "quality_report of the import result",
+        "owner": "phospy_importer",
+        "reported_in": "attrition.reconciliation.importer"
+      },
+      {
+        "check": "site token form, window alphabet, window centre against the residue, localisation threshold, duplicate site keys, missing window",
+        "observed_through": "a build failure only; the exception class and message identify the check",
+        "owner": "phospy_builder",
+        "reported_in": "workflow.builds.<mode>.failure"
+      },
+      {
+        "check": "accession, position, residue and window of each row against the supplied FASTA",
+        "observed_through": "row_diagnostics in the provenance of the site_sequence_resolution stage; the row is kept whatever the status when it supplies a window",
+        "owner": "phospy_fasta_stage",
+        "reported_in": "workflow.builds.with_fasta.fasta_stage"
+      },
+      {
+        "check": "FASTA-stage status recomputed from the reference FASTA",
+        "observed_through": "the reference directory",
+        "owner": "benchmark",
+        "reported_in": "workflow.builds.with_fasta.fasta_stage.recomputed_by_benchmark"
+      },
+      {
+        "check": "accession, site token, window and localisation equal before and after the build",
+        "observed_through": "candidate tables joined to the built dataset by accession and site, with row position as the second route",
+        "owner": "benchmark",
+        "reported_in": "workflow.builds.<mode>.preservation"
+      },
+      {
+        "check": "rows excluded before import or build, with the reason",
+        "observed_through": "the staged table and the candidate tables",
+        "owner": "benchmark",
+        "reported_in": "attrition.counts"
+      },
+      {
+        "check": "protein-group composition",
+        "observed_through": "staged Proteins and Positions within proteins, joined by row lineage",
+        "owner": "benchmark",
+        "reported_in": "rows.benchmark.shared_group.composition and summaries.by_group_composition"
+      },
+      {
+        "check": "accession class, bounds, residue agreement, reference window including termini, shared and ambiguous mapping, isoform projection, annotation coverage and evidence",
+        "observed_through": "the pinned reference and the staged table",
+        "owner": "benchmark",
+        "reported_in": "summaries and rows"
+      }
+    ],
+    "conventions": {
+      "annotation": "a sequence-consistent, comparable site without a qualifying annotation has unknown phosphorylation status in the reference and counts in the coverage denominator only",
+      "annotation_coverage_by_group_composition": "Headline coverage includes shared groups judged on the carried accession. For strictly uniquely mapped sites use single_member.",
+      "comparison_population": "rows that are neither reverse nor contaminant, read from the staged table, including rows the benchmark excludes before import or build",
+      "group_composition": "After dropping blank list elements, paired accession and position lists yield single_member, shared_same_position or shared_differing_positions. Empty or unequal-length lists or invalid one-based positions yield unreadable. Importer candidates inherit their staged row's composition. Built site keys inherit their contributing rows' composition, with mixed_source_compositions when those values differ and unreadable when no source is linked.",
+      "localisation": "the source table's probability; used to stratify and to exclude rows the builder would reject, never compared with the reference",
+      "localisation_threshold": 0.75,
+      "reference_scope": "with a subset reference an unknown accession is not_in_reference only when the manifest declares it absent; any other stops the run",
+      "rows_flagged_reverse_and_contaminant": "reported under reverse; the importer reconciliation counts them",
+      "sequence_consistent": "mapping outcome sequence_agreement and window outcome not window_disagreement",
+      "sequence_window": {
+        "comparison": "exact string equality",
+        "flank": 15,
+        "terminal_padding": "_",
+        "width": 31
+      },
+      "several_sequence_windows": "a row with more than one distinct window is ambiguous",
+      "shared_groups": "evaluated on the carried accession and its position; group size, differing positions and window count are reported, not judged",
+      "site_identity": "accession exactly as the workflow carries it, residue and one-based position on that accession's sequence",
+      "unevaluable": "ambiguous and unresolved rows are unevaluable and are never counted as sequence disagreement"
+    },
+    "inputs": {
+      "reference": {
+        "attribution": "UniProt Consortium, UniProtKB/Swiss-Prot release 2026_03, https://www.uniprot.org/, CC BY 4.0",
+        "database": "UniProtKB/Swiss-Prot",
+        "files": [
+          {
+            "record_count": 42562,
+            "relative_path": "sequences.fasta",
+            "sha256": "e98c215d7c1bf5c1bcc0578210e8fe693c5c07568bc630145643c38e09278a13",
+            "size_bytes": 29338408
+          },
+          {
+            "record_count": 123585,
+            "relative_path": "accessions.tsv",
+            "sha256": "76987cdbb137ed6119707efce798218a35cc1acd55bab9176b9e497e4ca074e4",
+            "size_bytes": 6749620
+          },
+          {
+            "record_count": 41520,
+            "relative_path": "phospho_annotations.tsv",
+            "sha256": "e01d4ffafab7741998b2e4aa7aa44e6a187c19f495e4ee4866ccd02f70b69868",
+            "size_bytes": 4930654
+          },
+          {
+            "record_count": 34263,
+            "relative_path": "isoform_projection.tsv",
+            "sha256": "9eb8ea11f96f3d9b019e064575add76cc487f99865c118c90714c5a00e98406a",
+            "size_bytes": 1019611
+          }
+        ],
+        "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+        "manifest_schema_version": "uniprot-phosphosite-reference-v1",
+        "manifest_sha256": "2af041a58cec211361000660e410e6696e75802e137b85389ca70217fa01d233",
+        "organism": {
+          "scientific_name": "Homo sapiens",
+          "taxonomy_id": 9606
+        },
+        "reference_id": "uniprotkb-swissprot-2026_03-taxon-9606",
+        "release": "2026_03",
+        "release_date": "2026-09-02",
+        "scope": {
+          "declared_absent_accessions": [],
+          "entry_count": 20431,
+          "kind": "organism"
+        }
+      },
+      "staged_table": {
+        "file_name": "PhosphoSTY-Sites_hours.txt",
+        "sha256": "e22ea225a9b30fe334c7c0a956b986da14d610bf515388a9397bffcd9d73fe58",
+        "size_bytes": 13520590,
+        "table_id": "PXD066687"
+      }
+    },
+    "tables": [
+      {
+        "attrition": {
+          "counting_units": {
+            "built_dataset": "site key: one dataset row per site key; under site_matrix as_input a duplicate site key fails the build, so a candidate row and a site key are the same unit",
+            "importer_candidates": "candidate row: one per table row the importer retained, indexed by the table's id",
+            "staged_table": "table row: one modified residue within one protein group; the id column is unique"
+          },
+          "counts": {
+            "benchmark_exclusions_by_reason": {
+              "before_build:localisation_below_threshold": 4727,
+              "before_build:multiple_sequence_windows": 37,
+              "before_import:blank_gene_name": 48
+            },
+            "built_with_fasta": null,
+            "built_without_fasta": null,
+            "counting_unit": "table row",
+            "excluded_before_build": 4756,
+            "excluded_before_import": 48,
+            "fasta_stage_status_of_built_rows": null,
+            "importer_candidates": 10481,
+            "passed_to_builder": 5725,
+            "passed_to_importer": 10632,
+            "removed_by_importer": {
+              "potential_contaminant": 47,
+              "reverse": 104
+            },
+            "rows": 10680,
+            "rows_meeting_several_exclusion_reasons": 8
+          },
+          "distinct_site_identities": {
+            "passed_to_builder": 5725,
+            "staged_table": 10680
+          },
+          "lineage_unavailable": {
+            "definition": "site keys of a built dataset that match no source row",
+            "site_keys": 0
+          },
+          "reconciliation": {
+            "builder": {
+              "with_fasta": {
+                "distinct_accession_and_site_pairs_passed": 5725,
+                "explained_by": "the build was rejected as a whole: unclassified",
+                "outcome": "build_fails",
+                "owner": "phospy_builder",
+                "rows_not_built": 5725,
+                "rows_passed": 5725,
+                "rows_passed_unit": "candidate row"
+              },
+              "without_fasta": {
+                "distinct_accession_and_site_pairs_passed": 5725,
+                "explained_by": "the build was rejected as a whole: unclassified",
+                "outcome": "build_fails",
+                "owner": "phospy_builder",
+                "rows_not_built": 5725,
+                "rows_passed": 5725,
+                "rows_passed_unit": "candidate row"
+              }
+            },
+            "importer": {
+              "benchmark_reading_agrees_with_importer_report": true,
+              "candidate_rows": 10481,
+              "candidate_rows_without_a_passed_row": [],
+              "counting_unit": "table row",
+              "flags_read_from_staged_table_by_benchmark": {
+                "both_flags": 0,
+                "potential_contaminant": 47,
+                "reverse": 104,
+                "rows_flagged": 151
+              },
+              "outcome": "import_succeeds",
+              "owner": "phospy_importer",
+              "removed_rows_without_a_flag": [],
+              "reported_by_importer": {
+                "flagged_rows": {
+                  "potential_contaminant": 47,
+                  "reverse": 104
+                },
+                "rows_dropped": 151,
+                "rows_read": 10632,
+                "rows_retained": 10481
+              },
+              "rows_passed": 10632,
+              "rows_removed": 151
+            }
+          },
+          "unexplained_attrition": {
+            "definition": "rows the importer removed without a reverse or contaminant flag, and rows passed to a successful build that have no site key",
+            "row_ids": [],
+            "rows": 0
+          }
+        },
+        "discordant_rows": {
+          "counting_unit": "staged table row",
+          "definition": "rows the independent comparison found discordant: sequence disagreement, or a supplied window that differs from the reference window",
+          "entries": [
+            {
+              "benchmark_finding": {
+                "outcome": "window_disagreement",
+                "reason": null
+              },
+              "detected_by": [
+                "benchmark_reference_comparison"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "response": "not_passed"
+                },
+                "without_fasta": {
+                  "response": "not_passed"
+                }
+              },
+              "protein": "P24928",
+              "reached_the_builder": false,
+              "row_id": "1545",
+              "site": "S1847"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "window_disagreement",
+                "reason": null
+              },
+              "detected_by": [
+                "benchmark_reference_comparison",
+                "phospy_rejection"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                },
+                "without_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                }
+              },
+              "protein": "P24928",
+              "reached_the_builder": true,
+              "row_id": "1546",
+              "site": "S1849"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "window_disagreement",
+                "reason": null
+              },
+              "detected_by": [
+                "benchmark_reference_comparison"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "response": "not_passed"
+                },
+                "without_fasta": {
+                  "response": "not_passed"
+                }
+              },
+              "protein": "P24928",
+              "reached_the_builder": false,
+              "row_id": "1547",
+              "site": "S1850"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "sequence_disagreement",
+                "reason": "residue_mismatch"
+              },
+              "detected_by": [
+                "benchmark_reference_comparison",
+                "phospy_rejection"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                },
+                "without_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                }
+              },
+              "protein": "P78312",
+              "reached_the_builder": true,
+              "row_id": "2440",
+              "site": "S293"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "sequence_disagreement",
+                "reason": "residue_mismatch"
+              },
+              "detected_by": [
+                "benchmark_reference_comparison",
+                "phospy_rejection"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                },
+                "without_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                }
+              },
+              "protein": "P78312",
+              "reached_the_builder": true,
+              "row_id": "2441",
+              "site": "S1144"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "sequence_disagreement",
+                "reason": "residue_mismatch"
+              },
+              "detected_by": [
+                "benchmark_reference_comparison",
+                "phospy_rejection"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                },
+                "without_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                }
+              },
+              "protein": "Q14669",
+              "reached_the_builder": true,
+              "row_id": "3287",
+              "site": "S100"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "sequence_disagreement",
+                "reason": "residue_mismatch"
+              },
+              "detected_by": [
+                "benchmark_reference_comparison",
+                "phospy_rejection"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                },
+                "without_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                }
+              },
+              "protein": "Q14669",
+              "reached_the_builder": true,
+              "row_id": "3288",
+              "site": "S1427"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "sequence_disagreement",
+                "reason": "residue_mismatch"
+              },
+              "detected_by": [
+                "benchmark_reference_comparison",
+                "phospy_rejection"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                },
+                "without_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                }
+              },
+              "protein": "Q14669",
+              "reached_the_builder": true,
+              "row_id": "3289",
+              "site": "S312"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "sequence_disagreement",
+                "reason": "residue_mismatch"
+              },
+              "detected_by": [
+                "benchmark_reference_comparison",
+                "phospy_rejection"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                },
+                "without_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                }
+              },
+              "protein": "Q14669",
+              "reached_the_builder": true,
+              "row_id": "3290",
+              "site": "S75"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "sequence_disagreement",
+                "reason": "residue_mismatch"
+              },
+              "detected_by": [
+                "benchmark_reference_comparison",
+                "phospy_rejection"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                },
+                "without_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                }
+              },
+              "protein": "Q14669",
+              "reached_the_builder": true,
+              "row_id": "3291",
+              "site": "S77"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "window_disagreement",
+                "reason": null
+              },
+              "detected_by": [
+                "benchmark_reference_comparison",
+                "phospy_rejection"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                },
+                "without_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                }
+              },
+              "protein": "Q14669",
+              "reached_the_builder": true,
+              "row_id": "3292",
+              "site": "S238"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "window_disagreement",
+                "reason": null
+              },
+              "detected_by": [
+                "benchmark_reference_comparison",
+                "phospy_rejection"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                },
+                "without_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                }
+              },
+              "protein": "Q14669",
+              "reached_the_builder": true,
+              "row_id": "3293",
+              "site": "S239"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "sequence_disagreement",
+                "reason": "residue_mismatch"
+              },
+              "detected_by": [
+                "benchmark_reference_comparison"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "response": "not_passed"
+                },
+                "without_fasta": {
+                  "response": "not_passed"
+                }
+              },
+              "protein": "Q14669",
+              "reached_the_builder": false,
+              "row_id": "3294",
+              "site": "S159"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "sequence_disagreement",
+                "reason": "residue_mismatch"
+              },
+              "detected_by": [
+                "benchmark_reference_comparison",
+                "phospy_rejection"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                },
+                "without_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                }
+              },
+              "protein": "Q14669",
+              "reached_the_builder": true,
+              "row_id": "3295",
+              "site": "S161"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "window_disagreement",
+                "reason": null
+              },
+              "detected_by": [
+                "benchmark_reference_comparison",
+                "phospy_rejection"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                },
+                "without_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                }
+              },
+              "protein": "Q14669",
+              "reached_the_builder": true,
+              "row_id": "3296",
+              "site": "S1036"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "sequence_disagreement",
+                "reason": "residue_mismatch"
+              },
+              "detected_by": [
+                "benchmark_reference_comparison",
+                "phospy_rejection"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                },
+                "without_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                }
+              },
+              "protein": "Q14669",
+              "reached_the_builder": true,
+              "row_id": "3297",
+              "site": "S1016"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "sequence_disagreement",
+                "reason": "residue_mismatch"
+              },
+              "detected_by": [
+                "benchmark_reference_comparison",
+                "phospy_rejection"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                },
+                "without_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                }
+              },
+              "protein": "Q52LA3",
+              "reached_the_builder": true,
+              "row_id": "3739",
+              "site": "S28"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "sequence_disagreement",
+                "reason": "residue_mismatch"
+              },
+              "detected_by": [
+                "benchmark_reference_comparison",
+                "phospy_rejection"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                },
+                "without_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                }
+              },
+              "protein": "Q6IQ22",
+              "reached_the_builder": true,
+              "row_id": "4229",
+              "site": "S21"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "sequence_disagreement",
+                "reason": "residue_mismatch"
+              },
+              "detected_by": [
+                "benchmark_reference_comparison",
+                "phospy_rejection"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                },
+                "without_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                }
+              },
+              "protein": "Q8WX92",
+              "reached_the_builder": true,
+              "row_id": "5590",
+              "site": "S557"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "sequence_disagreement",
+                "reason": "residue_mismatch"
+              },
+              "detected_by": [
+                "benchmark_reference_comparison",
+                "phospy_rejection"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                },
+                "without_fasta": {
+                  "check": "unclassified",
+                  "response": "rejected",
+                  "row_named_in_error": false
+                }
+              },
+              "protein": "Q8WX92",
+              "reached_the_builder": true,
+              "row_id": "5591",
+              "site": "S573"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "sequence_disagreement",
+                "reason": "residue_mismatch"
+              },
+              "detected_by": [
+                "benchmark_reference_comparison"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "response": "not_passed"
+                },
+                "without_fasta": {
+                  "response": "not_passed"
+                }
+              },
+              "protein": "P78312",
+              "reached_the_builder": false,
+              "row_id": "9185",
+              "site": "T290"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "sequence_disagreement",
+                "reason": "residue_mismatch"
+              },
+              "detected_by": [
+                "benchmark_reference_comparison"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "response": "not_passed"
+                },
+                "without_fasta": {
+                  "response": "not_passed"
+                }
+              },
+              "protein": "Q14669",
+              "reached_the_builder": false,
+              "row_id": "9414",
+              "site": "T98"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "sequence_disagreement",
+                "reason": "residue_mismatch"
+              },
+              "detected_by": [
+                "benchmark_reference_comparison"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "response": "not_passed"
+                },
+                "without_fasta": {
+                  "response": "not_passed"
+                }
+              },
+              "protein": "Q14669",
+              "reached_the_builder": false,
+              "row_id": "9415",
+              "site": "T1426"
+            },
+            {
+              "benchmark_finding": {
+                "outcome": "sequence_disagreement",
+                "reason": "residue_mismatch"
+              },
+              "detected_by": [
+                "benchmark_reference_comparison"
+              ],
+              "phospy_response": {
+                "with_fasta": {
+                  "response": "not_passed"
+                },
+                "without_fasta": {
+                  "response": "not_passed"
+                }
+              },
+              "protein": "Q8WX92",
+              "reached_the_builder": false,
+              "row_id": "9899",
+              "site": "T564"
+            }
+          ],
+          "found_by_benchmark_only": 7,
+          "found_by_benchmark_only_kept_by_phospy_without_a_flag": 0,
+          "found_by_benchmark_only_never_passed_to_the_builder": 7,
+          "kept_and_flagged_only_in_phospy_fasta_diagnostics": 0,
+          "rejected_by_phospy": 17,
+          "rows": 24
+        },
+        "outcome_counts_all_rows": {
+          "annotation_outcome": {
+            "no_qualifying_annotation": 4937,
+            "not_comparable": 252,
+            "qualifying_annotation": 5491
+          },
+          "mapping_outcome": {
+            "ambiguous": 37,
+            "not_evaluated": 151,
+            "sequence_agreement": 10434,
+            "sequence_disagreement": 18,
+            "unresolved": 40
+          },
+          "window_outcome": {
+            "not_comparable": 246,
+            "window_agreement": 10428,
+            "window_disagreement": 6
+          }
+        },
+        "per_row_records": {
+          "count": 10680,
+          "included": false,
+          "sha256": "c9eb970e7e759ec607c5b6e5c4eeac6134fa2e8adf223a5b5e7e3c0a298b7faf"
+        },
+        "run": "with_benchmark_exclusions",
+        "summaries": [
+          {
+            "annotation": {
+              "by_annotation_basis": {
+                "canonical": {
+                  "no_qualifying_annotation": 4937,
+                  "qualifying_annotation": 5491
+                }
+              },
+              "counts": {
+                "no_qualifying_annotation": 4937,
+                "not_comparable": 101,
+                "qualifying_annotation": 5491
+              },
+              "coverage": {
+                "denominator": 10428,
+                "denominator_definition": "uniquely mapped, sequence-consistent rows that are comparable with the pinned annotation set",
+                "fraction": 0.5265630993479095,
+                "numerator": 5491,
+                "phosphorylation_status_without_qualifying_annotation": "unknown in the reference",
+                "status": "available",
+                "without_qualifying_annotation": 4937
+              },
+              "no_qualifying_annotation_reasons": {
+                "no_annotation": 4480,
+                "non_qualifying_annotation_only": 457
+              },
+              "not_comparable_reasons": {
+                "mapping_not_sequence_agreement": 95,
+                "window_disagreement": 6
+              },
+              "not_comparable_rows": 101,
+              "owner": "benchmark",
+              "use": "coverage only; annotation status takes no part in sequence agreement or in any workflow check"
+            },
+            "by_group_composition": {
+              "shared_differing_positions": {
+                "annotation_coverage": {
+                  "denominator": 103,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": 0.18446601941747573,
+                  "numerator": 19,
+                  "status": "available"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 84,
+                  "not_comparable": 0,
+                  "qualifying_annotation": 19
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 31,
+                  "not_evaluated": 8,
+                  "sequence_agreement": 103,
+                  "sequence_disagreement": 0,
+                  "unresolved": 5
+                },
+                "members": 147,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 103,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": 1.0,
+                  "numerator": 103,
+                  "status": "available"
+                },
+                "sequence_consistent": 103
+              },
+              "shared_same_position": {
+                "annotation_coverage": {
+                  "denominator": 80,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": 0.4125,
+                  "numerator": 33,
+                  "status": "available"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 47,
+                  "not_comparable": 0,
+                  "qualifying_annotation": 33
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 6,
+                  "not_evaluated": 28,
+                  "sequence_agreement": 80,
+                  "sequence_disagreement": 0,
+                  "unresolved": 10
+                },
+                "members": 124,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 80,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": 1.0,
+                  "numerator": 80,
+                  "status": "available"
+                },
+                "sequence_consistent": 80
+              },
+              "single_member": {
+                "annotation_coverage": {
+                  "denominator": 10245,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": 0.5308931185944363,
+                  "numerator": 5439,
+                  "status": "available"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 4806,
+                  "not_comparable": 0,
+                  "qualifying_annotation": 5439
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 0,
+                  "not_evaluated": 11,
+                  "sequence_agreement": 10251,
+                  "sequence_disagreement": 18,
+                  "unresolved": 25
+                },
+                "members": 10305,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 10269,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": 0.9982471516213848,
+                  "numerator": 10251,
+                  "status": "available"
+                },
+                "sequence_consistent": 10245
+              },
+              "unreadable": {
+                "annotation_coverage": {
+                  "denominator": 0,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": null,
+                  "numerator": 0,
+                  "status": "unavailable"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 0,
+                  "not_comparable": 0,
+                  "qualifying_annotation": 0
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 0,
+                  "not_evaluated": 104,
+                  "sequence_agreement": 0,
+                  "sequence_disagreement": 0,
+                  "unresolved": 0
+                },
+                "members": 104,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 0,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": null,
+                  "numerator": 0,
+                  "status": "unavailable"
+                },
+                "sequence_consistent": 0
+              }
+            },
+            "counting_unit": "staged table row",
+            "description": "every row of the staged table; reverse and contaminant rows are not evaluated, and the rows compared include those the benchmark excludes before import or build",
+            "distinct_site_identities_compared": 10529,
+            "mapping": {
+              "accession_classes": {
+                "canonical": 10489,
+                "not_in_reference": 40
+              },
+              "counts": {
+                "ambiguous": 37,
+                "sequence_agreement": 10434,
+                "sequence_disagreement": 18,
+                "unresolved": 40
+              },
+              "evaluable_definition": "the carried accession resolves to one pinned sequence and the row offers at most one sequence window: sequence_agreement plus sequence_disagreement",
+              "evaluable_rows": 10452,
+              "exact_sequence_agreement": {
+                "denominator": 10452,
+                "denominator_definition": "evaluable rows",
+                "fraction": 0.9982778415614236,
+                "numerator": 10434,
+                "status": "available"
+              },
+              "owner": "benchmark",
+              "reasons": {
+                "ambiguous": {
+                  "multiple_sequence_windows": 37
+                },
+                "sequence_disagreement": {
+                  "residue_mismatch": 18
+                },
+                "unresolved": {
+                  "accession_not_in_reference": 40
+                }
+              },
+              "sequence_disagreement": {
+                "denominator": 10452,
+                "denominator_definition": "evaluable rows",
+                "fraction": 0.001722158438576349,
+                "numerator": 18,
+                "status": "available"
+              },
+              "unevaluable": {
+                "denominator": 10529,
+                "denominator_definition": "rows compared",
+                "fraction": 0.007313135150536613,
+                "numerator": 77,
+                "status": "available"
+              },
+              "unevaluable_definition": "ambiguous plus unresolved; never counted as disagreement",
+              "unevaluable_rows": 77
+            },
+            "population": "staged_table",
+            "rows": 10680,
+            "rows_compared": 10529,
+            "rows_not_evaluated": 151,
+            "status": "available",
+            "values_read_from": "staged table",
+            "window": {
+              "by_terminus_proximity": {
+                "c_terminal": {
+                  "window_agreement": 418,
+                  "window_disagreement": 0
+                },
+                "interior": {
+                  "window_agreement": 9596,
+                  "window_disagreement": 6
+                },
+                "n_terminal": {
+                  "window_agreement": 414,
+                  "window_disagreement": 0
+                }
+              },
+              "counts": {
+                "not_comparable": 95,
+                "window_agreement": 10428,
+                "window_disagreement": 6
+              },
+              "exact_window_agreement": {
+                "denominator": 10434,
+                "denominator_definition": "rows with sequence agreement, exactly one supplied window and a reference window derived independently from the pinned sequence",
+                "fraction": 0.9994249568717654,
+                "numerator": 10428,
+                "status": "available"
+              },
+              "not_comparable_reasons": {
+                "mapping_not_sequence_agreement": 58,
+                "multiple_sequence_windows": 37
+              },
+              "owner": "benchmark"
+            }
+          },
+          {
+            "annotation": {
+              "by_annotation_basis": {
+                "canonical": {
+                  "no_qualifying_annotation": 1617,
+                  "qualifying_annotation": 4093
+                }
+              },
+              "counts": {
+                "no_qualifying_annotation": 1617,
+                "not_comparable": 67,
+                "qualifying_annotation": 4093
+              },
+              "coverage": {
+                "denominator": 5710,
+                "denominator_definition": "uniquely mapped, sequence-consistent rows that are comparable with the pinned annotation set",
+                "fraction": 0.7168126094570928,
+                "numerator": 4093,
+                "phosphorylation_status_without_qualifying_annotation": "unknown in the reference",
+                "status": "available",
+                "without_qualifying_annotation": 1617
+              },
+              "no_qualifying_annotation_reasons": {
+                "no_annotation": 1404,
+                "non_qualifying_annotation_only": 213
+              },
+              "not_comparable_reasons": {
+                "mapping_not_sequence_agreement": 63,
+                "window_disagreement": 4
+              },
+              "not_comparable_rows": 67,
+              "owner": "benchmark",
+              "use": "coverage only; annotation status takes no part in sequence agreement or in any workflow check"
+            },
+            "counting_unit": "staged table row",
+            "description": "compared rows whose Localization prob is at or above 0.75",
+            "distinct_site_identities_compared": 5777,
+            "mapping": {
+              "accession_classes": {
+                "canonical": 5756,
+                "not_in_reference": 21
+              },
+              "counts": {
+                "ambiguous": 29,
+                "sequence_agreement": 5714,
+                "sequence_disagreement": 13,
+                "unresolved": 21
+              },
+              "evaluable_definition": "the carried accession resolves to one pinned sequence and the row offers at most one sequence window: sequence_agreement plus sequence_disagreement",
+              "evaluable_rows": 5727,
+              "exact_sequence_agreement": {
+                "denominator": 5727,
+                "denominator_definition": "evaluable rows",
+                "fraction": 0.9977300506373319,
+                "numerator": 5714,
+                "status": "available"
+              },
+              "owner": "benchmark",
+              "reasons": {
+                "ambiguous": {
+                  "multiple_sequence_windows": 29
+                },
+                "sequence_disagreement": {
+                  "residue_mismatch": 13
+                },
+                "unresolved": {
+                  "accession_not_in_reference": 21
+                }
+              },
+              "sequence_disagreement": {
+                "denominator": 5727,
+                "denominator_definition": "evaluable rows",
+                "fraction": 0.0022699493626680634,
+                "numerator": 13,
+                "status": "available"
+              },
+              "unevaluable": {
+                "denominator": 5777,
+                "denominator_definition": "rows compared",
+                "fraction": 0.008655011251514627,
+                "numerator": 50,
+                "status": "available"
+              },
+              "unevaluable_definition": "ambiguous plus unresolved; never counted as disagreement",
+              "unevaluable_rows": 50
+            },
+            "population": "staged_table_localisation_at_or_above_threshold",
+            "rows": 5777,
+            "rows_compared": 5777,
+            "rows_not_evaluated": 0,
+            "status": "available",
+            "values_read_from": "staged table",
+            "window": {
+              "by_terminus_proximity": {
+                "c_terminal": {
+                  "window_agreement": 247,
+                  "window_disagreement": 0
+                },
+                "interior": {
+                  "window_agreement": 5265,
+                  "window_disagreement": 4
+                },
+                "n_terminal": {
+                  "window_agreement": 198,
+                  "window_disagreement": 0
+                }
+              },
+              "counts": {
+                "not_comparable": 63,
+                "window_agreement": 5710,
+                "window_disagreement": 4
+              },
+              "exact_window_agreement": {
+                "denominator": 5714,
+                "denominator_definition": "rows with sequence agreement, exactly one supplied window and a reference window derived independently from the pinned sequence",
+                "fraction": 0.9992999649982499,
+                "numerator": 5710,
+                "status": "available"
+              },
+              "not_comparable_reasons": {
+                "mapping_not_sequence_agreement": 34,
+                "multiple_sequence_windows": 29
+              },
+              "owner": "benchmark"
+            }
+          },
+          {
+            "annotation": {
+              "by_annotation_basis": {
+                "canonical": {
+                  "no_qualifying_annotation": 3320,
+                  "qualifying_annotation": 1398
+                }
+              },
+              "counts": {
+                "no_qualifying_annotation": 3320,
+                "not_comparable": 34,
+                "qualifying_annotation": 1398
+              },
+              "coverage": {
+                "denominator": 4718,
+                "denominator_definition": "uniquely mapped, sequence-consistent rows that are comparable with the pinned annotation set",
+                "fraction": 0.29631199660873253,
+                "numerator": 1398,
+                "phosphorylation_status_without_qualifying_annotation": "unknown in the reference",
+                "status": "available",
+                "without_qualifying_annotation": 3320
+              },
+              "no_qualifying_annotation_reasons": {
+                "no_annotation": 3076,
+                "non_qualifying_annotation_only": 244
+              },
+              "not_comparable_reasons": {
+                "mapping_not_sequence_agreement": 32,
+                "window_disagreement": 2
+              },
+              "not_comparable_rows": 34,
+              "owner": "benchmark",
+              "use": "coverage only; annotation status takes no part in sequence agreement or in any workflow check"
+            },
+            "counting_unit": "staged table row",
+            "description": "compared rows whose Localization prob is below 0.75; they never pass through the builder",
+            "distinct_site_identities_compared": 4752,
+            "mapping": {
+              "accession_classes": {
+                "canonical": 4733,
+                "not_in_reference": 19
+              },
+              "counts": {
+                "ambiguous": 8,
+                "sequence_agreement": 4720,
+                "sequence_disagreement": 5,
+                "unresolved": 19
+              },
+              "evaluable_definition": "the carried accession resolves to one pinned sequence and the row offers at most one sequence window: sequence_agreement plus sequence_disagreement",
+              "evaluable_rows": 4725,
+              "exact_sequence_agreement": {
+                "denominator": 4725,
+                "denominator_definition": "evaluable rows",
+                "fraction": 0.9989417989417989,
+                "numerator": 4720,
+                "status": "available"
+              },
+              "owner": "benchmark",
+              "reasons": {
+                "ambiguous": {
+                  "multiple_sequence_windows": 8
+                },
+                "sequence_disagreement": {
+                  "residue_mismatch": 5
+                },
+                "unresolved": {
+                  "accession_not_in_reference": 19
+                }
+              },
+              "sequence_disagreement": {
+                "denominator": 4725,
+                "denominator_definition": "evaluable rows",
+                "fraction": 0.0010582010582010583,
+                "numerator": 5,
+                "status": "available"
+              },
+              "unevaluable": {
+                "denominator": 4752,
+                "denominator_definition": "rows compared",
+                "fraction": 0.005681818181818182,
+                "numerator": 27,
+                "status": "available"
+              },
+              "unevaluable_definition": "ambiguous plus unresolved; never counted as disagreement",
+              "unevaluable_rows": 27
+            },
+            "population": "staged_table_localisation_below_threshold",
+            "rows": 4752,
+            "rows_compared": 4752,
+            "rows_not_evaluated": 0,
+            "status": "available",
+            "values_read_from": "staged table",
+            "window": {
+              "by_terminus_proximity": {
+                "c_terminal": {
+                  "window_agreement": 171,
+                  "window_disagreement": 0
+                },
+                "interior": {
+                  "window_agreement": 4331,
+                  "window_disagreement": 2
+                },
+                "n_terminal": {
+                  "window_agreement": 216,
+                  "window_disagreement": 0
+                }
+              },
+              "counts": {
+                "not_comparable": 32,
+                "window_agreement": 4718,
+                "window_disagreement": 2
+              },
+              "exact_window_agreement": {
+                "denominator": 4720,
+                "denominator_definition": "rows with sequence agreement, exactly one supplied window and a reference window derived independently from the pinned sequence",
+                "fraction": 0.9995762711864407,
+                "numerator": 4718,
+                "status": "available"
+              },
+              "not_comparable_reasons": {
+                "mapping_not_sequence_agreement": 24,
+                "multiple_sequence_windows": 8
+              },
+              "owner": "benchmark"
+            }
+          },
+          {
+            "annotation": {
+              "by_annotation_basis": {
+                "canonical": {
+                  "no_qualifying_annotation": 4928,
+                  "qualifying_annotation": 5491
+                }
+              },
+              "counts": {
+                "no_qualifying_annotation": 4928,
+                "not_comparable": 62,
+                "qualifying_annotation": 5491
+              },
+              "coverage": {
+                "denominator": 10419,
+                "denominator_definition": "uniquely mapped, sequence-consistent rows that are comparable with the pinned annotation set",
+                "fraction": 0.5270179479796525,
+                "numerator": 5491,
+                "phosphorylation_status_without_qualifying_annotation": "unknown in the reference",
+                "status": "available",
+                "without_qualifying_annotation": 4928
+              },
+              "no_qualifying_annotation_reasons": {
+                "no_annotation": 4472,
+                "non_qualifying_annotation_only": 456
+              },
+              "not_comparable_reasons": {
+                "mapping_not_sequence_agreement": 56,
+                "window_disagreement": 6
+              },
+              "not_comparable_rows": 62,
+              "owner": "benchmark",
+              "use": "coverage only; annotation status takes no part in sequence agreement or in any workflow check"
+            },
+            "by_group_composition": {
+              "shared_differing_positions": {
+                "annotation_coverage": {
+                  "denominator": 103,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": 0.18446601941747573,
+                  "numerator": 19,
+                  "status": "available"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 84,
+                  "not_comparable": 0,
+                  "qualifying_annotation": 19
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 31,
+                  "not_evaluated": 0,
+                  "sequence_agreement": 103,
+                  "sequence_disagreement": 0,
+                  "unresolved": 0
+                },
+                "members": 134,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 103,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": 1.0,
+                  "numerator": 103,
+                  "status": "available"
+                },
+                "sequence_consistent": 103
+              },
+              "shared_same_position": {
+                "annotation_coverage": {
+                  "denominator": 80,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": 0.4125,
+                  "numerator": 33,
+                  "status": "available"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 47,
+                  "not_comparable": 0,
+                  "qualifying_annotation": 33
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 6,
+                  "not_evaluated": 0,
+                  "sequence_agreement": 80,
+                  "sequence_disagreement": 0,
+                  "unresolved": 0
+                },
+                "members": 86,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 80,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": 1.0,
+                  "numerator": 80,
+                  "status": "available"
+                },
+                "sequence_consistent": 80
+              },
+              "single_member": {
+                "annotation_coverage": {
+                  "denominator": 10236,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": 0.5313599062133646,
+                  "numerator": 5439,
+                  "status": "available"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 4797,
+                  "not_comparable": 0,
+                  "qualifying_annotation": 5439
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 0,
+                  "not_evaluated": 0,
+                  "sequence_agreement": 10242,
+                  "sequence_disagreement": 18,
+                  "unresolved": 1
+                },
+                "members": 10261,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 10260,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": 0.9982456140350877,
+                  "numerator": 10242,
+                  "status": "available"
+                },
+                "sequence_consistent": 10236
+              },
+              "unreadable": {
+                "annotation_coverage": {
+                  "denominator": 0,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": null,
+                  "numerator": 0,
+                  "status": "unavailable"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 0,
+                  "not_comparable": 0,
+                  "qualifying_annotation": 0
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 0,
+                  "not_evaluated": 0,
+                  "sequence_agreement": 0,
+                  "sequence_disagreement": 0,
+                  "unresolved": 0
+                },
+                "members": 0,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 0,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": null,
+                  "numerator": 0,
+                  "status": "unavailable"
+                },
+                "sequence_consistent": 0
+              }
+            },
+            "counting_unit": "candidate row",
+            "description": "candidate rows the importer returned, including those the benchmark excludes before the build",
+            "distinct_site_identities_compared": 10481,
+            "mapping": {
+              "accession_classes": {
+                "canonical": 10480,
+                "not_in_reference": 1
+              },
+              "counts": {
+                "ambiguous": 37,
+                "sequence_agreement": 10425,
+                "sequence_disagreement": 18,
+                "unresolved": 1
+              },
+              "evaluable_definition": "the carried accession resolves to one pinned sequence and the row offers at most one sequence window: sequence_agreement plus sequence_disagreement",
+              "evaluable_rows": 10443,
+              "exact_sequence_agreement": {
+                "denominator": 10443,
+                "denominator_definition": "evaluable rows",
+                "fraction": 0.9982763573685722,
+                "numerator": 10425,
+                "status": "available"
+              },
+              "owner": "benchmark",
+              "reasons": {
+                "ambiguous": {
+                  "multiple_sequence_windows": 37
+                },
+                "sequence_disagreement": {
+                  "residue_mismatch": 18
+                },
+                "unresolved": {
+                  "accession_not_in_reference": 1
+                }
+              },
+              "sequence_disagreement": {
+                "denominator": 10443,
+                "denominator_definition": "evaluable rows",
+                "fraction": 0.0017236426314277506,
+                "numerator": 18,
+                "status": "available"
+              },
+              "unevaluable": {
+                "denominator": 10481,
+                "denominator_definition": "rows compared",
+                "fraction": 0.003625608243488217,
+                "numerator": 38,
+                "status": "available"
+              },
+              "unevaluable_definition": "ambiguous plus unresolved; never counted as disagreement",
+              "unevaluable_rows": 38
+            },
+            "population": "importer_candidates",
+            "rows": 10481,
+            "rows_compared": 10481,
+            "rows_not_evaluated": 0,
+            "status": "available",
+            "values_read_from": "importer candidate tables",
+            "window": {
+              "by_terminus_proximity": {
+                "c_terminal": {
+                  "window_agreement": 418,
+                  "window_disagreement": 0
+                },
+                "interior": {
+                  "window_agreement": 9587,
+                  "window_disagreement": 6
+                },
+                "n_terminal": {
+                  "window_agreement": 414,
+                  "window_disagreement": 0
+                }
+              },
+              "counts": {
+                "not_comparable": 56,
+                "window_agreement": 10419,
+                "window_disagreement": 6
+              },
+              "exact_window_agreement": {
+                "denominator": 10425,
+                "denominator_definition": "rows with sequence agreement, exactly one supplied window and a reference window derived independently from the pinned sequence",
+                "fraction": 0.9994244604316547,
+                "numerator": 10419,
+                "status": "available"
+              },
+              "not_comparable_reasons": {
+                "mapping_not_sequence_agreement": 19,
+                "multiple_sequence_windows": 37
+              },
+              "owner": "benchmark"
+            }
+          },
+          {
+            "description": "rows of the dataset built without fasta",
+            "population": "built_dataset_without_fasta",
+            "reason": "build outcome: build_fails (unclassified)",
+            "status": "unavailable"
+          },
+          {
+            "description": "rows of the dataset built with fasta",
+            "population": "built_dataset_with_fasta",
+            "reason": "build outcome: build_fails (unclassified)",
+            "status": "unavailable"
+          }
+        ],
+        "table_id": "PXD066687",
+        "workflow": {
+          "builds": {
+            "with_fasta": {
+              "failure": {
+                "classified_from": "exception class and message text",
+                "error_type": "DatasetValidationError",
+                "fasta_stage_status": null,
+                "message": "dataset.site_metadata phosphosite identity metadata validation failed; dataset.site_metadata.site_sequence must contain a centred phosphorylatable residue (S/T/Y); ['phospy:v1|organism=human|protein_namespace=protein_accession|protein_identifier=REV__H3BV60|residue=S|position=72': centre='W', sequence='FSALESPGEAEARARWGATLRNFSAAHGVAE']",
+                "outcome": "build_fails",
+                "public_error_types": [
+                  "PhosPyValidationError",
+                  "PhosPyError"
+                ],
+                "reason": "unclassified",
+                "stage": "build"
+              },
+              "not_run_reason": null,
+              "outcome": "build_fails",
+              "owner": "phospy_builder",
+              "reported_by_builder": null,
+              "request_route": "DatasetBuildRequest from the filtered candidate tables"
+            },
+            "without_fasta": {
+              "failure": {
+                "classified_from": "exception class and message text",
+                "error_type": "DatasetValidationError",
+                "fasta_stage_status": null,
+                "message": "dataset.site_metadata phosphosite identity metadata validation failed; dataset.site_metadata.site_sequence must contain a centred phosphorylatable residue (S/T/Y); ['phospy:v1|organism=human|protein_namespace=protein_accession|protein_identifier=REV__H3BV60|residue=S|position=72': centre='W', sequence='FSALESPGEAEARARWGATLRNFSAAHGVAE']",
+                "outcome": "build_fails",
+                "public_error_types": [
+                  "PhosPyValidationError",
+                  "PhosPyError"
+                ],
+                "reason": "unclassified",
+                "stage": "build"
+              },
+              "not_run_reason": null,
+              "outcome": "build_fails",
+              "owner": "phospy_builder",
+              "reported_by_builder": null,
+              "request_route": "DatasetBuildRequest from the filtered candidate tables"
+            }
+          },
+          "import": {
+            "failure": null,
+            "outcome": "import_succeeds",
+            "owner": "phospy_importer",
+            "reported_by_importer": {
+              "duplicate_site_candidate_rows": 0,
+              "flagged_rows": {
+                "potential_contaminant": 47,
+                "reverse": 104
+              },
+              "gene_group_rows_collapsed_to_first_symbol": 189,
+              "gene_group_rows_selected_from_header": 186,
+              "gene_group_rows_unconfirmed": 3,
+              "identity_source": "scalar_pair",
+              "localisation_confidence": {
+                "invalid_count": 0,
+                "missing_count": 0,
+                "row_count": 10481
+              },
+              "missing_intensity_values": 0,
+              "multi_site_rows": 0,
+              "multi_window_rows": 37,
+              "peptide_evidence_rows": 0,
+              "protein_group_rows": 220,
+              "rows_dropped": 151,
+              "rows_read": 10632,
+              "rows_retained": 10481,
+              "warnings": [
+                "MaxQuant retained the first listed gene symbol for 3 row(s) with unconfirmed gene labels. The label may belong to another member of the protein group and is used in display_id."
+              ]
+            }
+          },
+          "run_outcome": {
+            "builder_with_fasta": {
+              "outcome": "build_fails",
+              "reason": "unclassified"
+            },
+            "builder_without_fasta": {
+              "outcome": "build_fails",
+              "reason": "unclassified"
+            },
+            "importer": "import_succeeds",
+            "importer_candidates": 10481
+          }
+        }
+      }
+    ],
+    "workflow_configuration": {
+      "benchmark_owned_exclusions": [
+        "before import: blank gene name on a row that is neither reverse nor contaminant",
+        "before build: candidate whose window contains ';'",
+        "before build: candidate with localisation below 0.75"
+      ],
+      "builder": "AnalysisReadyDatasetBuilder, site-level lane, organism human",
+      "column_mapping": {
+        "amino_acid": "Amino acid",
+        "gene_symbol": "Gene names",
+        "intensity_columns": [
+          "Reporter intensity corrected 1 Rep 1 horas___1",
+          "Reporter intensity corrected 2 Rep 1 horas___1",
+          "Reporter intensity corrected 3 Rep 1 horas___1",
+          "Reporter intensity corrected 4 Rep 1 horas___1"
+        ],
+        "localisation_confidence": "Localization prob",
+        "potential_contaminant": "Potential contaminant",
+        "protein_accession": "Protein",
+        "reverse": "Reverse",
+        "row_id": "id",
+        "site_position": "Position",
+        "site_sequence": "Sequence window"
+      },
+      "contaminant_policy": "remove",
+      "fasta_modes": [
+        "without_fasta",
+        "with_fasta"
+      ],
+      "fasta_stage": {
+        "fasta": "sequences.fasta of the reference directory",
+        "flank_size": 15,
+        "mode": "validate_existing_and_fill_missing"
+      },
+      "import_routes": {
+        "builder": "phospy.api.AnalysisReadyDatasetBuilder (public)",
+        "fasta_stage_configuration": "phospy.api.advanced.DatasetSiteSequenceResolutionConfig (supported advanced)",
+        "import_result": "phospy.api.PhosphositeImportResult (public)",
+        "importer": "phospy.api.import_maxquant_site_table"
+      },
+      "importer": "import_maxquant_site_table with explicit column and intensity mappings",
+      "input_intensity_scale": "linear",
+      "input_layout": "site_table",
+      "localisation": {
+        "min_confidence": 0.75,
+        "mode": "require_threshold"
+      },
+      "localisation_confidence_scale": "probability",
+      "organism": "human",
+      "reverse_policy": "remove",
+      "site_matrix": "as_input",
+      "source": "benchmarks/uniprot_phosphosite_mapping/mapping-benchmark.md, section 3",
+      "table_reading": "every column as text, no missing-value inference, UTF-8 with a byte-order mark"
+    }
+  },
+  "scientific_output_digest_scope": "canonical JSON of the complete scientific output, per-row records included",
+  "scientific_output_sha256": "0cb616436360ec48f38538e74617eba0f0d20c87be617754c3c8e0a2dd458a1c"
+}

@@ -188,6 +188,7 @@ def run_table(
     reference: PinnedReference,
     reference_directory: Path,
     apply_benchmark_exclusions: bool,
+    intensity_columns: Sequence[str],
     fasta_modes: Sequence[str] = FASTA_MODES,
 ) -> dict[str, Any]:
     """Import, build and compare one table. Returns its section of the report."""
@@ -216,7 +217,7 @@ def run_table(
 
     if passed_to_importer:
         handed = table[table[COLUMN_ROW_ID].isin(set(passed_to_importer))]
-        import_observation = run_import(handed)
+        import_observation = run_import(handed, intensity_columns=intensity_columns)
     else:
         import_observation = ImportObservation(
             outcome=NOT_RUN, failure=None, result=None, candidates=None, report={}

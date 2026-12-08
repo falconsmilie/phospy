@@ -31,6 +31,18 @@ COLUMN_WINDOW = "Sequence window"
 COLUMN_REVERSE = "Reverse"
 COLUMN_CONTAMINANT = "Potential contaminant"
 
+# The PXD063667 export and the frozen fixture use the same sample headers.
+PXD063667_INTENSITY_COLUMNS = (
+    "Intensity A1.1",
+    "Intensity A1.2",
+    "Intensity B1.1",
+    "Intensity B1.2",
+    "Intensity C1.1",
+    "Intensity C1.2",
+    "Intensity D1.1",
+    "Intensity D1.2",
+)
+
 # Columns the benchmark reads itself. The importer checks its own columns.
 BENCHMARK_COLUMNS = (
     COLUMN_ROW_ID,

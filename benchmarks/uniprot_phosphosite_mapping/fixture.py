@@ -30,7 +30,12 @@ from .report import (
     conventions,
     file_identity,
 )
-from .staged_table import COLUMN_ROW_ID, BenchmarkInputError, read_staged_table
+from .staged_table import (
+    COLUMN_ROW_ID,
+    PXD063667_INTENSITY_COLUMNS,
+    BenchmarkInputError,
+    read_staged_table,
+)
 from .table_run import (
     DETECTED_BY_REJECTION,
     OWNER_BUILDER,
@@ -140,6 +145,7 @@ def fixture_scientific_output(fixture_directory: Path) -> dict[str, Any]:
             reference=reference,
             reference_directory=reference_directory,
             apply_benchmark_exclusions=declared["run"] == RUN_WITH_EXCLUSIONS,
+            intensity_columns=PXD063667_INTENSITY_COLUMNS,
         )
         runs.append(run)
         table_identities.append(
@@ -177,7 +183,9 @@ def fixture_scientific_output(fixture_directory: Path) -> dict[str, Any]:
             },
             "reference": reference.identity(),
         },
-        "workflow_configuration": describe_configuration(flank=reference.window.flank),
+        "workflow_configuration": describe_configuration(
+            flank=reference.window.flank, intensity_columns=PXD063667_INTENSITY_COLUMNS
+        ),
         "conventions": conventions(reference),
         "check_attribution": [dict(entry) for entry in CHECK_ATTRIBUTION],
         "tables": runs,
@@ -269,7 +277,9 @@ def verify_fixture_runs(
 def _configuration_checks(
     expected: Mapping[str, Any], reference: PinnedReference
 ) -> list[FixtureCheck]:
-    configured = describe_configuration(flank=reference.window.flank)
+    configured = describe_configuration(
+        flank=reference.window.flank, intensity_columns=PXD063667_INTENSITY_COLUMNS
+    )
     assumed = expected["workflow_configuration"]
     subject = "workflow_configuration"
     checks = [
@@ -548,6 +558,7 @@ def _probe_excluded_rows(
             reference=reference,
             reference_directory=reference_directory,
             apply_benchmark_exclusions=False,
+            intensity_columns=PXD063667_INTENSITY_COLUMNS,
         )
         workflow = alone["workflow"]
         builds = workflow["builds"]

@@ -162,6 +162,7 @@ def dataset_scientific_output(
     reference: PinnedReference,
     reference_directory: Path,
     table_id: str,
+    intensity_columns: Sequence[str],
 ) -> dict[str, Any]:
     """Run one staged table with the benchmark-owned exclusions."""
 
@@ -172,13 +173,16 @@ def dataset_scientific_output(
         reference=reference,
         reference_directory=reference_directory,
         apply_benchmark_exclusions=True,
+        intensity_columns=intensity_columns,
     )
     return {
         "inputs": {
             "staged_table": {"table_id": table_id, **file_identity(input_path)},
             "reference": reference.identity(),
         },
-        "workflow_configuration": describe_configuration(flank=reference.window.flank),
+        "workflow_configuration": describe_configuration(
+            flank=reference.window.flank, intensity_columns=intensity_columns
+        ),
         "conventions": conventions(reference),
         "check_attribution": [dict(entry) for entry in CHECK_ATTRIBUTION],
         "tables": [run],

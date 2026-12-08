@@ -1,4 +1,6 @@
-# PXD063667 phosphosite mapping baseline and offline reruns
+# UniProtKB phosphosite mapping baselines and offline reruns
+
+## PXD063667 baseline
 
 The baseline uses the MaxQuant 2.6.7.0 site table from the human Ramos SILAC
 experiment PXD063667 (DOI `10.6019/PXD063667`). The reference is the whole
@@ -15,7 +17,7 @@ linked above. When running from a separate checkout at that exact revision,
 set `uniprot_baseline` to the evidence filename stem in the
 publication checkout.
 
-## Results
+### Results
 
 The staged unit is a MaxQuant row for a modified residue within a protein
 group, identified by `id`. Each importer candidate corresponds to one staged
@@ -187,7 +189,7 @@ identities in both publications. The frozen fixture pins the site-table
 layout and public importer route in its independent expected configuration.
 [Comparison provenance](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json)
 
-## Stage and verify the pinned inputs
+## Stage and verify PXD063667 and the pinned reference
 
 Run the commands from the repository root in Bash (including Git Bash on
 Windows) with an installed checkout and its Python environment active.
@@ -300,7 +302,7 @@ checks the prepared files against their local manifest and prints
 `reference_status=self_consistent` followed by
 `Reference was not compared with a pin.`.
 
-## Run and compare offline
+## Run and compare PXD063667 offline
 
 The benchmark blocks socket creation in both modes. The frozen fixture is
 the regression assertion and covers validated, preserved, ambiguous and
@@ -331,7 +333,8 @@ classification table for a byte comparison. Timestamps, command paths and
 platform metadata are outside the comparison.
 
 ~~~bash
-python - "$uniprot_out" "$uniprot_baseline" <<'PY'
+compare_uniprot_runs() {
+  python - "$@" <<'PY'
 import gzip
 import hashlib
 import json
@@ -343,7 +346,7 @@ baseline = Path(sys.argv[2]) if len(sys.argv) > 2 else None
 if baseline is not None:
     published = json.loads(baseline.with_suffix(".json").read_bytes())
     provenance = json.loads(Path(f"{baseline}-provenance.json").read_bytes())
-for mode in ("fixture", "dataset"):
+for mode in sys.argv[3:] or ("fixture", "dataset"):
     first, second = [
         json.loads((out / f"{run}-{mode}.json").read_bytes()) for run in ("a", "b")
     ]
@@ -370,6 +373,8 @@ for mode in ("fixture", "dataset"):
             raise SystemExit("dataset: report or classifications differ from the baseline")
     print(f"{mode}: identical scientific output and classifications")
 PY
+}
+compare_uniprot_runs "$uniprot_out" "$uniprot_baseline"
 ~~~
 
 The published pairs matched in their complete scientific digests, report
@@ -384,6 +389,132 @@ decompressed TSV. [Repeat-run provenance](../evidence/uniprot-phosphosite-mappin
 | --- | --- | --- | --- |
 | Frozen fixture | `1feb3afc7f27801eab75a97a13fb047fb0739c19c9fff184d404f8b659b8606c` | `14ad6b73249b60d7e4cbb7a55831c3b7064bc041acd2c9e8577000b94b1724a3` | `cb20a6a678b66a0b8561a9aaeb79ecdd2e367abebec09cfaaf1c5b1d75c59fff` |
 | PXD063667 | `bfbb916e9947c99505b96d49a4b3ed6be5f78ccd056dc1c437816ed82e35054f` | `e232270b483222473d9cccf148ecb1640b25c233c917a5c3591b5051a7ddd84c` | `69e138960b6b11ff889d346f8ca65390c45966cce1d0f9ee901639ee2a85d5bf` |
+
+## PXD066687 reviewed-only baseline
+
+The human A549 iTRAQ hours experiment used MaxQuant 2.6.7.0. Its
+parameters name a reviewed human UniProtKB search FASTA dated 2025-03-25.
+The search database is unpublished, so the benchmark compares the exported
+coordinates with the pinned human Swiss-Prot 2026_03 reference. The reviewed-only
+search gives no isoform coverage in this baseline. The hours export is the
+table with the 10,529 unflagged rows identified in the audit. [PRIDE project](https://www.ebi.ac.uk/pride/archive/projects/PXD066687) · [Study](https://doi.org/10.1016/j.jprot.2026.105607)
+
+- [Baseline JSON](../evidence/uniprot-phosphosite-mapping-pxd066687-2026_03.json)
+- [Per-row classifications](../evidence/uniprot-phosphosite-mapping-pxd066687-2026_03-rows.tsv.gz)
+- [Provenance JSON](../evidence/uniprot-phosphosite-mapping-pxd066687-2026_03-provenance.json)
+
+### Inputs and offline rerun
+
+Stage these two processed files for PRIDE accession `PXD066687`. The table
+is the benchmark input and the parameters record the search settings.
+The sizes match the PRIDE file inventory. The SHA-256 values pin the
+downloaded bytes. [PRIDE file inventory](https://www.ebi.ac.uk/pride/ws/archive/v3/projects/PXD066687/files)
+
+| Processed file | Bytes | SHA-256 |
+| --- | ---: | --- |
+| [PhosphoSTY-Sites_hours.txt](https://ftp.pride.ebi.ac.uk/pride/data/archive/2026/01/PXD066687/PhosphoSTY-Sites_hours.txt) | 13,520,590 | `e22ea225a9b30fe334c7c0a956b986da14d610bf515388a9397bffcd9d73fe58` |
+| [MQ_parameters_Phospho-hours.txt](https://ftp.pride.ebi.ac.uk/pride/data/archive/2026/01/PXD066687/MQ_parameters_Phospho-hours.txt) | 4,433 | `4b6fda2c1b08b0c5ebb8998f812903e249a7f163f9357a431924bcf06a85b8bd` |
+
+~~~bash
+pxd066687_stage="$uniprot_stage/PXD066687"
+pxd066687_out=.build/uniprot-13
+pxd066687_baseline=benchmarks/evidence/uniprot-phosphosite-mapping-pxd066687-2026_03
+mkdir -p "$pxd066687_stage" "$pxd066687_out"
+pride_source=https://ftp.pride.ebi.ac.uk/pride/data/archive/2026/01/PXD066687
+for file in PhosphoSTY-Sites_hours.txt MQ_parameters_Phospho-hours.txt; do
+  curl --fail --location --output "$pxd066687_stage/$file" "$pride_source/$file"
+done
+
+site_sha=e22ea225a9b30fe334c7c0a956b986da14d610bf515388a9397bffcd9d73fe58
+printf '%s  %s\n' "$site_sha" "$pxd066687_stage/PhosphoSTY-Sites_hours.txt" \
+  '4b6fda2c1b08b0c5ebb8998f812903e249a7f163f9357a431924bcf06a85b8bd' \
+  "$pxd066687_stage/MQ_parameters_Phospho-hours.txt" | sha256sum --check
+~~~
+
+Use the prepared reference and repository manifest from the staging section
+above. The benchmark uses scalar `Protein` and `Position` and the same
+site-table identity and flag mappings as PXD063667. It takes all four corrected
+iTRAQ reporter channels in the first exported replicate and suffix group
+(`Rep 1 horas___1`) as a fixed set of per-sample intensity columns for the
+importer and builder. The selection follows header order and was made before
+reviewing mapping outcomes. The run makes no quantitative or treatment
+comparison. The two recorded runs used the benchmark code from
+PHOSPY-UNIPROT-13 and the environment recorded in the provenance.
+
+~~~bash
+for run in a b; do
+  python benchmarks/measure_uniprot_phosphosite_mapping.py \
+    --input "$pxd066687_stage/PhosphoSTY-Sites_hours.txt" --table-id PXD066687 \
+    --reference-dir "$uniprot_stage/reference_human" \
+    --expected-reference-manifest "$uniprot_notes/human-reference-manifest.json" \
+    --expected-input-sha256 "$site_sha" \
+    --intensity-column 'Reporter intensity corrected 1 Rep 1 horas___1' \
+    --intensity-column 'Reporter intensity corrected 2 Rep 1 horas___1' \
+    --intensity-column 'Reporter intensity corrected 3 Rep 1 horas___1' \
+    --intensity-column 'Reporter intensity corrected 4 Rep 1 horas___1' \
+    --report-path "$pxd066687_out/$run-dataset.json" \
+    --rows-table "$pxd066687_out/$run-dataset.tsv"
+done
+compare_uniprot_runs "$pxd066687_out" "$pxd066687_baseline" dataset
+~~~
+
+Both offline runs reproduced the scientific SHA-256
+`0cb616436360ec48f38538e74617eba0f0d20c87be617754c3c8e0a2dd458a1c`
+and the same 10,680-row TSV with SHA-256
+`c3288105fef50e8c80b61854833464764ba7613c20f6c4762b0c745b6f69e39c`.
+The PXD063667 replay with the benchmark configuration refactor reproduced its
+published scientific output and TSV byte for byte.
+
+### Results and attrition
+
+Each staged row represents one modified residue in a protein group and has a
+unique MaxQuant `id`. Each importer candidate comes from one staged row.
+
+| Metric | Staged rows | Importer candidate rows |
+| --- | ---: | ---: |
+| Rows compared / total | 10,529 / 10,680 | 10,481 / 10,481 |
+| Sequence-evaluable / compared | 10,452 / 10,529 | 10,443 / 10,481 |
+| Exact sequence agreement / evaluable | 10,434 / 10,452 | 10,425 / 10,443 |
+| Residue mismatch / evaluable | 18 / 10,452 | 18 / 10,443 |
+| Ambiguous / compared | 37 / 10,529 | 37 / 10,481 |
+| Unresolved / compared | 40 / 10,529 | 1 / 10,481 |
+| Exact window agreement / window-comparable | 10,428 / 10,434 | 10,419 / 10,425 |
+| Qualifying annotation / annotation-comparable | 5,491 / 10,428 | 5,491 / 10,419 |
+| Unknown phosphorylation status / annotation-comparable | 4,937 / 10,428 | 4,928 / 10,419 |
+
+Of the 10,529 compared staged rows, 10,489 carried a canonical accession.
+The benchmark classifies 37 of those as ambiguous because they had multiple
+distinct windows. This accounts for the difference between the audit's 10,471
+residue matches and the benchmark's 10,434 sequence agreements. All 40
+unresolved rows carried accessions absent from the pinned reference. The six discordant
+windows among 10,434 window-comparable staged rows were interior windows.
+The 101 rows outside the staged annotation denominator comprise 95 without
+sequence agreement and the six window disagreements. Coverage uses the carried
+accession and position, including for shared groups. A lack of qualifying
+annotation leaves the phosphorylation status unknown in the reference.
+
+| Step | Count and counting unit | Accounting |
+| --- | --- | --- |
+| Passed to importer | 10,632 / 10,680 staged rows | The benchmark excluded 48 unflagged rows with blank gene names, comprising 39 unresolved rows and nine sequence-agreement rows. |
+| Retained by importer | 10,481 / 10,632 handed-off staged rows | PhosPy removed 104 reverse and 47 contaminant rows, with zero overlap. These are the 151 staged rows excluded from comparison. |
+| Passed to builder | 5,725 / 10,481 candidate rows | The benchmark excluded 4,756 distinct candidates. Of 10,481 candidates, 4,727 fell below 0.75 localisation and 37 had multiple windows, with 8 in both groups. |
+| Accepted by each builder mode | 0 / 5,725 handed-off candidate rows | Both builds rejected the batch. Built-site and FASTA comparison metrics are unavailable. |
+
+Both builders reported `DatasetValidationError` on source row `7035`.
+It carries `REV__H3BV60` at S72 without either source flag, and its
+supplied window is centred on `W`. The importer retained this row under
+the configured source flag policy. The benchmark preserved it and
+recorded the full-batch rejection in both modes.
+
+### Staged-row comparison
+
+| Metric | PXD063667 | PXD066687 |
+| --- | ---: | ---: |
+| Rows compared / staged rows | 7,702 / 7,793 | 10,529 / 10,680 |
+| Evaluable / compared | 4,822 / 7,702 (62.61%) | 10,452 / 10,529 (99.27%) |
+| Exact sequence agreement / evaluable | 4,798 / 4,822 (99.50%) | 10,434 / 10,452 (99.83%) |
+| Exact window agreement / window-comparable | 4,798 / 4,798 (100%) | 10,428 / 10,434 (99.94%) |
+| Qualifying annotation / annotation-comparable | 3,039 / 4,774 (63.66%) | 5,491 / 10,428 (52.66%) |
 
 ## Refresh intentionally
 
@@ -419,9 +550,9 @@ decompressed TSV. [Repeat-run provenance](../evidence/uniprot-phosphosite-mappin
    SHA-256 values, licence and MaxQuant settings. Verify the input schema,
    search database context and importer column mapping before changing the
    dataset arguments.
-5. Run the fixture and the candidate baseline twice. Omit the
-   `"$uniprot_baseline"` argument from the Python comparison command to check
-   equality within the new pair. Then review changes against the previous
+5. Run the fixture and the candidate baseline twice. Call
+   `compare_uniprot_runs "$uniprot_out"` to check equality within each new
+   pair. Then review changes against the previous
    baseline. Inspect population totals, denominators, ambiguity and
    disagreement reasons, attrition and annotation coverage as well as
    changes in the per-row TSV. With the same export and row order, a direct

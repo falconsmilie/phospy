@@ -63,7 +63,10 @@ from uniprot_phosphosite_mapping.report import (
     headline_metrics,
     per_row_table,
 )
-from uniprot_phosphosite_mapping.staged_table import BenchmarkInputError
+from uniprot_phosphosite_mapping.staged_table import (
+    PXD063667_INTENSITY_COLUMNS,
+    BenchmarkInputError,
+)
 
 REPORTS_DIRECTORY = ROOT / "benchmarks/reports"
 DEFAULT_FIXTURE_DIRECTORY = ROOT / "tests" / "fixtures" / "uniprot_phosphosite_mapping"
@@ -100,6 +103,7 @@ def run_dataset(
     input_path: Path,
     reference_directory: Path,
     table_id: str = DEFAULT_TABLE_ID,
+    intensity_columns: Sequence[str] = PXD063667_INTENSITY_COLUMNS,
     expected_input_sha256: str | None = None,
     expected_reference_manifest: Path | None = None,
     per_row_records: str = ROWS_OMITTED,
@@ -124,6 +128,7 @@ def run_dataset(
         reference=reference,
         reference_directory=reference_directory,
         table_id=table_id,
+        intensity_columns=intensity_columns,
     )
     report = assemble_report(
         mode=MODE_DATASET,
@@ -254,6 +259,14 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         help="stop unless the staged table has this SHA-256",
     )
     parser.add_argument(
+        "--intensity-column",
+        action="append",
+        help=(
+            "exact per-sample intensity header; repeat once for each sample "
+            "(default: the eight PXD063667 intensity headers)"
+        ),
+    )
+    parser.add_argument(
         "--expected-reference-manifest",
         type=Path,
         help=(
@@ -294,6 +307,8 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     args = parser.parse_args(argv)
     if args.fixture and (args.input is not None or args.reference_dir is not None):
         parser.error("--fixture takes no --input or --reference-dir")
+    if args.fixture and args.intensity_column is not None:
+        parser.error("--intensity-column is only available in dataset mode")
     if not args.fixture and (args.input is None or args.reference_dir is None):
         parser.error("--input and --reference-dir are required without --fixture")
     return args
@@ -315,6 +330,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                     input_path=args.input,
                     reference_directory=args.reference_dir,
                     table_id=args.table_id,
+                    intensity_columns=args.intensity_column
+                    or PXD063667_INTENSITY_COLUMNS,
                     expected_input_sha256=args.expected_input_sha256,
                     expected_reference_manifest=args.expected_reference_manifest,
                     per_row_records=args.per_row_records or ROWS_OMITTED,
