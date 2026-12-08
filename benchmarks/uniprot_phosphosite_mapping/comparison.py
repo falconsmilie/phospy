@@ -233,10 +233,10 @@ def classify_site(
         mapping_outcome, mapping_reason = MAPPING_NOT_EVALUATED, "reverse"
     elif observation.potential_contaminant:
         mapping_outcome, mapping_reason = MAPPING_NOT_EVALUATED, "potential_contaminant"
-    elif accession_class in _UNEVALUABLE_CLASSES:
-        mapping_outcome, mapping_reason = _UNEVALUABLE_CLASSES[accession_class]
     elif len(distinct_windows) > 1:
         mapping_outcome, mapping_reason = MAPPING_AMBIGUOUS, REASON_MULTIPLE_WINDOWS
+    elif accession_class in _UNEVALUABLE_CLASSES:
+        mapping_outcome, mapping_reason = _UNEVALUABLE_CLASSES[accession_class]
     elif reference_block["position_in_sequence"] is False:
         mapping_outcome, mapping_reason = MAPPING_DISAGREEMENT, "position_out_of_bounds"
     elif reference_block["reference_residue"] != observation.residue:

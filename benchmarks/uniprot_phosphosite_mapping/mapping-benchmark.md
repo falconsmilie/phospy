@@ -215,8 +215,8 @@ mapping outcome.
 | ---: | --- | --- |
 | 1 | Reverse flag | `not_evaluated`, `reverse` |
 | 2 | Contaminant flag | `not_evaluated`, `potential_contaminant` |
-| 3 | Accession class without a usable sequence | `ambiguous` or `unresolved`, with the reason for the class |
-| 4 | More than one distinct sequence window | `ambiguous`, `multiple_sequence_windows` |
+| 3 | More than one distinct sequence window | `ambiguous`, `multiple_sequence_windows` |
+| 4 | Accession class without a usable sequence | `ambiguous` or `unresolved`, with the reason for the class |
 | 5 | Position outside the sequence | `sequence_disagreement`, `position_out_of_bounds` |
 | 6 | Reference residue differs from the reported residue | `sequence_disagreement`, `residue_mismatch` |
 | 7 | Otherwise | `sequence_agreement` |
@@ -229,6 +229,8 @@ The accession classes are read from `accessions.tsv`. `undeclared_isoform` and
 reference any unlisted accession is one of the two. With a subset reference an
 unlisted accession is classified only when the manifest lists it under
 `declared_absent_accessions`. Any other stops the run with exit code 2.
+The accession class remains a separate reference observation even when a row
+with several windows has the mapping outcome `ambiguous`.
 
 The window is compared only for `sequence_agreement` rows with exactly one
 distinct supplied window. The annotation outcome follows reference note
@@ -434,7 +436,7 @@ runs and reconciles. It is not the recorded baseline.
 | Ledger | 7,793 rows, 22 excluded before import, 91 removed by the importer, 7,680 candidates, 2,633 excluded before build, 5,047 built in both modes |
 | Residuals | No unexplained attrition, no site key without lineage |
 | Agreement with the audit and the reference note | Every count audit sections 7.3 and 7.4 and reference note section 6 quote for this table was reproduced from the report and its per-row records: the accession classes, the 4,822, 16 and 8 residue outcomes, the 396 terminal rows, the annotation and projection counts, the FASTA-stage statuses and the 17 gene symbols changed in case only |
-| One difference in presentation | The audit counts 4,822 residue-agreeing rows. The benchmark reports 4,798 as `sequence_agreement` and the other 24 as `ambiguous`, because those rows offer several windows. Its evaluable-row count is also 4,822, but that is a coincidence: 4,798 agreeing plus 24 disagreeing rows |
+| One difference in presentation | The audit counts 4,822 residue-agreeing rows. The benchmark reports 4,798 as `sequence_agreement`; the 24 residue-agreeing rows with several windows plus 13 rows with absent accessions and several windows are `ambiguous` (37 total). Its evaluable-row count is also 4,822, but that is a coincidence: 4,798 agreeing plus 24 disagreeing rows; ambiguous rows are outside that denominator |
 | Preservation | Accession, site, window and localisation equal on all 5,047 built rows |
 | Two runs on the same inputs | Identical scientific-output digest and identical per-row table |
 

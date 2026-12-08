@@ -389,6 +389,8 @@ def test_subset_reference_stops_on_an_unknown_accession_it_does_not_declare_abse
     assert subset.classify("P00001-9") == "undeclared_isoform"
     with pytest.raises(ReferenceScopeError, match="Q99999"):
         subset.classify("Q99999")
+    with pytest.raises(ReferenceScopeError, match="Q99999"):
+        _site(subset, "Q99999", "S", 20, windows=("A" * 31, "C" * 31))
     with pytest.raises(ReferenceScopeError, match="P00001-8"):
         _site(subset, "P00001-8", "S", 20)
 
@@ -596,12 +598,55 @@ def test_several_windows_are_ambiguous_and_the_matching_one_is_recorded(
 
     assert comparison.benchmark["mapping_outcome"] == "ambiguous"
     assert comparison.benchmark["mapping_reason"] == "multiple_sequence_windows"
+    assert comparison.reference["accession_class"] == "canonical"
     assert comparison.benchmark["window_reason"] == "multiple_sequence_windows"
     assert comparison.benchmark["supplied_window_matching_reference"] == 2
+    assert comparison.benchmark["annotation_outcome"] == "not_comparable"
     assert repeated.benchmark["window_outcome"] == "window_agreement"
     assert blank.benchmark["mapping_outcome"] == "sequence_agreement"
     assert blank.benchmark["window_reason"] == "no_supplied_window"
     assert blank.benchmark["sequence_consistent"] is True
+
+
+def test_absent_accession_with_multiple_distinct_windows_is_ambiguous(
+    reference: PinnedReference,
+) -> None:
+    multiple = _site(
+        reference,
+        "A0A000TREMBL",
+        "S",
+        20,
+        windows=("A" * 31, "C" * 31),
+    )
+    single = _site(reference, "A0A000TREMBL", "S", 20, windows=("A" * 31,))
+    repeated = _site(
+        reference,
+        "A0A000TREMBL",
+        "S",
+        20,
+        windows=("A" * 31, "A" * 31),
+    )
+    known_agreement = _site(reference, "P00001", "S", 20)
+
+    assert multiple.reference["accession_class"] == "not_in_reference"
+    assert multiple.benchmark["mapping_outcome"] == "ambiguous"
+    assert multiple.benchmark["mapping_reason"] == "multiple_sequence_windows"
+    assert multiple.benchmark["window_outcome"] == "not_comparable"
+    assert multiple.benchmark["window_reason"] == "multiple_sequence_windows"
+    assert multiple.benchmark["annotation_outcome"] == "not_comparable"
+    for comparison in (single, repeated):
+        assert comparison.reference["accession_class"] == "not_in_reference"
+        assert comparison.benchmark["mapping_outcome"] == "unresolved"
+        assert comparison.benchmark["mapping_reason"] == "accession_not_in_reference"
+
+    summary = _summary([multiple, single, known_agreement])
+    assert summary["mapping"]["accession_classes"] == {
+        "canonical": 1,
+        "not_in_reference": 2,
+    }
+    assert summary["mapping"]["evaluable_rows"] == 1
+    assert summary["window"]["exact_window_agreement"]["denominator"] == 1
+    assert summary["annotation"]["coverage"]["denominator"] == 1
 
 
 def test_window_agreement_is_reported_by_terminus_proximity(
