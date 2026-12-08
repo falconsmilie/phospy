@@ -17,6 +17,7 @@ TEXT_FIXTURE_SUFFIXES = frozenset(
         ".tsv",
         ".gmt",
         ".R",
+        ".fasta",
     )
 )
 

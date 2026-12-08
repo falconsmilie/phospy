@@ -42,6 +42,7 @@ DUPLICATE_CORRELATION_LIMMA_TIMESTAMP ?= 2026-08-18T00:00:00Z
 DEQMS_DEPTH_OUTDIR ?= $(REWRITE_PARITY_ROOT)/differential_deqms_depth
 DEQMS_DEPTH_SEED ?= 20260909
 DEQMS_DEPTH_TIMESTAMP ?= 2026-09-09T00:00:00Z
+UNIPROT_PHOSPHOSITE_MAPPING_OUTDIR ?= $(FIXTURES_ROOT)/uniprot_phosphosite_mapping
 ACTIVE_SCRIPTS_DIR ?= scripts/active
 PYTEST_DURATION_ARGS ?= --durations=25 --durations-min=0.01
 PYTEST_REPORT_DIR ?= build/reports
@@ -55,6 +56,7 @@ TWINE ?= $(PYTHON) -m twine
 	verify-installed-distributions verify-distribution-git-blobs repository-hygiene-check architecture-inventory-check architecture-release-source-check architecture-release-check \
 	fixtures fixtures-r-l6 traces-r \
 	fixtures-public-workflow-reference fixtures-provenance-goldens fixtures-release-validation-regression fixtures-large-differential-limma-trend fixtures-duplicate-correlation-limma fixtures-deqms-depth fixtures-all \
+	fixtures-uniprot-phosphosite-mapping verify-uniprot-phosphosite-mapping-fixture \
 	dataset-builder-demo kinase-workflow-demo signalome-workflow-demo demo-all \
 	benchmark-ruv-iii-missingness
 
@@ -101,6 +103,8 @@ help:
 	@printf '%s\n' '  make fixtures-large-differential-limma-trend Regenerate large R/limma trend parity fixture'
 	@printf '%s\n' '  make fixtures-duplicate-correlation-limma Regenerate R/limma duplicate-correlation parity fixtures'
 	@printf '%s\n' '  make fixtures-deqms-depth         Regenerate R/DEqMS depth-aware moderation parity fixture'
+	@printf '%s\n' '  make fixtures-uniprot-phosphosite-mapping Regenerate the UniProtKB phosphosite mapping fixture from its committed reference subset'
+	@printf '%s\n' '  make verify-uniprot-phosphosite-mapping-fixture Verify the UniProtKB phosphosite mapping fixture offline'
 	@printf '%s\n' '  make fixtures-all                  Bootstrap active maintainer fixture families from scratch'
 	@printf '%s\n' '  make fixtures                      Alias for fixtures-all'
 
@@ -226,6 +230,12 @@ fixtures-duplicate-correlation-limma: check-r-tools fixtures-dirs
 
 fixtures-deqms-depth: check-r-tools fixtures-dirs
 	$(RSCRIPT) tests/fixtures/rewrite_parity/differential_deqms_depth/generate_fixture.R --outdir "$(DEQMS_DEPTH_OUTDIR)" --seed "$(DEQMS_DEPTH_SEED)" --timestamp "$(DEQMS_DEPTH_TIMESTAMP)" --allow-unpinned-environment "false"
+
+fixtures-uniprot-phosphosite-mapping: check-tools fixtures-dirs
+	$(PYTHON) $(ACTIVE_SCRIPTS_DIR)/generate_uniprot_phosphosite_mapping_fixture.py --outdir "$(UNIPROT_PHOSPHOSITE_MAPPING_OUTDIR)"
+
+verify-uniprot-phosphosite-mapping-fixture: check-tools
+	$(PYTHON) $(ACTIVE_SCRIPTS_DIR)/verify_uniprot_phosphosite_mapping_fixture.py --fixture-dir "$(UNIPROT_PHOSPHOSITE_MAPPING_OUTDIR)"
 
 test-seams: check-tools
 	$(PYTEST) -q \

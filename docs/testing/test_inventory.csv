@@ -118,7 +118,7 @@ tests/release/test_evidence_resolution_regression_fixtures.py,release,155,5,true
 tests/release/test_installed_distribution_verifier.py,release,957,19,true,false,,,,,,[auto-orchestration] 9 hit(s); indicators: private_member_access
 tests/release/test_kinase_policy_documentation.py,release,27,1,true,false,,,,,,
 tests/release/test_kinase_sparse_support_regression_fixtures.py,release,319,5,true,false,,,,,,
-tests/release/test_manifest_fixture_byte_reproducibility.py,release,399,7,true,false,,,,,,
+tests/release/test_manifest_fixture_byte_reproducibility.py,release,401,7,true,false,,,,,,
 tests/release/test_reference_bundle_distribution.py,release,402,12,true,true,,,,,,
 tests/release/test_reference_bundle_index.py,release,146,3,true,false,,,,,,
 tests/release/test_reference_manifest_gate.py,release,1185,44,true,true,,,,,,
@@ -128,6 +128,7 @@ tests/release/test_release_selector_coverage.py,release,19,1,true,false,,,,,,
 tests/release/test_scientific_claims_audit.py,release,216,7,true,false,,,,,,
 tests/release/test_scientific_validation_fixtures.py,release,677,10,true,true,,,,,,
 tests/release/test_signalome_safety_regression_fixtures.py,release,177,6,true,false,,,,,,
+tests/release/test_uniprot_phosphosite_mapping_fixture.py,release,580,17,true,true,,,,,,
 tests/unit/api/test_public_api_dataset_construction.py,api,205,5,false,false,,,,,,
 tests/unit/api/test_public_api_surface.py,api,179,5,true,true,,,,,,
 tests/unit/api/test_public_import_order.py,api,102,4,false,false,,,,,,[auto-orchestration] 1 hit(s); indicators: private_member_access
@@ -264,7 +265,7 @@ tests/unit/test_l6_prediction_portability_evidence.py,unit,106,2,false,false,,,,
 tests/unit/test_l6_prediction_sensitivity.py,unit,202,6,false,false,,,,,,
 tests/unit/test_localisation_policy_preprocessing.py,unit,187,6,true,true,,,,,,
 tests/unit/test_log2_transformer.py,unit,206,7,true,true,,,,,,[auto-orchestration] 3 hit(s); indicators: private_member_access
-tests/unit/test_maintainer_scripts_smoke.py,unit,344,9,true,true,provenance/golden contract,keep,"Active maintainer scripts for parity fixtures, provenance goldens, and public workflow references must remain import-safe and path-stable without generation side effects on import.",codex-audit,TST-SCRIPTS-001,"Smoke coverage for protected release-maintainer scripts under scripts/active, scripts/support, and scripts/run_pyright.py."
+tests/unit/test_maintainer_scripts_smoke.py,unit,425,9,true,true,provenance/golden contract,keep,"Active maintainer scripts for parity fixtures, provenance goldens, and public workflow references must remain import-safe and path-stable without generation side effects on import.",codex-audit,TST-SCRIPTS-001,"Smoke coverage for protected release-maintainer scripts under scripts/active, scripts/support, and scripts/run_pyright.py."
 tests/unit/test_maxquant_phosphosite_importer.py,unit,770,21,true,true,,,,,,
 tests/unit/test_missing_data_mask_hashing.py,unit,35,1,false,false,,,,,,
 tests/unit/test_missing_data_split_modules.py,unit,1188,35,true,true,scientific invariant,keep,"Loss of this file would remove scientific invariant protection for missing data split modules, allowing numerically plausible but scientifically invalid behavior.",codex-audit,,
@@ -381,6 +382,7 @@ tests/unit/test_taxonomy.py,unit,86,3,true,true,,,,,,
 tests/unit/test_total_protein_correction_identity_mapping.py,unit,569,22,false,false,scientific invariant,keep,"Loss of this file would remove scientific invariant protection for total protein correction identity mapping, allowing numerically plausible but scientifically invalid behavior.",codex-audit,,
 tests/unit/test_transformation_provenance.py,unit,393,10,true,true,,,,,,[auto-orchestration] 2 hit(s); indicators: private_member_access
 tests/unit/test_transformer_identifiers.py,unit,276,4,false,false,,,,,,
+tests/unit/test_uniprot_reference_preparation.py,unit,652,13,false,false,,,,,,
 tests/unit/test_validation_common_ownership.py,unit,13,1,false,false,,,,,,
 tests/unit/test_validation_ownership.py,unit,222,9,false,false,internal implementation detail,rewrite,Loss of this file would remove checks tied to current orchestration internals in validation ownership; rewrite toward stable boundary contracts before consolidation.,codex-audit,TST-OWN-001,[auto-orchestration] 5 hit(s); indicators: private_member_access
 tests/unit/test_validation_ownership_contracts.py,unit,108,4,false,false,,,,,,[auto-orchestration] 2 hit(s); indicators: private_member_access

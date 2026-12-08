@@ -1,0 +1,65 @@
+accession	accession_class	entry_accessions	entry_names	sequence_id	sequence_length	isoform_sequence_source	isoform_projection	primary_isoform_ids
+A2ADJ7	secondary	P46379	BAG6_HUMAN					
+A3KQ42	secondary	P46379	BAG6_HUMAN					
+A3KQ44	secondary	P46379	BAG6_HUMAN					
+A6NGY6	secondary	P46379	BAG6_HUMAN					
+A6PWF7	secondary	P46379	BAG6_HUMAN					
+A8CZ64	secondary	P28482	MK01_HUMAN					
+A8K614	ambiguous_secondary	P0CG34;P0CG35	TB15A_HUMAN;TB15B_HUMAN					
+B0QY76	secondary	P30566	PUR8_HUMAN					
+B0UX84	secondary	P46379	BAG6_HUMAN					
+B1AK49	secondary	P20963	CD3Z_HUMAN					
+B4DTQ2	secondary	Q00341	VIGLN_HUMAN					
+B4DZ12	secondary	P46379	BAG6_HUMAN					
+B4E3V4	secondary	P46379	BAG6_HUMAN					
+E7EM71	secondary	Q00341	VIGLN_HUMAN					
+E7EMZ4	secondary	P46379	BAG6_HUMAN					
+F8VXY4	secondary	P46379	BAG6_HUMAN					
+O75495	secondary	P30566	PUR8_HUMAN					
+O95874	secondary	P46379	BAG6_HUMAN					
+P0CG34	canonical	P0CG34	TB15A_HUMAN	P0CG34	45			
+P0CG35	canonical	P0CG35	TB15B_HUMAN	P0CG35	45			
+P20963	canonical	P20963	CD3Z_HUMAN	P20963	164			
+P20963-1	displayed_isoform	P20963	CD3Z_HUMAN	P20963	164	Displayed		
+P20963-2	missing_isoform	P20963	CD3Z_HUMAN			Not described		
+P20963-3	isoform	P20963	CD3Z_HUMAN	P20963-3	163	VSP_036459	vsp_reconstruction_verified	
+P28482	canonical	P28482	MK01_HUMAN	P28482	360			
+P28482-1	displayed_isoform	P28482	MK01_HUMAN	P28482	360	Displayed		
+P28482-2	isoform	P28482	MK01_HUMAN	P28482-2	316	VSP_047815	vsp_reconstruction_verified	
+P30566	canonical	P30566	PUR8_HUMAN	P30566	484			
+P30566-1	displayed_isoform	P30566	PUR8_HUMAN	P30566	484	Displayed		
+P30566-2	isoform	P30566	PUR8_HUMAN	P30566-2	425	VSP_000318	vsp_reconstruction_verified	
+P46379	canonical	P46379	BAG6_HUMAN	P46379	1132			
+P46379-1	displayed_isoform	P46379	BAG6_HUMAN	P46379	1132	Displayed		
+P46379-2	isoform	P46379	BAG6_HUMAN	P46379-2	1126	VSP_015695	vsp_reconstruction_verified	
+P46379-3	isoform	P46379	BAG6_HUMAN	P46379-3	1162	VSP_015695, VSP_030519	vsp_reconstruction_verified	
+P46379-4	isoform	P46379	BAG6_HUMAN	P46379-4	903	VSP_015695, VSP_045910, VSP_045911, VSP_045912, VSP_045913	vsp_reconstruction_verified	
+P46379-5	isoform	P46379	BAG6_HUMAN	P46379-5	1077	VSP_015695, VSP_045913	vsp_reconstruction_verified	
+Q00341	canonical	Q00341	VIGLN_HUMAN	Q00341	1268			
+Q00341-1	displayed_isoform	Q00341	VIGLN_HUMAN	Q00341	1268	Displayed		
+Q00341-2	isoform	Q00341	VIGLN_HUMAN	Q00341-2	1235	VSP_044924, VSP_044925	vsp_reconstruction_verified	
+Q07131	secondary	Q16851	UGPA_HUMAN					
+Q0P6K2	secondary	Q16851	UGPA_HUMAN					
+Q16851	canonical	Q16851	UGPA_HUMAN	Q16851	508			
+Q16851-1	displayed_isoform	Q16851	UGPA_HUMAN	Q16851	508	Displayed		
+Q16851-2	isoform	Q16851	UGPA_HUMAN	Q16851-2	497	VSP_012834	vsp_reconstruction_verified	
+Q53QU2	secondary	Q00341	VIGLN_HUMAN					
+Q5HYL9	secondary	P46379	BAG6_HUMAN					
+Q5SQ35	secondary	P46379	BAG6_HUMAN					
+Q5SQ36	secondary	P46379	BAG6_HUMAN					
+Q5SQ37	secondary	P46379	BAG6_HUMAN					
+Q5SQ41	secondary	P46379	BAG6_HUMAN					
+Q5SRP8	secondary	P46379	BAG6_HUMAN					
+Q5SRP9	secondary	P46379	BAG6_HUMAN					
+Q5STC1	secondary	P46379	BAG6_HUMAN					
+Q5STX1	secondary	P46379	BAG6_HUMAN					
+Q5STX3	secondary	P46379	BAG6_HUMAN					
+Q5TI34	secondary	P30566	PUR8_HUMAN					
+Q5VX13	secondary	P20963	CD3Z_HUMAN					
+Q86Y81	secondary	Q16851	UGPA_HUMAN					
+Q8TAX4	secondary	P20963	CD3Z_HUMAN					
+Q96SA6	secondary	P46379	BAG6_HUMAN					
+Q99406	ambiguous_secondary	P0CG34;P0CG35	TB15A_HUMAN;TB15B_HUMAN					
+Q9BCN4	secondary	P46379	BAG6_HUMAN					
+Q9BU15	secondary	Q16851	UGPA_HUMAN					
+Q9UCY3	secondary	Q00341	VIGLN_HUMAN					

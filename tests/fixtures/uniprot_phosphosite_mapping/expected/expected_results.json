@@ -1,0 +1,3648 @@
+{
+  "expected_results_schema_version": "uniprot-phosphosite-mapping-expected-v1",
+  "fixture_family": "uniprot_phosphosite_mapping",
+  "reference": {
+    "manifest": "reference/reference_manifest.json",
+    "reference_id": "uniprotkb-swissprot-2026_03-taxon-9606-mapping-fixture",
+    "database": "UniProtKB/Swiss-Prot",
+    "release": "2026_03",
+    "organism": {
+      "scientific_name": "Homo sapiens",
+      "taxonomy_id": 9606
+    }
+  },
+  "expected_value_authority": {
+    "reference_expectation": "derived from the pinned sequences and annotation tables in reference/ by standard-library code that does not import PhosPy",
+    "benchmark_expectation": "the classification rules of the audit note, section 6.4, applied to reference_expectation and the input row",
+    "workflow_expectation": "the importer and builder behaviour documented in the audit note, sections 4, 5 and 8, applied to the input row and the pinned sequences; not captured from a PhosPy run"
+  },
+  "conventions": {
+    "window_width": 31,
+    "window_flank": 15,
+    "terminal_padding": "_",
+    "positions": "one-based on the sequence named by sequence_id",
+    "localisation_threshold": 0.75,
+    "comparison_population": "rows that are neither reverse nor contaminant, read from the input table"
+  },
+  "vocabulary": {
+    "accession_class": {
+      "canonical": "primary accession; evaluated on the canonical sequence",
+      "isoform": "isoform ID with its own sequence record",
+      "displayed_isoform": "isoform ID declared Displayed; evaluated on the canonical sequence",
+      "missing_isoform": "declared isoform ID without a sequence in the release",
+      "undeclared_isoform": "isoform-style ID whose base is a canonical accession but which the entry does not declare",
+      "secondary": "secondary accession of exactly one entry",
+      "ambiguous_secondary": "secondary accession of more than one entry",
+      "not_in_reference": "accession absent from the organism reference"
+    },
+    "mapping_outcome": {
+      "sequence_agreement": "the accession resolves to one pinned sequence, the position lies in it and the residue there equals the reported residue",
+      "sequence_disagreement": "the accession resolves to one pinned sequence but the position is out of bounds or the residue differs; mapping_reason says which",
+      "ambiguous": "the carried accession is ambiguous or the row offers more than one sequence window; unevaluable and never counted as disagreement",
+      "unresolved": "no pinned sequence can be used for the carried accession; unevaluable and never counted as disagreement",
+      "not_evaluated": "reverse or contaminant row; outside the comparison"
+    },
+    "window_outcome": {
+      "window_agreement": "the single supplied window equals the reference window",
+      "window_disagreement": "the single supplied window differs from the reference window",
+      "not_comparable": "no sequence agreement, no supplied window, or several windows; outside the window-agreement denominator"
+    },
+    "annotation_outcome": {
+      "qualifying_annotation": "sequence-consistent site with a qualifying annotation; counts in the coverage numerator and denominator",
+      "no_qualifying_annotation": "sequence-consistent, comparable site without a qualifying annotation; phosphorylation status unknown in the reference; counts in the coverage denominator only",
+      "not_comparable": "the site cannot be compared with the annotation set; outside the coverage denominator"
+    },
+    "sequence_consistent": "mapping_outcome is sequence_agreement and window_outcome is not window_disagreement",
+    "annotation_basis": {
+      "canonical": "annotation in canonical coordinates of the evaluated sequence",
+      "isoform": "annotation given in the isoform's own coordinates",
+      "projected_canonical": "canonical annotation reached through a shared segment of isoform_projection.tsv"
+    },
+    "benchmark_exclusion": {
+      "blank_gene_name": "excluded before import: a blank gene name on a row that is neither reverse nor contaminant aborts the import",
+      "multiple_sequence_windows": "excluded before build: several windows in one cell fail the build",
+      "localisation_below_threshold": "excluded before build: localisation below 0.75 fails the build"
+    },
+    "importer_outcome": {
+      "retained": "the row becomes one importer candidate",
+      "removed_reverse": "removed by the importer's reverse policy",
+      "removed_contaminant": "removed by the importer's contaminant policy",
+      "not_passed": "the benchmark excluded the row before import"
+    },
+    "builder_outcome": {
+      "built": "the row is present in the analysis-ready dataset",
+      "build_fails": "the build raises and no dataset is returned",
+      "not_passed": "the row never reaches the builder"
+    },
+    "fasta_stage_status": "per-row status of PhosPy's FASTA site-sequence stage, in the order PhosPy applies them: accession_not_found, site_out_of_bounds, residue_mismatch, insufficient_flanking_sequence, then resolved or existing_sequence_conflict when the supplied window differs"
+  },
+  "workflow_configuration": {
+    "source": "benchmarks/uniprot_phosphosite_mapping/workflow-audit-and-input-selection.md, section 8",
+    "phospy_version_audited": "1.8.1",
+    "table_reading": "every column as text, no missing-value inference, UTF-8 with a byte-order mark",
+    "importer": "MaxQuantPhosphositeImporter with an explicit MaxQuantColumnMapping",
+    "column_mapping": {
+      "protein_accession": "Protein",
+      "site_position": "Position",
+      "amino_acid": "Amino acid",
+      "peptide_sequence": "Phospho (STY) Probabilities",
+      "row_id": "id",
+      "unique_feature_id": "id",
+      "gene_symbol": "Gene names",
+      "localisation_confidence": "Localization prob",
+      "site_sequence": "Sequence window",
+      "potential_contaminant": "Potential contaminant",
+      "reverse": "Reverse",
+      "intensity_columns": [
+        "Intensity A1.1",
+        "Intensity A1.2",
+        "Intensity B1.1",
+        "Intensity B1.2",
+        "Intensity C1.1",
+        "Intensity C1.2",
+        "Intensity D1.1",
+        "Intensity D1.2"
+      ]
+    },
+    "contaminant_policy": "remove",
+    "reverse_policy": "remove",
+    "localisation_confidence_scale": "probability",
+    "builder": "AnalysisReadyDatasetBuilder, site-level lane, organism human",
+    "localisation": {
+      "mode": "require_threshold",
+      "min_confidence": 0.75
+    },
+    "site_matrix": "as_input",
+    "fasta_stage": {
+      "fasta": "reference/sequences.fasta",
+      "mode": "validate_existing_and_fill_missing",
+      "flank_size": 15
+    },
+    "benchmark_owned_exclusions": [
+      "before import: blank gene name on a row that is neither reverse nor contaminant",
+      "before build: candidate whose window contains ';'",
+      "before build: candidate with localisation below 0.75"
+    ],
+    "isolated_tables": "each isolated table is run on its own, without benchmark exclusions, because one rejected row fails a whole import or build"
+  },
+  "input_tables": [
+    {
+      "table_id": "main",
+      "relative_path": "inputs/phospho_sty_sites.txt",
+      "row_count": 30,
+      "purpose": "One table for a single import and build after the documented benchmark exclusions. Rows PhosPy carries through unchanged, including deliberate errors, stay in this table.",
+      "run": "with_benchmark_exclusions",
+      "expected_counts": {
+        "counting_unit": "table row",
+        "rows": 30,
+        "excluded_before_import": 1,
+        "passed_to_importer": 29,
+        "removed_by_importer": {
+          "reverse": 1,
+          "potential_contaminant": 1
+        },
+        "importer_candidates": 27,
+        "excluded_before_build": 3,
+        "benchmark_exclusions_by_reason": {
+          "before_build:localisation_below_threshold": 1,
+          "before_build:multiple_sequence_windows": 2,
+          "before_import:blank_gene_name": 1
+        },
+        "passed_to_builder": 24,
+        "built_with_fasta": 24,
+        "built_without_fasta": 24,
+        "fasta_stage_status_of_built_rows": {
+          "accession_not_found": 6,
+          "existing_sequence_conflict": 1,
+          "insufficient_flanking_sequence": 4,
+          "residue_mismatch": 3,
+          "resolved": 9,
+          "site_out_of_bounds": 1
+        }
+      }
+    },
+    {
+      "table_id": "isolated-residue-error-unpadded-window",
+      "relative_path": "inputs/isolated/residue_error_unpadded_window.txt",
+      "row_count": 1,
+      "purpose": "A wrong residue with an unpadded window whose centre shows the true residue. PhosPy rejects it at the window-centre check.",
+      "run": "alone_without_benchmark_exclusions",
+      "expected_run_outcome": {
+        "importer": "import_succeeds",
+        "importer_candidates": 1,
+        "builder_without_fasta": {
+          "outcome": "build_fails",
+          "reason": "window_centre_residue_mismatch"
+        },
+        "builder_with_fasta": {
+          "outcome": "build_fails",
+          "reason": "window_centre_residue_mismatch"
+        }
+      }
+    },
+    {
+      "table_id": "isolated-interior-site-without-window",
+      "relative_path": "inputs/isolated/interior_site_without_window.txt",
+      "row_count": 1,
+      "purpose": "A valid interior site with a blank window. With the reference FASTA PhosPy derives the window; without it the build fails.",
+      "run": "alone_without_benchmark_exclusions",
+      "expected_run_outcome": {
+        "importer": "import_succeeds",
+        "importer_candidates": 1,
+        "builder_without_fasta": {
+          "outcome": "build_fails",
+          "reason": "missing_site_sequence"
+        },
+        "builder_with_fasta": {
+          "outcome": "built",
+          "reason": null
+        }
+      }
+    },
+    {
+      "table_id": "isolated-terminal-site-without-window",
+      "relative_path": "inputs/isolated/terminal_site_without_window.txt",
+      "row_count": 1,
+      "purpose": "A valid site within 15 residues of the C-terminus with a blank window. PhosPy cannot derive a terminal window, so the build fails with and without the FASTA.",
+      "run": "alone_without_benchmark_exclusions",
+      "expected_run_outcome": {
+        "importer": "import_succeeds",
+        "importer_candidates": 1,
+        "builder_without_fasta": {
+          "outcome": "build_fails",
+          "reason": "missing_site_sequence"
+        },
+        "builder_with_fasta": {
+          "outcome": "build_fails",
+          "reason": "site_sequence_unresolved"
+        }
+      }
+    },
+    {
+      "table_id": "isolated-duplicate-site",
+      "relative_path": "inputs/isolated/duplicate_site.txt",
+      "row_count": 2,
+      "purpose": "Two rows with the same accession and site. Under the as_input site-matrix policy the build fails on the duplicate site key.",
+      "run": "alone_without_benchmark_exclusions",
+      "expected_run_outcome": {
+        "importer": "import_succeeds",
+        "importer_candidates": 2,
+        "builder_without_fasta": {
+          "outcome": "build_fails",
+          "reason": "duplicate_site_key"
+        },
+        "builder_with_fasta": {
+          "outcome": "build_fails",
+          "reason": "duplicate_site_key"
+        }
+      }
+    }
+  ],
+  "expected_outcome_counts": {
+    "mapping_outcome": {
+      "ambiguous": 3,
+      "not_evaluated": 2,
+      "sequence_agreement": 17,
+      "sequence_disagreement": 4,
+      "unresolved": 4
+    },
+    "window_outcome": {
+      "not_comparable": 13,
+      "window_agreement": 16,
+      "window_disagreement": 1
+    },
+    "annotation_outcome": {
+      "no_qualifying_annotation": 4,
+      "not_comparable": 15,
+      "qualifying_annotation": 11
+    }
+  },
+  "cases": [
+    {
+      "case_id": "canonical-phosphoserine",
+      "title": "Canonical phosphoserine with a qualifying annotation",
+      "covers": [
+        "canonical",
+        "phosphoserine",
+        "qualifying_annotation"
+      ],
+      "table_id": "main",
+      "row_id": "0",
+      "rationale": "",
+      "input": {
+        "protein": "Q00341",
+        "position": 31,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "RSGLVPQQIKVATLNSEEESDPPTYKDAFPP"
+        ],
+        "proteins": [
+          "Q00341"
+        ],
+        "positions_within_proteins": [
+          31
+        ],
+        "leading_proteins": "Q00341",
+        "gene_names": "HDLBP",
+        "localization_prob": "0.976553",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "Q00341",
+        "accession_class": "canonical",
+        "sequence_id": "Q00341",
+        "isoform_id": null,
+        "sequence_length": 1268,
+        "position": 31,
+        "position_in_sequence": true,
+        "reference_residue": "S",
+        "reference_window": "RSGLVPQQIKVATLNSEEESDPPTYKDAFPP",
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": {
+            "sequence_id": "Q00341",
+            "position": 31,
+            "annotation_count": 1,
+            "modifications": [
+              "Phosphoserine"
+            ],
+            "qualifying": true,
+            "qualifying_evidence": [
+              "ECO:0007744|PubMed:18669648",
+              "ECO:0007744|PubMed:19369195",
+              "ECO:0007744|PubMed:19690332",
+              "ECO:0007744|PubMed:20068231",
+              "ECO:0007744|PubMed:21406692",
+              "ECO:0007744|PubMed:23186163",
+              "ECO:0007744|PubMed:24275569"
+            ]
+          }
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "window_agreement",
+        "window_reason": null,
+        "annotation_outcome": "qualifying_annotation",
+        "annotation_reason": null,
+        "annotation_basis": "canonical",
+        "sequence_consistent": true,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "0",
+          "protein_accession": "Q00341",
+          "site": "S31",
+          "site_sequence": "RSGLVPQQIKVATLNSEEESDPPTYKDAFPP",
+          "localisation_confidence": "0.976553"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "resolved",
+        "expected_output": {
+          "protein_accession": "Q00341",
+          "site": "S31",
+          "site_sequence": "RSGLVPQQIKVATLNSEEESDPPTYKDAFPP",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": [
+        {
+          "source": "PXD063667 Phospho_STY_Sites.txt (doi:10.6019/PXD063667)",
+          "row_id": "0",
+          "protein": "Q00341",
+          "position": 31,
+          "sequence_window": "RSGLVPQQIKVATLNSEEESDPPTYKDAFPP",
+          "check": "the window MaxQuant derived from its search database for the same accession and position equals reference_window"
+        }
+      ]
+    },
+    {
+      "case_id": "canonical-phosphothreonine",
+      "title": "Canonical phosphothreonine with a qualifying annotation",
+      "covers": [
+        "canonical",
+        "phosphothreonine",
+        "qualifying_annotation"
+      ],
+      "table_id": "main",
+      "row_id": "1",
+      "rationale": "",
+      "input": {
+        "protein": "P28482",
+        "position": 185,
+        "amino_acid": "T",
+        "sequence_windows": [
+          "LARVADPDHDHTGFLTEYVATRWYRAPEIML"
+        ],
+        "proteins": [
+          "P28482"
+        ],
+        "positions_within_proteins": [
+          185
+        ],
+        "leading_proteins": "P28482",
+        "gene_names": "MAPK1",
+        "localization_prob": "0.999917",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "P28482",
+        "accession_class": "canonical",
+        "sequence_id": "P28482",
+        "isoform_id": null,
+        "sequence_length": 360,
+        "position": 185,
+        "position_in_sequence": true,
+        "reference_residue": "T",
+        "reference_window": "LARVADPDHDHTGFLTEYVATRWYRAPEIML",
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": {
+            "sequence_id": "P28482",
+            "position": 185,
+            "annotation_count": 1,
+            "modifications": [
+              "Phosphothreonine"
+            ],
+            "qualifying": true,
+            "qualifying_evidence": [
+              "ECO:0007744|PubMed:18669648",
+              "ECO:0007744|PubMed:19690332",
+              "ECO:0007744|PubMed:21406692",
+              "ECO:0007744|PubMed:23186163"
+            ]
+          }
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "window_agreement",
+        "window_reason": null,
+        "annotation_outcome": "qualifying_annotation",
+        "annotation_reason": null,
+        "annotation_basis": "canonical",
+        "sequence_consistent": true,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "1",
+          "protein_accession": "P28482",
+          "site": "T185",
+          "site_sequence": "LARVADPDHDHTGFLTEYVATRWYRAPEIML",
+          "localisation_confidence": "0.999917"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "resolved",
+        "expected_output": {
+          "protein_accession": "P28482",
+          "site": "T185",
+          "site_sequence": "LARVADPDHDHTGFLTEYVATRWYRAPEIML",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": [
+        {
+          "source": "PXD063667 Phospho_STY_Sites.txt (doi:10.6019/PXD063667)",
+          "row_id": "7262",
+          "protein": "P28482",
+          "position": 185,
+          "sequence_window": "LARVADPDHDHTGFLTEYVATRWYRAPEIML",
+          "check": "the window MaxQuant derived from its search database for the same accession and position equals reference_window"
+        }
+      ]
+    },
+    {
+      "case_id": "canonical-phosphotyrosine",
+      "title": "Canonical phosphotyrosine with experimental evidence",
+      "covers": [
+        "canonical",
+        "phosphotyrosine",
+        "qualifying_annotation"
+      ],
+      "table_id": "main",
+      "row_id": "2",
+      "rationale": "",
+      "input": {
+        "protein": "P28482",
+        "position": 187,
+        "amino_acid": "Y",
+        "sequence_windows": [
+          "RVADPDHDHTGFLTEYVATRWYRAPEIMLNS"
+        ],
+        "proteins": [
+          "P28482"
+        ],
+        "positions_within_proteins": [
+          187
+        ],
+        "leading_proteins": "P28482",
+        "gene_names": "MAPK1",
+        "localization_prob": "0.994811",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "P28482",
+        "accession_class": "canonical",
+        "sequence_id": "P28482",
+        "isoform_id": null,
+        "sequence_length": 360,
+        "position": 187,
+        "position_in_sequence": true,
+        "reference_residue": "Y",
+        "reference_window": "RVADPDHDHTGFLTEYVATRWYRAPEIMLNS",
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": {
+            "sequence_id": "P28482",
+            "position": 187,
+            "annotation_count": 1,
+            "modifications": [
+              "Phosphotyrosine"
+            ],
+            "qualifying": true,
+            "qualifying_evidence": [
+              "ECO:0000269|PubMed:19053285",
+              "ECO:0000269|PubMed:19494114",
+              "ECO:0007744|PubMed:18669648",
+              "ECO:0007744|PubMed:19690332",
+              "ECO:0007744|PubMed:21406692",
+              "ECO:0007744|PubMed:23186163"
+            ]
+          }
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "window_agreement",
+        "window_reason": null,
+        "annotation_outcome": "qualifying_annotation",
+        "annotation_reason": null,
+        "annotation_basis": "canonical",
+        "sequence_consistent": true,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "2",
+          "protein_accession": "P28482",
+          "site": "Y187",
+          "site_sequence": "RVADPDHDHTGFLTEYVATRWYRAPEIMLNS",
+          "localisation_confidence": "0.994811"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "resolved",
+        "expected_output": {
+          "protein_accession": "P28482",
+          "site": "Y187",
+          "site_sequence": "RVADPDHDHTGFLTEYVATRWYRAPEIMLNS",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": [
+        {
+          "source": "PXD063667 Phospho_STY_Sites.txt (doi:10.6019/PXD063667)",
+          "row_id": "7781",
+          "protein": "P28482",
+          "position": 187,
+          "sequence_window": "RVADPDHDHTGFLTEYVATRWYRAPEIMLNS",
+          "check": "the window MaxQuant derived from its search database for the same accession and position equals reference_window"
+        }
+      ]
+    },
+    {
+      "case_id": "n-terminal-site-without-annotation",
+      "title": "N-terminal site on an entry with no phospho annotation",
+      "covers": [
+        "canonical",
+        "n_terminal",
+        "no_qualifying_annotation"
+      ],
+      "table_id": "main",
+      "row_id": "3",
+      "rationale": "Sequence-consistent and comparable, but the release has no phospho annotation on this entry. Status unknown, coverage denominator only.",
+      "input": {
+        "protein": "P30566",
+        "position": 9,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "_______MAAGGDHGSPDSYRSPLASRYASP"
+        ],
+        "proteins": [
+          "P30566"
+        ],
+        "positions_within_proteins": [
+          9
+        ],
+        "leading_proteins": "P30566",
+        "gene_names": "ADSL",
+        "localization_prob": "0.998274",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "P30566",
+        "accession_class": "canonical",
+        "sequence_id": "P30566",
+        "isoform_id": null,
+        "sequence_length": 484,
+        "position": 9,
+        "position_in_sequence": true,
+        "reference_residue": "S",
+        "reference_window": "_______MAAGGDHGSPDSYRSPLASRYASP",
+        "near_terminus": "n_terminal",
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": null
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "window_agreement",
+        "window_reason": null,
+        "annotation_outcome": "no_qualifying_annotation",
+        "annotation_reason": "no_annotation",
+        "annotation_basis": "canonical",
+        "sequence_consistent": true,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "3",
+          "protein_accession": "P30566",
+          "site": "S9",
+          "site_sequence": "_______MAAGGDHGSPDSYRSPLASRYASP",
+          "localisation_confidence": "0.998274"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "insufficient_flanking_sequence",
+        "expected_output": {
+          "protein_accession": "P30566",
+          "site": "S9",
+          "site_sequence": "_______MAAGGDHGSPDSYRSPLASRYASP",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": [
+        {
+          "source": "PXD063667 Phospho_STY_Sites.txt (doi:10.6019/PXD063667)",
+          "row_id": "98",
+          "protein": "P30566",
+          "position": 9,
+          "sequence_window": "_______MAAGGDHGSPDSYRSPLASRYASP",
+          "check": "the window MaxQuant derived from its search database for the same accession and position equals reference_window"
+        }
+      ]
+    },
+    {
+      "case_id": "n-terminal-isoform-site-annotated-in-isoform-coordinates",
+      "title": "N-terminal isoform site annotated in isoform coordinates",
+      "covers": [
+        "isoform",
+        "n_terminal",
+        "qualifying_annotation"
+      ],
+      "table_id": "main",
+      "row_id": "4",
+      "rationale": "Position 2 of isoform 2 is position 13 of the canonical sequence. The release annotates the site in both coordinate systems.",
+      "input": {
+        "protein": "Q16851-2",
+        "position": 2,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "______________MSQDGASQFQEVIRQEL"
+        ],
+        "proteins": [
+          "Q16851-2"
+        ],
+        "positions_within_proteins": [
+          2
+        ],
+        "leading_proteins": "Q16851-2",
+        "gene_names": "UGP2",
+        "localization_prob": "0.999991",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "Q16851-2",
+        "accession_class": "isoform",
+        "sequence_id": "Q16851-2",
+        "isoform_id": "Q16851-2",
+        "sequence_length": 497,
+        "position": 2,
+        "position_in_sequence": true,
+        "reference_residue": "S",
+        "reference_window": "______________MSQDGASQFQEVIRQEL",
+        "near_terminus": "n_terminal",
+        "canonical_projection": {
+          "canonical_accession": "Q16851",
+          "canonical_position": 13,
+          "canonical_residue": "S"
+        },
+        "annotation": {
+          "isoform_coordinates": {
+            "sequence_id": "Q16851-2",
+            "position": 2,
+            "annotation_count": 1,
+            "modifications": [
+              "Phosphoserine"
+            ],
+            "qualifying": true,
+            "qualifying_evidence": [
+              "ECO:0007744|PubMed:20068231",
+              "ECO:0007744|PubMed:21406692"
+            ]
+          },
+          "projected_canonical": {
+            "sequence_id": "Q16851",
+            "position": 13,
+            "annotation_count": 1,
+            "modifications": [
+              "Phosphoserine"
+            ],
+            "qualifying": true,
+            "qualifying_evidence": [
+              "ECO:0007744|PubMed:21406692",
+              "ECO:0007744|PubMed:23186163",
+              "ECO:0007744|PubMed:24275569"
+            ]
+          }
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "window_agreement",
+        "window_reason": null,
+        "annotation_outcome": "qualifying_annotation",
+        "annotation_reason": null,
+        "annotation_basis": "isoform",
+        "sequence_consistent": true,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "4",
+          "protein_accession": "Q16851-2",
+          "site": "S2",
+          "site_sequence": "______________MSQDGASQFQEVIRQEL",
+          "localisation_confidence": "0.999991"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "insufficient_flanking_sequence",
+        "expected_output": {
+          "protein_accession": "Q16851-2",
+          "site": "S2",
+          "site_sequence": "______________MSQDGASQFQEVIRQEL",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": [
+        {
+          "source": "PXD063667 Phospho_STY_Sites.txt (doi:10.6019/PXD063667)",
+          "row_id": "66",
+          "protein": "Q16851-2",
+          "position": 2,
+          "sequence_window": "______________MSQDGASQFQEVIRQEL",
+          "check": "the window MaxQuant derived from its search database for the same accession and position equals reference_window"
+        }
+      ]
+    },
+    {
+      "case_id": "c-terminal-phosphotyrosine",
+      "title": "C-terminal phosphotyrosine with a qualifying annotation",
+      "covers": [
+        "canonical",
+        "c_terminal",
+        "phosphotyrosine"
+      ],
+      "table_id": "main",
+      "row_id": "5",
+      "rationale": "",
+      "input": {
+        "protein": "P20963",
+        "position": 153,
+        "amino_acid": "Y",
+        "sequence_windows": [
+          "HDGLYQGLSTATKDTYDALHMQALPPR____"
+        ],
+        "proteins": [
+          "P20963"
+        ],
+        "positions_within_proteins": [
+          153
+        ],
+        "leading_proteins": "P20963",
+        "gene_names": "CD247",
+        "localization_prob": "1",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "P20963",
+        "accession_class": "canonical",
+        "sequence_id": "P20963",
+        "isoform_id": null,
+        "sequence_length": 164,
+        "position": 153,
+        "position_in_sequence": true,
+        "reference_residue": "Y",
+        "reference_window": "HDGLYQGLSTATKDTYDALHMQALPPR____",
+        "near_terminus": "c_terminal",
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": {
+            "sequence_id": "P20963",
+            "position": 153,
+            "annotation_count": 1,
+            "modifications": [
+              "Phosphotyrosine"
+            ],
+            "qualifying": true,
+            "qualifying_evidence": [
+              "ECO:0007744|PubMed:19690332"
+            ]
+          }
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "window_agreement",
+        "window_reason": null,
+        "annotation_outcome": "qualifying_annotation",
+        "annotation_reason": null,
+        "annotation_basis": "canonical",
+        "sequence_consistent": true,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "5",
+          "protein_accession": "P20963",
+          "site": "Y153",
+          "site_sequence": "HDGLYQGLSTATKDTYDALHMQALPPR____",
+          "localisation_confidence": "1"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "insufficient_flanking_sequence",
+        "expected_output": {
+          "protein_accession": "P20963",
+          "site": "Y153",
+          "site_sequence": "HDGLYQGLSTATKDTYDALHMQALPPR____",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "c-terminal-last-residue-without-annotation",
+      "title": "Last residue of a protein, no annotation",
+      "covers": [
+        "canonical",
+        "c_terminal",
+        "no_qualifying_annotation"
+      ],
+      "table_id": "main",
+      "row_id": "6",
+      "rationale": "",
+      "input": {
+        "protein": "P28482",
+        "position": 360,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "ELIFEETARFQPGYRS_______________"
+        ],
+        "proteins": [
+          "P28482"
+        ],
+        "positions_within_proteins": [
+          360
+        ],
+        "leading_proteins": "P28482",
+        "gene_names": "MAPK1",
+        "localization_prob": "0.953",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "P28482",
+        "accession_class": "canonical",
+        "sequence_id": "P28482",
+        "isoform_id": null,
+        "sequence_length": 360,
+        "position": 360,
+        "position_in_sequence": true,
+        "reference_residue": "S",
+        "reference_window": "ELIFEETARFQPGYRS_______________",
+        "near_terminus": "c_terminal",
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": null
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "window_agreement",
+        "window_reason": null,
+        "annotation_outcome": "no_qualifying_annotation",
+        "annotation_reason": "no_annotation",
+        "annotation_basis": "canonical",
+        "sequence_consistent": true,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "6",
+          "protein_accession": "P28482",
+          "site": "S360",
+          "site_sequence": "ELIFEETARFQPGYRS_______________",
+          "localisation_confidence": "0.953"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "insufficient_flanking_sequence",
+        "expected_output": {
+          "protein_accession": "P28482",
+          "site": "S360",
+          "site_sequence": "ELIFEETARFQPGYRS_______________",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "isoform-coordinate-differs-from-canonical",
+      "title": "Isoform site whose canonical coordinate differs by 30",
+      "covers": [
+        "isoform",
+        "isoform_coordinates_differ",
+        "projection"
+      ],
+      "table_id": "main",
+      "row_id": "7",
+      "rationale": "No annotation exists in isoform coordinates. The VAR_SEQ projection maps position 994 to canonical position 964, which carries a qualifying annotation.",
+      "input": {
+        "protein": "P46379-3",
+        "position": 994,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "PLPEEPMEVQGAERASPEPQRENASPAPGTT"
+        ],
+        "proteins": [
+          "P46379-3"
+        ],
+        "positions_within_proteins": [
+          994
+        ],
+        "leading_proteins": "P46379-3",
+        "gene_names": "BAG6",
+        "localization_prob": "0.981554",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "P46379-3",
+        "accession_class": "isoform",
+        "sequence_id": "P46379-3",
+        "isoform_id": "P46379-3",
+        "sequence_length": 1162,
+        "position": 994,
+        "position_in_sequence": true,
+        "reference_residue": "S",
+        "reference_window": "PLPEEPMEVQGAERASPEPQRENASPAPGTT",
+        "near_terminus": null,
+        "canonical_projection": {
+          "canonical_accession": "P46379",
+          "canonical_position": 964,
+          "canonical_residue": "S"
+        },
+        "annotation": {
+          "isoform_coordinates": null,
+          "projected_canonical": {
+            "sequence_id": "P46379",
+            "position": 964,
+            "annotation_count": 1,
+            "modifications": [
+              "Phosphoserine"
+            ],
+            "qualifying": true,
+            "qualifying_evidence": [
+              "ECO:0007744|PubMed:19690332",
+              "ECO:0007744|PubMed:20068231",
+              "ECO:0007744|PubMed:21406692",
+              "ECO:0007744|PubMed:23186163"
+            ]
+          }
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "window_agreement",
+        "window_reason": null,
+        "annotation_outcome": "qualifying_annotation",
+        "annotation_reason": null,
+        "annotation_basis": "projected_canonical",
+        "sequence_consistent": true,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "7",
+          "protein_accession": "P46379-3",
+          "site": "S994",
+          "site_sequence": "PLPEEPMEVQGAERASPEPQRENASPAPGTT",
+          "localisation_confidence": "0.981554"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "resolved",
+        "expected_output": {
+          "protein_accession": "P46379-3",
+          "site": "S994",
+          "site_sequence": "PLPEEPMEVQGAERASPEPQRENASPAPGTT",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": [
+        {
+          "source": "PXD063667 Phospho_STY_Sites.txt (doi:10.6019/PXD063667)",
+          "row_id": "2",
+          "protein": "P46379-3",
+          "position": 994,
+          "sequence_window": "PLPEEPMEVQGAERASPEPQRENASPAPGTT",
+          "check": "the window MaxQuant derived from its search database for the same accession and position equals reference_window"
+        }
+      ]
+    },
+    {
+      "case_id": "isoform-specific-sequence",
+      "title": "Isoform site in sequence the canonical form lacks",
+      "covers": [
+        "isoform",
+        "annotation_not_comparable"
+      ],
+      "table_id": "main",
+      "row_id": "8",
+      "rationale": "The residue lies in the N-terminal extension of isoform 2. There is no projection and no annotation in isoform coordinates, so the site is sequence-consistent but not comparable with the annotation set.",
+      "input": {
+        "protein": "Q00341-2",
+        "position": 21,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "RDRWLFVATVMMHFVSIKSGFPGLCVGVRST"
+        ],
+        "proteins": [
+          "Q00341-2"
+        ],
+        "positions_within_proteins": [
+          21
+        ],
+        "leading_proteins": "Q00341-2",
+        "gene_names": "HDLBP",
+        "localization_prob": "0.99",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "Q00341-2",
+        "accession_class": "isoform",
+        "sequence_id": "Q00341-2",
+        "isoform_id": "Q00341-2",
+        "sequence_length": 1235,
+        "position": 21,
+        "position_in_sequence": true,
+        "reference_residue": "S",
+        "reference_window": "RDRWLFVATVMMHFVSIKSGFPGLCVGVRST",
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": {
+          "isoform_coordinates": null,
+          "projected_canonical": null
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "window_agreement",
+        "window_reason": null,
+        "annotation_outcome": "not_comparable",
+        "annotation_reason": "isoform_site_without_projection",
+        "annotation_basis": null,
+        "sequence_consistent": true,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "8",
+          "protein_accession": "Q00341-2",
+          "site": "S21",
+          "site_sequence": "RDRWLFVATVMMHFVSIKSGFPGLCVGVRST",
+          "localisation_confidence": "0.99"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "resolved",
+        "expected_output": {
+          "protein_accession": "Q00341-2",
+          "site": "S21",
+          "site_sequence": "RDRWLFVATVMMHFVSIKSGFPGLCVGVRST",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "isoform-site-projected-without-annotation",
+      "title": "Isoform site projected to an unannotated canonical position",
+      "covers": [
+        "isoform",
+        "isoform_coordinates_differ",
+        "no_qualifying_annotation"
+      ],
+      "table_id": "main",
+      "row_id": "9",
+      "rationale": "",
+      "input": {
+        "protein": "P20963-3",
+        "position": 123,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "GLYNELQKDKMAEAYSEIGMKGERRRGKGHD"
+        ],
+        "proteins": [
+          "P20963-3"
+        ],
+        "positions_within_proteins": [
+          123
+        ],
+        "leading_proteins": "P20963-3",
+        "gene_names": "CD247",
+        "localization_prob": "0.97",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "P20963-3",
+        "accession_class": "isoform",
+        "sequence_id": "P20963-3",
+        "isoform_id": "P20963-3",
+        "sequence_length": 163,
+        "position": 123,
+        "position_in_sequence": true,
+        "reference_residue": "S",
+        "reference_window": "GLYNELQKDKMAEAYSEIGMKGERRRGKGHD",
+        "near_terminus": null,
+        "canonical_projection": {
+          "canonical_accession": "P20963",
+          "canonical_position": 124,
+          "canonical_residue": "S"
+        },
+        "annotation": {
+          "isoform_coordinates": null,
+          "projected_canonical": null
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "window_agreement",
+        "window_reason": null,
+        "annotation_outcome": "no_qualifying_annotation",
+        "annotation_reason": "no_annotation",
+        "annotation_basis": "projected_canonical",
+        "sequence_consistent": true,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "9",
+          "protein_accession": "P20963-3",
+          "site": "S123",
+          "site_sequence": "GLYNELQKDKMAEAYSEIGMKGERRRGKGHD",
+          "localisation_confidence": "0.97"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "resolved",
+        "expected_output": {
+          "protein_accession": "P20963-3",
+          "site": "S123",
+          "site_sequence": "GLYNELQKDKMAEAYSEIGMKGERRRGKGHD",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "displayed-isoform-id",
+      "title": "Displayed isoform ID evaluated on the canonical sequence",
+      "covers": [
+        "displayed_isoform",
+        "phosphotyrosine",
+        "qualifying_annotation"
+      ],
+      "table_id": "main",
+      "row_id": "10",
+      "rationale": "The entry declares P20963-1 as the displayed isoform, which is the evidence for using the canonical sequence. The reference FASTA has no record under this ID, so PhosPy cannot validate the row.",
+      "input": {
+        "protein": "P20963-1",
+        "position": 111,
+        "amino_acid": "Y",
+        "sequence_windows": [
+          "MGGKPQRRKNPQEGLYNELQKDKMAEAYSEI"
+        ],
+        "proteins": [
+          "P20963-1"
+        ],
+        "positions_within_proteins": [
+          111
+        ],
+        "leading_proteins": "P20963-1",
+        "gene_names": "CD247",
+        "localization_prob": "1",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "P20963-1",
+        "accession_class": "displayed_isoform",
+        "sequence_id": "P20963",
+        "isoform_id": null,
+        "sequence_length": 164,
+        "position": 111,
+        "position_in_sequence": true,
+        "reference_residue": "Y",
+        "reference_window": "MGGKPQRRKNPQEGLYNELQKDKMAEAYSEI",
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": {
+            "sequence_id": "P20963",
+            "position": 111,
+            "annotation_count": 1,
+            "modifications": [
+              "Phosphotyrosine"
+            ],
+            "qualifying": true,
+            "qualifying_evidence": [
+              "ECO:0007744|PubMed:12522270",
+              "ECO:0007744|PubMed:15144186",
+              "ECO:0007744|PubMed:15592455",
+              "ECO:0007744|PubMed:19690332"
+            ]
+          }
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "window_agreement",
+        "window_reason": null,
+        "annotation_outcome": "qualifying_annotation",
+        "annotation_reason": null,
+        "annotation_basis": "canonical",
+        "sequence_consistent": true,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "10",
+          "protein_accession": "P20963-1",
+          "site": "Y111",
+          "site_sequence": "MGGKPQRRKNPQEGLYNELQKDKMAEAYSEI",
+          "localisation_confidence": "1"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "accession_not_found",
+        "expected_output": {
+          "protein_accession": "P20963-1",
+          "site": "Y111",
+          "site_sequence": "MGGKPQRRKNPQEGLYNELQKDKMAEAYSEI",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "non-qualifying-annotation-only",
+      "title": "Site whose only annotation is by sequence similarity",
+      "covers": [
+        "canonical",
+        "no_qualifying_annotation"
+      ],
+      "table_id": "main",
+      "row_id": "11",
+      "rationale": "",
+      "input": {
+        "protein": "Q00341",
+        "position": 35,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "VPQQIKVATLNSEEESDPPTYKDAFPPLPEK"
+        ],
+        "proteins": [
+          "Q00341"
+        ],
+        "positions_within_proteins": [
+          35
+        ],
+        "leading_proteins": "Q00341",
+        "gene_names": "HDLBP",
+        "localization_prob": "0.9",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "Q00341",
+        "accession_class": "canonical",
+        "sequence_id": "Q00341",
+        "isoform_id": null,
+        "sequence_length": 1268,
+        "position": 35,
+        "position_in_sequence": true,
+        "reference_residue": "S",
+        "reference_window": "VPQQIKVATLNSEEESDPPTYKDAFPPLPEK",
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": {
+            "sequence_id": "Q00341",
+            "position": 35,
+            "annotation_count": 1,
+            "modifications": [
+              "Phosphoserine"
+            ],
+            "qualifying": false,
+            "qualifying_evidence": []
+          }
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "window_agreement",
+        "window_reason": null,
+        "annotation_outcome": "no_qualifying_annotation",
+        "annotation_reason": "non_qualifying_annotation_only",
+        "annotation_basis": "canonical",
+        "sequence_consistent": true,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "11",
+          "protein_accession": "Q00341",
+          "site": "S35",
+          "site_sequence": "VPQQIKVATLNSEEESDPPTYKDAFPPLPEK",
+          "localisation_confidence": "0.9"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "resolved",
+        "expected_output": {
+          "protein_accession": "Q00341",
+          "site": "S35",
+          "site_sequence": "VPQQIKVATLNSEEESDPPTYKDAFPPLPEK",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "shared-group-same-position",
+      "title": "Protein group whose members share one position",
+      "covers": [
+        "canonical",
+        "shared_group",
+        "qualifying_annotation"
+      ],
+      "table_id": "main",
+      "row_id": "12",
+      "rationale": "",
+      "input": {
+        "protein": "P28482",
+        "position": 29,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "VRGQVFDVGPRYTNLSYIGEGAYGMVCSAYD"
+        ],
+        "proteins": [
+          "P28482",
+          "P28482-2"
+        ],
+        "positions_within_proteins": [
+          29,
+          29
+        ],
+        "leading_proteins": "P28482",
+        "gene_names": "MAPK1",
+        "localization_prob": "0.875",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "P28482",
+        "accession_class": "canonical",
+        "sequence_id": "P28482",
+        "isoform_id": null,
+        "sequence_length": 360,
+        "position": 29,
+        "position_in_sequence": true,
+        "reference_residue": "S",
+        "reference_window": "VRGQVFDVGPRYTNLSYIGEGAYGMVCSAYD",
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": {
+            "sequence_id": "P28482",
+            "position": 29,
+            "annotation_count": 1,
+            "modifications": [
+              "Phosphoserine"
+            ],
+            "qualifying": true,
+            "qualifying_evidence": [
+              "ECO:0000269|PubMed:19447520"
+            ]
+          }
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "window_agreement",
+        "window_reason": null,
+        "annotation_outcome": "qualifying_annotation",
+        "annotation_reason": null,
+        "annotation_basis": "canonical",
+        "sequence_consistent": true,
+        "shared_group": {
+          "member_count": 2,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "12",
+          "protein_accession": "P28482",
+          "site": "S29",
+          "site_sequence": "VRGQVFDVGPRYTNLSYIGEGAYGMVCSAYD",
+          "localisation_confidence": "0.875"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "resolved",
+        "expected_output": {
+          "protein_accession": "P28482",
+          "site": "S29",
+          "site_sequence": "VRGQVFDVGPRYTNLSYIGEGAYGMVCSAYD",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "shared-group-different-positions",
+      "title": "Protein group whose members have different positions",
+      "covers": [
+        "canonical",
+        "shared_group",
+        "phosphotyrosine"
+      ],
+      "table_id": "main",
+      "row_id": "13",
+      "rationale": "The identity evaluated is the carried accession and its position. The other member's position is scoped to its own sequence.",
+      "input": {
+        "protein": "P20963",
+        "position": 142,
+        "amino_acid": "Y",
+        "sequence_windows": [
+          "GMKGERRRGKGHDGLYQGLSTATKDTYDALH"
+        ],
+        "proteins": [
+          "P20963",
+          "P20963-3"
+        ],
+        "positions_within_proteins": [
+          142,
+          141
+        ],
+        "leading_proteins": "P20963",
+        "gene_names": "CD247",
+        "localization_prob": "0.999",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "P20963",
+        "accession_class": "canonical",
+        "sequence_id": "P20963",
+        "isoform_id": null,
+        "sequence_length": 164,
+        "position": 142,
+        "position_in_sequence": true,
+        "reference_residue": "Y",
+        "reference_window": "GMKGERRRGKGHDGLYQGLSTATKDTYDALH",
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": {
+            "sequence_id": "P20963",
+            "position": 142,
+            "annotation_count": 1,
+            "modifications": [
+              "Phosphotyrosine"
+            ],
+            "qualifying": true,
+            "qualifying_evidence": [
+              "ECO:0007744|PubMed:12522270",
+              "ECO:0007744|PubMed:15144186",
+              "ECO:0007744|PubMed:15592455",
+              "ECO:0007744|PubMed:19690332"
+            ]
+          }
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "window_agreement",
+        "window_reason": null,
+        "annotation_outcome": "qualifying_annotation",
+        "annotation_reason": null,
+        "annotation_basis": "canonical",
+        "sequence_consistent": true,
+        "shared_group": {
+          "member_count": 2,
+          "positions_differ": true,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "13",
+          "protein_accession": "P20963",
+          "site": "Y142",
+          "site_sequence": "GMKGERRRGKGHDGLYQGLSTATKDTYDALH",
+          "localisation_confidence": "0.999"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "resolved",
+        "expected_output": {
+          "protein_accession": "P20963",
+          "site": "Y142",
+          "site_sequence": "GMKGERRRGKGHDGLYQGLSTATKDTYDALH",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "multiple-windows-carried-accession-first",
+      "title": "Two sequence windows, the carried accession's listed first",
+      "covers": [
+        "shared_group",
+        "ambiguous_mapping",
+        "multiple_windows"
+      ],
+      "table_id": "main",
+      "row_id": "14",
+      "rationale": "",
+      "input": {
+        "protein": "Q00341",
+        "position": 11,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "_____MSSVAVLTQESFAEHRSGLVPQQIKV",
+          "GVRSTMSSVAVLTQESFAEHRSGLVPQQIKV"
+        ],
+        "proteins": [
+          "Q00341",
+          "Q00341-2"
+        ],
+        "positions_within_proteins": [
+          11,
+          47
+        ],
+        "leading_proteins": "Q00341",
+        "gene_names": "HDLBP",
+        "localization_prob": "0.99",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "Q00341",
+        "accession_class": "canonical",
+        "sequence_id": "Q00341",
+        "isoform_id": null,
+        "sequence_length": 1268,
+        "position": 11,
+        "position_in_sequence": true,
+        "reference_residue": "S",
+        "reference_window": "_____MSSVAVLTQESFAEHRSGLVPQQIKV",
+        "near_terminus": "n_terminal",
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": {
+            "sequence_id": "Q00341",
+            "position": 11,
+            "annotation_count": 1,
+            "modifications": [
+              "Phosphoserine"
+            ],
+            "qualifying": true,
+            "qualifying_evidence": [
+              "ECO:0007744|PubMed:23186163"
+            ]
+          }
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "ambiguous",
+        "mapping_reason": "multiple_sequence_windows",
+        "window_outcome": "not_comparable",
+        "window_reason": "multiple_sequence_windows",
+        "annotation_outcome": "not_comparable",
+        "annotation_reason": "mapping_not_sequence_agreement",
+        "annotation_basis": null,
+        "sequence_consistent": false,
+        "shared_group": {
+          "member_count": 2,
+          "positions_differ": true,
+          "window_count": 2
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": {
+          "stage": "before_build",
+          "reason": "multiple_sequence_windows"
+        },
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "14",
+          "protein_accession": "Q00341",
+          "site": "S11",
+          "site_sequence": "_____MSSVAVLTQESFAEHRSGLVPQQIKV;GVRSTMSSVAVLTQESFAEHRSGLVPQQIKV",
+          "localisation_confidence": "0.99"
+        },
+        "builder_outcome": {
+          "without_fasta": "not_passed",
+          "with_fasta": "not_passed"
+        },
+        "build_failure": null,
+        "fasta_stage_status": null,
+        "expected_output": null,
+        "outcome_if_not_excluded": {
+          "stage": "build",
+          "outcome": "build_fails",
+          "reason": "site_sequence_invalid_characters"
+        }
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "multiple-windows-carried-accession-second",
+      "title": "Two sequence windows, the carried accession's listed second",
+      "covers": [
+        "shared_group",
+        "ambiguous_mapping",
+        "multiple_windows"
+      ],
+      "table_id": "main",
+      "row_id": "15",
+      "rationale": "The first listed window belongs to another group member. A comparison that reads only the first window would report a false window disagreement.",
+      "input": {
+        "protein": "Q00341-2",
+        "position": 324,
+        "amino_acid": "Y",
+        "sequence_windows": [
+          "EKEQLAQAVARIKKIYEEKKKKTTTIAVEVK",
+          "EKEQLAQAVARIKKIYEEKANSFTVSSVAAP"
+        ],
+        "proteins": [
+          "Q00341",
+          "Q00341-2"
+        ],
+        "positions_within_proteins": [
+          288,
+          324
+        ],
+        "leading_proteins": "Q00341-2",
+        "gene_names": "HDLBP",
+        "localization_prob": "0.96",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "Q00341-2",
+        "accession_class": "isoform",
+        "sequence_id": "Q00341-2",
+        "isoform_id": "Q00341-2",
+        "sequence_length": 1235,
+        "position": 324,
+        "position_in_sequence": true,
+        "reference_residue": "Y",
+        "reference_window": "EKEQLAQAVARIKKIYEEKANSFTVSSVAAP",
+        "near_terminus": null,
+        "canonical_projection": {
+          "canonical_accession": "Q00341",
+          "canonical_position": 288,
+          "canonical_residue": "Y"
+        },
+        "annotation": {
+          "isoform_coordinates": null,
+          "projected_canonical": null
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "ambiguous",
+        "mapping_reason": "multiple_sequence_windows",
+        "window_outcome": "not_comparable",
+        "window_reason": "multiple_sequence_windows",
+        "annotation_outcome": "not_comparable",
+        "annotation_reason": "mapping_not_sequence_agreement",
+        "annotation_basis": null,
+        "sequence_consistent": false,
+        "shared_group": {
+          "member_count": 2,
+          "positions_differ": true,
+          "window_count": 2
+        },
+        "supplied_window_matching_reference": 2
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": {
+          "stage": "before_build",
+          "reason": "multiple_sequence_windows"
+        },
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "15",
+          "protein_accession": "Q00341-2",
+          "site": "Y324",
+          "site_sequence": "EKEQLAQAVARIKKIYEEKKKKTTTIAVEVK;EKEQLAQAVARIKKIYEEKANSFTVSSVAAP",
+          "localisation_confidence": "0.96"
+        },
+        "builder_outcome": {
+          "without_fasta": "not_passed",
+          "with_fasta": "not_passed"
+        },
+        "build_failure": null,
+        "fasta_stage_status": null,
+        "expected_output": null,
+        "outcome_if_not_excluded": {
+          "stage": "build",
+          "outcome": "build_fails",
+          "reason": "site_sequence_invalid_characters"
+        }
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "residue-error-padded-window",
+      "title": "Wrong residue with a padded window",
+      "covers": [
+        "residue_error",
+        "carried_through"
+      ],
+      "table_id": "main",
+      "row_id": "16",
+      "rationale": "The true residue at position 12 is serine. A padded window skips PhosPy's centre check, so the row is built unchanged and only the independent comparison or the FASTA stage sees the error.",
+      "input": {
+        "protein": "P30566",
+        "position": 12,
+        "amino_acid": "T",
+        "sequence_windows": [
+          "____MAAGGDHGSPDSYRSPLASRYASPEMC"
+        ],
+        "proteins": [
+          "P30566"
+        ],
+        "positions_within_proteins": [
+          12
+        ],
+        "leading_proteins": "P30566",
+        "gene_names": "ADSL",
+        "localization_prob": "0.98",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "P30566",
+        "accession_class": "canonical",
+        "sequence_id": "P30566",
+        "isoform_id": null,
+        "sequence_length": 484,
+        "position": 12,
+        "position_in_sequence": true,
+        "reference_residue": "S",
+        "reference_window": "____MAAGGDHGSPDSYRSPLASRYASPEMC",
+        "near_terminus": "n_terminal",
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": null
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_disagreement",
+        "mapping_reason": "residue_mismatch",
+        "window_outcome": "not_comparable",
+        "window_reason": "mapping_not_sequence_agreement",
+        "annotation_outcome": "not_comparable",
+        "annotation_reason": "mapping_not_sequence_agreement",
+        "annotation_basis": null,
+        "sequence_consistent": false,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "16",
+          "protein_accession": "P30566",
+          "site": "T12",
+          "site_sequence": "____MAAGGDHGSPDSYRSPLASRYASPEMC",
+          "localisation_confidence": "0.98"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "residue_mismatch",
+        "expected_output": {
+          "protein_accession": "P30566",
+          "site": "T12",
+          "site_sequence": "____MAAGGDHGSPDSYRSPLASRYASPEMC",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "coordinate-error-same-residue",
+      "title": "Shifted coordinate that lands on the same residue letter",
+      "covers": [
+        "coordinate_error",
+        "carried_through",
+        "window_disagreement"
+      ],
+      "table_id": "main",
+      "row_id": "17",
+      "rationale": "The window belongs to serine 964 but the row reports position 973, which is also a serine. Residue agreement holds, the window disagrees, and the site stays out of annotation coverage although position 973 carries a qualifying annotation.",
+      "input": {
+        "protein": "P46379",
+        "position": 973,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "PLPEEPMEVQGAERASPEPQRENASPAPGTT"
+        ],
+        "proteins": [
+          "P46379"
+        ],
+        "positions_within_proteins": [
+          973
+        ],
+        "leading_proteins": "P46379",
+        "gene_names": "BAG6",
+        "localization_prob": "0.97",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "P46379",
+        "accession_class": "canonical",
+        "sequence_id": "P46379",
+        "isoform_id": null,
+        "sequence_length": 1132,
+        "position": 973,
+        "position_in_sequence": true,
+        "reference_residue": "S",
+        "reference_window": "QGAERASPEPQRENASPAPGTTAEEAMSRGP",
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": {
+            "sequence_id": "P46379",
+            "position": 973,
+            "annotation_count": 1,
+            "modifications": [
+              "Phosphoserine"
+            ],
+            "qualifying": true,
+            "qualifying_evidence": [
+              "ECO:0007744|PubMed:18088087",
+              "ECO:0007744|PubMed:18669648",
+              "ECO:0007744|PubMed:19690332",
+              "ECO:0007744|PubMed:20068231",
+              "ECO:0007744|PubMed:21406692",
+              "ECO:0007744|PubMed:23186163"
+            ]
+          }
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "window_disagreement",
+        "window_reason": null,
+        "annotation_outcome": "not_comparable",
+        "annotation_reason": "window_disagreement",
+        "annotation_basis": null,
+        "sequence_consistent": false,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": null
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "17",
+          "protein_accession": "P46379",
+          "site": "S973",
+          "site_sequence": "PLPEEPMEVQGAERASPEPQRENASPAPGTT",
+          "localisation_confidence": "0.97"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "existing_sequence_conflict",
+        "expected_output": {
+          "protein_accession": "P46379",
+          "site": "S973",
+          "site_sequence": "PLPEEPMEVQGAERASPEPQRENASPAPGTT",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "coordinate-error-different-residue",
+      "title": "Shifted coordinate that lands on another residue",
+      "covers": [
+        "coordinate_error",
+        "carried_through"
+      ],
+      "table_id": "main",
+      "row_id": "18",
+      "rationale": "",
+      "input": {
+        "protein": "Q00341",
+        "position": 32,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "RSGLVPQQIKVATLNSEEESDPPTYKDAFPP"
+        ],
+        "proteins": [
+          "Q00341"
+        ],
+        "positions_within_proteins": [
+          32
+        ],
+        "leading_proteins": "Q00341",
+        "gene_names": "HDLBP",
+        "localization_prob": "0.96",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "Q00341",
+        "accession_class": "canonical",
+        "sequence_id": "Q00341",
+        "isoform_id": null,
+        "sequence_length": 1268,
+        "position": 32,
+        "position_in_sequence": true,
+        "reference_residue": "E",
+        "reference_window": "SGLVPQQIKVATLNSEEESDPPTYKDAFPPL",
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": null
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_disagreement",
+        "mapping_reason": "residue_mismatch",
+        "window_outcome": "not_comparable",
+        "window_reason": "mapping_not_sequence_agreement",
+        "annotation_outcome": "not_comparable",
+        "annotation_reason": "mapping_not_sequence_agreement",
+        "annotation_basis": null,
+        "sequence_consistent": false,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": null
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "18",
+          "protein_accession": "Q00341",
+          "site": "S32",
+          "site_sequence": "RSGLVPQQIKVATLNSEEESDPPTYKDAFPP",
+          "localisation_confidence": "0.96"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "residue_mismatch",
+        "expected_output": {
+          "protein_accession": "Q00341",
+          "site": "S32",
+          "site_sequence": "RSGLVPQQIKVATLNSEEESDPPTYKDAFPP",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "coordinate-error-out-of-bounds",
+      "title": "Position beyond the end of the sequence",
+      "covers": [
+        "coordinate_error",
+        "carried_through"
+      ],
+      "table_id": "main",
+      "row_id": "19",
+      "rationale": "",
+      "input": {
+        "protein": "Q00341",
+        "position": 1300,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "PWTASSSEKAPDMSSSEEFPSFGAQVAPKTL"
+        ],
+        "proteins": [
+          "Q00341"
+        ],
+        "positions_within_proteins": [
+          1300
+        ],
+        "leading_proteins": "Q00341",
+        "gene_names": "HDLBP",
+        "localization_prob": "0.95",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "Q00341",
+        "accession_class": "canonical",
+        "sequence_id": "Q00341",
+        "isoform_id": null,
+        "sequence_length": 1268,
+        "position": 1300,
+        "position_in_sequence": false,
+        "reference_residue": null,
+        "reference_window": null,
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": null
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_disagreement",
+        "mapping_reason": "position_out_of_bounds",
+        "window_outcome": "not_comparable",
+        "window_reason": "mapping_not_sequence_agreement",
+        "annotation_outcome": "not_comparable",
+        "annotation_reason": "mapping_not_sequence_agreement",
+        "annotation_basis": null,
+        "sequence_consistent": false,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": null
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "19",
+          "protein_accession": "Q00341",
+          "site": "S1300",
+          "site_sequence": "PWTASSSEKAPDMSSSEEFPSFGAQVAPKTL",
+          "localisation_confidence": "0.95"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "site_out_of_bounds",
+        "expected_output": {
+          "protein_accession": "Q00341",
+          "site": "S1300",
+          "site_sequence": "PWTASSSEKAPDMSSSEEFPSFGAQVAPKTL",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "isoform-coordinate-under-canonical-accession",
+      "title": "Isoform coordinate reported under the canonical accession",
+      "covers": [
+        "coordinate_error",
+        "isoform_coordinates_differ",
+        "carried_through"
+      ],
+      "table_id": "main",
+      "row_id": "20",
+      "rationale": "Position 994 is valid on isoform 3 only. On the canonical sequence it is a glycine.",
+      "input": {
+        "protein": "P46379",
+        "position": 994,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "PLPEEPMEVQGAERASPEPQRENASPAPGTT"
+        ],
+        "proteins": [
+          "P46379"
+        ],
+        "positions_within_proteins": [
+          994
+        ],
+        "leading_proteins": "P46379",
+        "gene_names": "BAG6",
+        "localization_prob": "0.86",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "P46379",
+        "accession_class": "canonical",
+        "sequence_id": "P46379",
+        "isoform_id": null,
+        "sequence_length": 1132,
+        "position": 994,
+        "position_in_sequence": true,
+        "reference_residue": "G",
+        "reference_window": "TAEEAMSRGPPPAPEGGSRDEQDGASAETEP",
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": null
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_disagreement",
+        "mapping_reason": "residue_mismatch",
+        "window_outcome": "not_comparable",
+        "window_reason": "mapping_not_sequence_agreement",
+        "annotation_outcome": "not_comparable",
+        "annotation_reason": "mapping_not_sequence_agreement",
+        "annotation_basis": null,
+        "sequence_consistent": false,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": null
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "20",
+          "protein_accession": "P46379",
+          "site": "S994",
+          "site_sequence": "PLPEEPMEVQGAERASPEPQRENASPAPGTT",
+          "localisation_confidence": "0.86"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "residue_mismatch",
+        "expected_output": {
+          "protein_accession": "P46379",
+          "site": "S994",
+          "site_sequence": "PLPEEPMEVQGAERASPEPQRENASPAPGTT",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "accession-not-in-reference",
+      "title": "TrEMBL accession absent from the reference",
+      "covers": [
+        "unevaluable_mapping"
+      ],
+      "table_id": "main",
+      "row_id": "21",
+      "rationale": "The accession and window are those of a member of the protein group in PXD063667 row 0. Nothing in the reference can evaluate them.",
+      "input": {
+        "protein": "A0A024R4E5",
+        "position": 31,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "RSGLVPQQIKVATLNSEEESDPPTYKDAFPP"
+        ],
+        "proteins": [
+          "A0A024R4E5"
+        ],
+        "positions_within_proteins": [
+          31
+        ],
+        "leading_proteins": "A0A024R4E5",
+        "gene_names": "HDLBP",
+        "localization_prob": "0.89",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "A0A024R4E5",
+        "accession_class": "not_in_reference",
+        "sequence_id": null,
+        "isoform_id": null,
+        "sequence_length": null,
+        "position": 31,
+        "position_in_sequence": null,
+        "reference_residue": null,
+        "reference_window": null,
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": null
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "unresolved",
+        "mapping_reason": "accession_not_in_reference",
+        "window_outcome": "not_comparable",
+        "window_reason": "mapping_not_sequence_agreement",
+        "annotation_outcome": "not_comparable",
+        "annotation_reason": "mapping_not_sequence_agreement",
+        "annotation_basis": null,
+        "sequence_consistent": false,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": null
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "21",
+          "protein_accession": "A0A024R4E5",
+          "site": "S31",
+          "site_sequence": "RSGLVPQQIKVATLNSEEESDPPTYKDAFPP",
+          "localisation_confidence": "0.89"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "accession_not_found",
+        "expected_output": {
+          "protein_accession": "A0A024R4E5",
+          "site": "S31",
+          "site_sequence": "RSGLVPQQIKVATLNSEEESDPPTYKDAFPP",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "secondary-accession",
+      "title": "Secondary accession of one entry",
+      "covers": [
+        "unevaluable_mapping"
+      ],
+      "table_id": "main",
+      "row_id": "22",
+      "rationale": "",
+      "input": {
+        "protein": "B4DTQ2",
+        "position": 317,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "VKKSQHKYVIGPKGNSLQEILERTGVSVEIP"
+        ],
+        "proteins": [
+          "B4DTQ2"
+        ],
+        "positions_within_proteins": [
+          317
+        ],
+        "leading_proteins": "B4DTQ2",
+        "gene_names": "HDLBP",
+        "localization_prob": "0.93",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "B4DTQ2",
+        "accession_class": "secondary",
+        "sequence_id": null,
+        "isoform_id": null,
+        "sequence_length": null,
+        "position": 317,
+        "position_in_sequence": null,
+        "reference_residue": null,
+        "reference_window": null,
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": null
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "unresolved",
+        "mapping_reason": "secondary_accession",
+        "window_outcome": "not_comparable",
+        "window_reason": "mapping_not_sequence_agreement",
+        "annotation_outcome": "not_comparable",
+        "annotation_reason": "mapping_not_sequence_agreement",
+        "annotation_basis": null,
+        "sequence_consistent": false,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": null
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "22",
+          "protein_accession": "B4DTQ2",
+          "site": "S317",
+          "site_sequence": "VKKSQHKYVIGPKGNSLQEILERTGVSVEIP",
+          "localisation_confidence": "0.93"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "accession_not_found",
+        "expected_output": {
+          "protein_accession": "B4DTQ2",
+          "site": "S317",
+          "site_sequence": "VKKSQHKYVIGPKGNSLQEILERTGVSVEIP",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "ambiguous-secondary-accession",
+      "title": "Secondary accession shared by two entries",
+      "covers": [
+        "unevaluable_mapping",
+        "ambiguous_mapping"
+      ],
+      "table_id": "main",
+      "row_id": "23",
+      "rationale": "",
+      "input": {
+        "protein": "Q99406",
+        "position": 16,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "MSDKPDLSEVEKFDRSKLKKTNTEEKNTLPS"
+        ],
+        "proteins": [
+          "Q99406"
+        ],
+        "positions_within_proteins": [
+          16
+        ],
+        "leading_proteins": "Q99406",
+        "gene_names": "TMSB15A;TMSB15B",
+        "localization_prob": "0.91",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "Q99406",
+        "accession_class": "ambiguous_secondary",
+        "sequence_id": null,
+        "isoform_id": null,
+        "sequence_length": null,
+        "position": 16,
+        "position_in_sequence": null,
+        "reference_residue": null,
+        "reference_window": null,
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": null
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "ambiguous",
+        "mapping_reason": "ambiguous_secondary_accession",
+        "window_outcome": "not_comparable",
+        "window_reason": "mapping_not_sequence_agreement",
+        "annotation_outcome": "not_comparable",
+        "annotation_reason": "mapping_not_sequence_agreement",
+        "annotation_basis": null,
+        "sequence_consistent": false,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": null
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "23",
+          "protein_accession": "Q99406",
+          "site": "S16",
+          "site_sequence": "MSDKPDLSEVEKFDRSKLKKTNTEEKNTLPS",
+          "localisation_confidence": "0.91"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "accession_not_found",
+        "expected_output": {
+          "protein_accession": "Q99406",
+          "site": "S16",
+          "site_sequence": "MSDKPDLSEVEKFDRSKLKKTNTEEKNTLPS",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "missing-isoform-not-described",
+      "title": "Isoform declared without a sequence",
+      "covers": [
+        "unevaluable_mapping",
+        "isoform"
+      ],
+      "table_id": "main",
+      "row_id": "24",
+      "rationale": "",
+      "input": {
+        "protein": "P20963-2",
+        "position": 72,
+        "amino_acid": "Y",
+        "sequence_windows": [
+          "RSADAPAYQQGQNQLYNELNLGRREEYDVLD"
+        ],
+        "proteins": [
+          "P20963-2"
+        ],
+        "positions_within_proteins": [
+          72
+        ],
+        "leading_proteins": "P20963-2",
+        "gene_names": "CD247",
+        "localization_prob": "0.92",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "P20963-2",
+        "accession_class": "missing_isoform",
+        "sequence_id": null,
+        "isoform_id": null,
+        "sequence_length": null,
+        "position": 72,
+        "position_in_sequence": null,
+        "reference_residue": null,
+        "reference_window": null,
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": null
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "unresolved",
+        "mapping_reason": "missing_isoform_sequence",
+        "window_outcome": "not_comparable",
+        "window_reason": "mapping_not_sequence_agreement",
+        "annotation_outcome": "not_comparable",
+        "annotation_reason": "mapping_not_sequence_agreement",
+        "annotation_basis": null,
+        "sequence_consistent": false,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": null
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "24",
+          "protein_accession": "P20963-2",
+          "site": "Y72",
+          "site_sequence": "RSADAPAYQQGQNQLYNELNLGRREEYDVLD",
+          "localisation_confidence": "0.92"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "accession_not_found",
+        "expected_output": {
+          "protein_accession": "P20963-2",
+          "site": "Y72",
+          "site_sequence": "RSADAPAYQQGQNQLYNELNLGRREEYDVLD",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "undeclared-isoform-id",
+      "title": "Isoform-style ID the entry does not declare",
+      "covers": [
+        "unevaluable_mapping",
+        "isoform"
+      ],
+      "table_id": "main",
+      "row_id": "25",
+      "rationale": "",
+      "input": {
+        "protein": "Q00341-3",
+        "position": 1252,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "SSEKAPDMSSSEEFPSFGAQVAPKTLPWGPK"
+        ],
+        "proteins": [
+          "Q00341-3"
+        ],
+        "positions_within_proteins": [
+          1252
+        ],
+        "leading_proteins": "Q00341-3",
+        "gene_names": "HDLBP",
+        "localization_prob": "0.94",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "Q00341-3",
+        "accession_class": "undeclared_isoform",
+        "sequence_id": null,
+        "isoform_id": null,
+        "sequence_length": null,
+        "position": 1252,
+        "position_in_sequence": null,
+        "reference_residue": null,
+        "reference_window": null,
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": null
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "unresolved",
+        "mapping_reason": "undeclared_isoform",
+        "window_outcome": "not_comparable",
+        "window_reason": "mapping_not_sequence_agreement",
+        "annotation_outcome": "not_comparable",
+        "annotation_reason": "mapping_not_sequence_agreement",
+        "annotation_basis": null,
+        "sequence_consistent": false,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": null
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "25",
+          "protein_accession": "Q00341-3",
+          "site": "S1252",
+          "site_sequence": "SSEKAPDMSSSEEFPSFGAQVAPKTLPWGPK",
+          "localisation_confidence": "0.94"
+        },
+        "builder_outcome": {
+          "without_fasta": "built",
+          "with_fasta": "built"
+        },
+        "build_failure": null,
+        "fasta_stage_status": "accession_not_found",
+        "expected_output": {
+          "protein_accession": "Q00341-3",
+          "site": "S1252",
+          "site_sequence": "SSEKAPDMSSSEEFPSFGAQVAPKTLPWGPK",
+          "site_sequence_origin": "supplied",
+          "value_handling": "preserved"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "reverse-hit",
+      "title": "Reverse-database hit",
+      "covers": [
+        "workflow_attrition"
+      ],
+      "table_id": "main",
+      "row_id": "26",
+      "rationale": "Laid out like the reverse rows of a genuine table: blank protein group, gene name and window. The peptide is taken from the reversed Q00341 sequence, in which position 1238 is serine 31 of the forward sequence.",
+      "input": {
+        "protein": "REV__Q00341",
+        "position": 1238,
+        "amino_acid": "S",
+        "sequence_windows": [],
+        "proteins": [],
+        "positions_within_proteins": [],
+        "leading_proteins": "REV__Q00341",
+        "gene_names": "",
+        "localization_prob": "0.985",
+        "reverse": true,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "REV__Q00341",
+        "accession_class": null,
+        "sequence_id": null,
+        "isoform_id": null,
+        "sequence_length": null,
+        "position": 1238,
+        "position_in_sequence": null,
+        "reference_residue": null,
+        "reference_window": null,
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": null
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "not_evaluated",
+        "mapping_reason": "reverse",
+        "window_outcome": "not_comparable",
+        "window_reason": "mapping_not_sequence_agreement",
+        "annotation_outcome": "not_comparable",
+        "annotation_reason": "mapping_not_sequence_agreement",
+        "annotation_basis": null,
+        "sequence_consistent": false,
+        "shared_group": {
+          "member_count": 0,
+          "positions_differ": false,
+          "window_count": 0
+        },
+        "supplied_window_matching_reference": null
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "removed_reverse",
+        "candidate": null,
+        "builder_outcome": {
+          "without_fasta": "not_passed",
+          "with_fasta": "not_passed"
+        },
+        "build_failure": null,
+        "fasta_stage_status": null,
+        "expected_output": null,
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "potential-contaminant",
+      "title": "Contaminant hit",
+      "covers": [
+        "workflow_attrition"
+      ],
+      "table_id": "main",
+      "row_id": "27",
+      "rationale": "Accession, position, localisation probability, window and peptide are those of PXD063667 row 1938, a porcine trypsin contaminant.",
+      "input": {
+        "protein": "CON__P00761",
+        "position": 99,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "FNGNTLDNDIMLIKLSSPATLNSRVATVSLP"
+        ],
+        "proteins": [
+          "CON__P00761"
+        ],
+        "positions_within_proteins": [
+          99
+        ],
+        "leading_proteins": "CON__P00761",
+        "gene_names": "",
+        "localization_prob": "0.832291",
+        "reverse": false,
+        "potential_contaminant": true
+      },
+      "reference_expectation": {
+        "accession": "CON__P00761",
+        "accession_class": null,
+        "sequence_id": null,
+        "isoform_id": null,
+        "sequence_length": null,
+        "position": 99,
+        "position_in_sequence": null,
+        "reference_residue": null,
+        "reference_window": null,
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": null
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "not_evaluated",
+        "mapping_reason": "potential_contaminant",
+        "window_outcome": "not_comparable",
+        "window_reason": "mapping_not_sequence_agreement",
+        "annotation_outcome": "not_comparable",
+        "annotation_reason": "mapping_not_sequence_agreement",
+        "annotation_basis": null,
+        "sequence_consistent": false,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": null
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "removed_contaminant",
+        "candidate": null,
+        "builder_outcome": {
+          "without_fasta": "not_passed",
+          "with_fasta": "not_passed"
+        },
+        "build_failure": null,
+        "fasta_stage_status": null,
+        "expected_output": null,
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "blank-gene-name",
+      "title": "Valid site with a blank gene name",
+      "covers": [
+        "workflow_attrition",
+        "canonical"
+      ],
+      "table_id": "main",
+      "row_id": "28",
+      "rationale": "The site is sequence-consistent and annotated, but a blank gene name aborts the import, so the benchmark excludes the row first and compares it with the reference from the staged file only.",
+      "input": {
+        "protein": "Q16851",
+        "position": 13,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "___MSRFVQDLSKAMSQDGASQFQEVIRQEL"
+        ],
+        "proteins": [
+          "Q16851"
+        ],
+        "positions_within_proteins": [
+          13
+        ],
+        "leading_proteins": "Q16851",
+        "gene_names": "",
+        "localization_prob": "0.999",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "Q16851",
+        "accession_class": "canonical",
+        "sequence_id": "Q16851",
+        "isoform_id": null,
+        "sequence_length": 508,
+        "position": 13,
+        "position_in_sequence": true,
+        "reference_residue": "S",
+        "reference_window": "___MSRFVQDLSKAMSQDGASQFQEVIRQEL",
+        "near_terminus": "n_terminal",
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": {
+            "sequence_id": "Q16851",
+            "position": 13,
+            "annotation_count": 1,
+            "modifications": [
+              "Phosphoserine"
+            ],
+            "qualifying": true,
+            "qualifying_evidence": [
+              "ECO:0007744|PubMed:21406692",
+              "ECO:0007744|PubMed:23186163",
+              "ECO:0007744|PubMed:24275569"
+            ]
+          }
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "window_agreement",
+        "window_reason": null,
+        "annotation_outcome": "qualifying_annotation",
+        "annotation_reason": null,
+        "annotation_basis": "canonical",
+        "sequence_consistent": true,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": {
+          "stage": "before_import",
+          "reason": "blank_gene_name"
+        },
+        "importer_outcome": "not_passed",
+        "candidate": null,
+        "builder_outcome": {
+          "without_fasta": "not_passed",
+          "with_fasta": "not_passed"
+        },
+        "build_failure": null,
+        "fasta_stage_status": null,
+        "expected_output": null,
+        "outcome_if_not_excluded": {
+          "stage": "import",
+          "outcome": "import_fails",
+          "reason": "blank_gene_name"
+        }
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "localisation-below-threshold",
+      "title": "Valid site with localisation below 0.75",
+      "covers": [
+        "workflow_attrition",
+        "canonical",
+        "phosphothreonine"
+      ],
+      "table_id": "main",
+      "row_id": "29",
+      "rationale": "",
+      "input": {
+        "protein": "P28482",
+        "position": 190,
+        "amino_acid": "T",
+        "sequence_windows": [
+          "DPDHDHTGFLTEYVATRWYRAPEIMLNSKGY"
+        ],
+        "proteins": [
+          "P28482"
+        ],
+        "positions_within_proteins": [
+          190
+        ],
+        "leading_proteins": "P28482",
+        "gene_names": "MAPK1",
+        "localization_prob": "0.552179",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "P28482",
+        "accession_class": "canonical",
+        "sequence_id": "P28482",
+        "isoform_id": null,
+        "sequence_length": 360,
+        "position": 190,
+        "position_in_sequence": true,
+        "reference_residue": "T",
+        "reference_window": "DPDHDHTGFLTEYVATRWYRAPEIMLNSKGY",
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": {
+            "sequence_id": "P28482",
+            "position": 190,
+            "annotation_count": 1,
+            "modifications": [
+              "Phosphothreonine"
+            ],
+            "qualifying": true,
+            "qualifying_evidence": [
+              "ECO:0000269|PubMed:19060905"
+            ]
+          }
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "window_agreement",
+        "window_reason": null,
+        "annotation_outcome": "qualifying_annotation",
+        "annotation_reason": null,
+        "annotation_basis": "canonical",
+        "sequence_consistent": true,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": {
+          "stage": "before_build",
+          "reason": "localisation_below_threshold"
+        },
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "29",
+          "protein_accession": "P28482",
+          "site": "T190",
+          "site_sequence": "DPDHDHTGFLTEYVATRWYRAPEIMLNSKGY",
+          "localisation_confidence": "0.552179"
+        },
+        "builder_outcome": {
+          "without_fasta": "not_passed",
+          "with_fasta": "not_passed"
+        },
+        "build_failure": null,
+        "fasta_stage_status": null,
+        "expected_output": null,
+        "outcome_if_not_excluded": {
+          "stage": "build",
+          "outcome": "build_fails",
+          "reason": "localisation_below_threshold"
+        }
+      },
+      "cross_checks": [
+        {
+          "source": "PXD063667 Phospho_STY_Sites.txt (doi:10.6019/PXD063667)",
+          "row_id": "7263",
+          "protein": "P28482",
+          "position": 190,
+          "sequence_window": "DPDHDHTGFLTEYVATRWYRAPEIMLNSKGY",
+          "check": "the window MaxQuant derived from its search database for the same accession and position equals reference_window"
+        }
+      ]
+    },
+    {
+      "case_id": "isolated-residue-error-unpadded-window",
+      "title": "Wrong residue with an unpadded window",
+      "covers": [
+        "residue_error",
+        "rejected_by_phospy"
+      ],
+      "table_id": "isolated-residue-error-unpadded-window",
+      "row_id": "0",
+      "rationale": "The true residue is tyrosine and the window centre shows it. PhosPy compares the centre of an unpadded window with the site residue.",
+      "input": {
+        "protein": "Q00341",
+        "position": 437,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "EQIEGMVKDLINRMDYVEINIDHKFHRHLIG"
+        ],
+        "proteins": [
+          "Q00341"
+        ],
+        "positions_within_proteins": [
+          437
+        ],
+        "leading_proteins": "Q00341",
+        "gene_names": "HDLBP",
+        "localization_prob": "0.99",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "Q00341",
+        "accession_class": "canonical",
+        "sequence_id": "Q00341",
+        "isoform_id": null,
+        "sequence_length": 1268,
+        "position": 437,
+        "position_in_sequence": true,
+        "reference_residue": "Y",
+        "reference_window": "EQIEGMVKDLINRMDYVEINIDHKFHRHLIG",
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": {
+            "sequence_id": "Q00341",
+            "position": 437,
+            "annotation_count": 1,
+            "modifications": [
+              "Phosphotyrosine"
+            ],
+            "qualifying": true,
+            "qualifying_evidence": [
+              "ECO:0007744|PubMed:15592455"
+            ]
+          }
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_disagreement",
+        "mapping_reason": "residue_mismatch",
+        "window_outcome": "not_comparable",
+        "window_reason": "mapping_not_sequence_agreement",
+        "annotation_outcome": "not_comparable",
+        "annotation_reason": "mapping_not_sequence_agreement",
+        "annotation_basis": null,
+        "sequence_consistent": false,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "0",
+          "protein_accession": "Q00341",
+          "site": "S437",
+          "site_sequence": "EQIEGMVKDLINRMDYVEINIDHKFHRHLIG",
+          "localisation_confidence": "0.99"
+        },
+        "builder_outcome": {
+          "without_fasta": "build_fails",
+          "with_fasta": "build_fails"
+        },
+        "build_failure": {
+          "without_fasta": {
+            "reason": "window_centre_residue_mismatch"
+          },
+          "with_fasta": {
+            "reason": "window_centre_residue_mismatch"
+          }
+        },
+        "fasta_stage_status": null,
+        "expected_output": null,
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "isolated-interior-site-without-window",
+      "title": "Valid interior site with no supplied window",
+      "covers": [
+        "canonical",
+        "window_derived_by_phospy"
+      ],
+      "table_id": "isolated-interior-site-without-window",
+      "row_id": "0",
+      "rationale": "The only fixture row for which PhosPy computes a sequence window. The expected window is derived here from the pinned sequence.",
+      "input": {
+        "protein": "Q00341",
+        "position": 317,
+        "amino_acid": "S",
+        "sequence_windows": [],
+        "proteins": [
+          "Q00341"
+        ],
+        "positions_within_proteins": [
+          317
+        ],
+        "leading_proteins": "Q00341",
+        "gene_names": "HDLBP",
+        "localization_prob": "0.99",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "Q00341",
+        "accession_class": "canonical",
+        "sequence_id": "Q00341",
+        "isoform_id": null,
+        "sequence_length": 1268,
+        "position": 317,
+        "position_in_sequence": true,
+        "reference_residue": "S",
+        "reference_window": "VKKSQHKYVIGPKGNSLQEILERTGVSVEIP",
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": {
+            "sequence_id": "Q00341",
+            "position": 317,
+            "annotation_count": 1,
+            "modifications": [
+              "Phosphoserine"
+            ],
+            "qualifying": true,
+            "qualifying_evidence": [
+              "ECO:0007744|PubMed:23186163"
+            ]
+          }
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "not_comparable",
+        "window_reason": "no_supplied_window",
+        "annotation_outcome": "qualifying_annotation",
+        "annotation_reason": null,
+        "annotation_basis": "canonical",
+        "sequence_consistent": true,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 0
+        },
+        "supplied_window_matching_reference": null
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "0",
+          "protein_accession": "Q00341",
+          "site": "S317",
+          "site_sequence": "",
+          "localisation_confidence": "0.99"
+        },
+        "builder_outcome": {
+          "without_fasta": "build_fails",
+          "with_fasta": "built"
+        },
+        "build_failure": {
+          "without_fasta": {
+            "reason": "missing_site_sequence"
+          }
+        },
+        "fasta_stage_status": "resolved",
+        "expected_output": {
+          "protein_accession": "Q00341",
+          "site": "S317",
+          "site_sequence": "VKKSQHKYVIGPKGNSLQEILERTGVSVEIP",
+          "site_sequence_origin": "derived_by_phospy",
+          "value_handling": "derived",
+          "applies_to": "with_fasta"
+        },
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "isolated-terminal-site-without-window",
+      "title": "Valid C-terminal site with no supplied window",
+      "covers": [
+        "canonical",
+        "c_terminal",
+        "rejected_by_phospy"
+      ],
+      "table_id": "isolated-terminal-site-without-window",
+      "row_id": "0",
+      "rationale": "",
+      "input": {
+        "protein": "Q00341",
+        "position": 1261,
+        "amino_acid": "T",
+        "sequence_windows": [],
+        "proteins": [
+          "Q00341"
+        ],
+        "positions_within_proteins": [
+          1261
+        ],
+        "leading_proteins": "Q00341",
+        "gene_names": "HDLBP",
+        "localization_prob": "0.99",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "Q00341",
+        "accession_class": "canonical",
+        "sequence_id": "Q00341",
+        "isoform_id": null,
+        "sequence_length": 1268,
+        "position": 1261,
+        "position_in_sequence": true,
+        "reference_residue": "T",
+        "reference_window": "SSEEFPSFGAQVAPKTLPWGPKR________",
+        "near_terminus": "c_terminal",
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": null
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "not_comparable",
+        "window_reason": "no_supplied_window",
+        "annotation_outcome": "no_qualifying_annotation",
+        "annotation_reason": "no_annotation",
+        "annotation_basis": "canonical",
+        "sequence_consistent": true,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 0
+        },
+        "supplied_window_matching_reference": null
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "0",
+          "protein_accession": "Q00341",
+          "site": "T1261",
+          "site_sequence": "",
+          "localisation_confidence": "0.99"
+        },
+        "builder_outcome": {
+          "without_fasta": "build_fails",
+          "with_fasta": "build_fails"
+        },
+        "build_failure": {
+          "without_fasta": {
+            "reason": "missing_site_sequence"
+          },
+          "with_fasta": {
+            "reason": "site_sequence_unresolved",
+            "fasta_stage_status": "insufficient_flanking_sequence"
+          }
+        },
+        "fasta_stage_status": null,
+        "expected_output": null,
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "isolated-duplicate-site-first-row",
+      "title": "First of two rows for one site",
+      "covers": [
+        "duplicate_site",
+        "rejected_by_phospy"
+      ],
+      "table_id": "isolated-duplicate-site",
+      "row_id": "0",
+      "rationale": "",
+      "input": {
+        "protein": "Q00341",
+        "position": 1247,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "PWTASSSEKAPDMSSSEEFPSFGAQVAPKTL"
+        ],
+        "proteins": [
+          "Q00341"
+        ],
+        "positions_within_proteins": [
+          1247
+        ],
+        "leading_proteins": "Q00341",
+        "gene_names": "HDLBP",
+        "localization_prob": "0.99",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "Q00341",
+        "accession_class": "canonical",
+        "sequence_id": "Q00341",
+        "isoform_id": null,
+        "sequence_length": 1268,
+        "position": 1247,
+        "position_in_sequence": true,
+        "reference_residue": "S",
+        "reference_window": "PWTASSSEKAPDMSSSEEFPSFGAQVAPKTL",
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": {
+            "sequence_id": "Q00341",
+            "position": 1247,
+            "annotation_count": 1,
+            "modifications": [
+              "Phosphoserine"
+            ],
+            "qualifying": true,
+            "qualifying_evidence": [
+              "ECO:0007744|PubMed:24275569"
+            ]
+          }
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "window_agreement",
+        "window_reason": null,
+        "annotation_outcome": "qualifying_annotation",
+        "annotation_reason": null,
+        "annotation_basis": "canonical",
+        "sequence_consistent": true,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "0",
+          "protein_accession": "Q00341",
+          "site": "S1247",
+          "site_sequence": "PWTASSSEKAPDMSSSEEFPSFGAQVAPKTL",
+          "localisation_confidence": "0.99"
+        },
+        "builder_outcome": {
+          "without_fasta": "build_fails",
+          "with_fasta": "build_fails"
+        },
+        "build_failure": {
+          "without_fasta": {
+            "reason": "duplicate_site_key"
+          },
+          "with_fasta": {
+            "reason": "duplicate_site_key"
+          }
+        },
+        "fasta_stage_status": null,
+        "expected_output": null,
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    },
+    {
+      "case_id": "isolated-duplicate-site-second-row",
+      "title": "Second of two rows for one site",
+      "covers": [
+        "duplicate_site",
+        "rejected_by_phospy"
+      ],
+      "table_id": "isolated-duplicate-site",
+      "row_id": "1",
+      "rationale": "",
+      "input": {
+        "protein": "Q00341",
+        "position": 1247,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "PWTASSSEKAPDMSSSEEFPSFGAQVAPKTL"
+        ],
+        "proteins": [
+          "Q00341"
+        ],
+        "positions_within_proteins": [
+          1247
+        ],
+        "leading_proteins": "Q00341",
+        "gene_names": "HDLBP",
+        "localization_prob": "0.88",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "Q00341",
+        "accession_class": "canonical",
+        "sequence_id": "Q00341",
+        "isoform_id": null,
+        "sequence_length": 1268,
+        "position": 1247,
+        "position_in_sequence": true,
+        "reference_residue": "S",
+        "reference_window": "PWTASSSEKAPDMSSSEEFPSFGAQVAPKTL",
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": {
+          "canonical": {
+            "sequence_id": "Q00341",
+            "position": 1247,
+            "annotation_count": 1,
+            "modifications": [
+              "Phosphoserine"
+            ],
+            "qualifying": true,
+            "qualifying_evidence": [
+              "ECO:0007744|PubMed:24275569"
+            ]
+          }
+        }
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "sequence_agreement",
+        "mapping_reason": null,
+        "window_outcome": "window_agreement",
+        "window_reason": null,
+        "annotation_outcome": "qualifying_annotation",
+        "annotation_reason": null,
+        "annotation_basis": "canonical",
+        "sequence_consistent": true,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1
+        },
+        "supplied_window_matching_reference": 1
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "retained",
+        "candidate": {
+          "row_id": "1",
+          "protein_accession": "Q00341",
+          "site": "S1247",
+          "site_sequence": "PWTASSSEKAPDMSSSEEFPSFGAQVAPKTL",
+          "localisation_confidence": "0.88"
+        },
+        "builder_outcome": {
+          "without_fasta": "build_fails",
+          "with_fasta": "build_fails"
+        },
+        "build_failure": {
+          "without_fasta": {
+            "reason": "duplicate_site_key"
+          },
+          "with_fasta": {
+            "reason": "duplicate_site_key"
+          }
+        },
+        "fasta_stage_status": null,
+        "expected_output": null,
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
+    }
+  ]
+}

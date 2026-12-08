@@ -24,6 +24,9 @@ provenance, and public-workflow reference generation.
 | `scripts/active/generate_large_differential_limma_trend_fixture.R` | Regenerate the large-feature R/limma trend differential parity fixture. | `tests/fixtures/rewrite_parity/differential_limma_trend_large/` (`matrix.csv`, `limma_B_vs_A.csv`, `MANIFEST.json`) |
 | `scripts/active/generate_phosr_ruv_parity_fixtures.R` | Regenerate version-pinned external SPS discovery and finite-`k` RUV-III evidence. | `tests/fixtures/rewrite_parity/phosr_ruv/` (`REFERENCE_ENVIRONMENT.json`, SPS preparation/intermediate outputs, RUV-III corrected matrices, `MANIFEST.json`) |
 | `scripts/active/generate_r_l6_fixtures.R` | Regenerate R/PhosR-side L6 parity fixtures and prediction trace artefacts. | `tests/fixtures/rewrite_parity/r_reference_l6/` and `tests/fixtures/rewrite_parity/r_reference_l6/prediction_trace/` |
+| `scripts/active/prepare_uniprot_phosphosite_reference.py` | Build the pinned UniProtKB/Swiss-Prot phosphosite reference from a staged release archive, or verify a prepared copy by checksum. Standard library only; never imports PhosPy and never contacts the network. | With `--selection`: `tests/fixtures/uniprot_phosphosite_mapping/reference` (`reference_manifest.json`, `sequences.fasta`, `accessions.tsv`, `phospho_annotations.tsv`, `isoform_projection.tsv`). Without it: a whole-organism reference in a staging directory outside the repository, pinned by `benchmarks/uniprot_phosphosite_mapping/human-reference-manifest.json`. |
+| `scripts/active/generate_uniprot_phosphosite_mapping_fixture.py` | Regenerate the frozen UniProtKB phosphosite mapping fixture from the committed reference subset. Expected values are derived from the pinned sequences, not from PhosPy. | `tests/fixtures/uniprot_phosphosite_mapping` (`inputs/phospho_sty_sites.txt`, `inputs/isolated/`, `expected/expected_results.json`, `PROVENANCE.md`, `MANIFEST.json`) |
+| `scripts/active/verify_uniprot_phosphosite_mapping_fixture.py` | Re-derive every expected value of the UniProtKB phosphosite mapping fixture with code independent of the generator, from local files and with network access blocked. | No fixture output; reads `tests/fixtures/uniprot_phosphosite_mapping` and prints `key=value` status lines. |
 | `scripts/run_pyright.py` | Resolve a suitable interpreter and run repository pyright checks. Pair with `tools/testing/pyright_strict_coverage.py --check` for strict-scope policy enforcement. | No fixture output; forwards diagnostics to stdout/stderr. |
 | `scripts/verify_installed_distributions.py` | Install and execute exactly one built wheel and one built sdist outside the checkout, including installed import-origin, bundled-resource hash, and representative public workflow checks. | No fixture output; writes only temporary virtual environments and prints JSON status. |
 
@@ -60,6 +63,15 @@ fixture diff before accepting it. Do not use
 `--allow-unpinned-environment true` for release evidence. The command is never
 run by normal CI.
 
+### UniProtKB phosphosite mapping reference and fixture
+
+The reference subset under
+`tests/fixtures/uniprot_phosphosite_mapping/reference` is cut from a staged
+UniProtKB/Swiss-Prot release archive. That step needs the 1.7 GB archive and is
+never run by CI. The fixture generator and the verifier need only committed
+files. Staging locations, checksums, commands and the case table are in
+[the benchmark guide](../benchmarks/uniprot_phosphosite_mapping/reference-and-fixture.md).
+
 ## Support Modules
 
 - `scripts/support/generate_peptide_site_bias_regime_fixtures.py`: independent
@@ -67,3 +79,6 @@ run by normal CI.
   fixture rows consumed by the release-validation generator.
 - `scripts/support/public_workflow_reference.py`: shared helper for building
   supported L6 dataset inputs used by active public-workflow generators.
+- `scripts/support/uniprot_reference_preparation.py`: standard-library parser
+  for UniProtKB flat-file entries and builder of the accession, annotation and
+  isoform-projection tables used by `prepare_uniprot_phosphosite_reference.py`.

@@ -54,6 +54,23 @@ GENERATOR_OUTPUT_TOKENS: dict[str, tuple[str, ...]] = {
         "kinase_sparse_support/substrate_map.csv",
         "signalome_safety/clustering_missing_dimensions.csv",
     ),
+    "generate_uniprot_phosphosite_mapping_fixture.py": (
+        "tests/fixtures/uniprot_phosphosite_mapping",
+        "inputs/phospho_sty_sites.txt",
+        "expected/expected_results.json",
+        "MANIFEST.json",
+    ),
+    "prepare_uniprot_phosphosite_reference.py": (
+        "tests/fixtures/uniprot_phosphosite_mapping/reference",
+        "reference_manifest.json",
+        "sequences.fasta",
+        "phospho_annotations.tsv",
+        "isoform_projection.tsv",
+    ),
+    "verify_uniprot_phosphosite_mapping_fixture.py": (
+        "tests/fixtures/uniprot_phosphosite_mapping",
+        "No fixture output",
+    ),
 }
 GENERATOR_SOURCE_MARKERS: dict[str, tuple[str, ...]] = {
     "generate_l6_prediction_parity_fixtures.py": (
@@ -82,6 +99,20 @@ GENERATOR_SOURCE_MARKERS: dict[str, tuple[str, ...]] = {
         "evidence_resolution",
         "kinase_sparse_support",
         "signalome_safety",
+    ),
+    "generate_uniprot_phosphosite_mapping_fixture.py": (
+        "DEFAULT_OUTPUT_DIR",
+        "uniprot_phosphosite_mapping",
+        "expected_results.json",
+    ),
+    "prepare_uniprot_phosphosite_reference.py": (
+        "FIXTURE_REFERENCE_DIR",
+        "ORGANISM_REFERENCE_MANIFEST",
+        "uniprot_phosphosite_mapping",
+    ),
+    "verify_uniprot_phosphosite_mapping_fixture.py": (
+        "DEFAULT_FIXTURE_DIR",
+        "network_blocked",
     ),
 }
 GENERATOR_OUTPUT_PATHS: dict[str, tuple[Path, ...]] = {
@@ -172,6 +203,56 @@ GENERATOR_OUTPUT_PATHS: dict[str, tuple[Path, ...]] = {
         / "release_validation_regression"
         / "signalome_safety"
         / "MANIFEST.json",
+    ),
+    "generate_uniprot_phosphosite_mapping_fixture.py": (
+        REPO_ROOT
+        / "tests"
+        / "fixtures"
+        / "uniprot_phosphosite_mapping"
+        / "expected"
+        / "expected_results.json",
+        REPO_ROOT
+        / "tests"
+        / "fixtures"
+        / "uniprot_phosphosite_mapping"
+        / "inputs"
+        / "phospho_sty_sites.txt",
+        REPO_ROOT
+        / "tests"
+        / "fixtures"
+        / "uniprot_phosphosite_mapping"
+        / "MANIFEST.json",
+    ),
+    "prepare_uniprot_phosphosite_reference.py": (
+        REPO_ROOT
+        / "tests"
+        / "fixtures"
+        / "uniprot_phosphosite_mapping"
+        / "reference"
+        / "reference_manifest.json",
+        REPO_ROOT
+        / "tests"
+        / "fixtures"
+        / "uniprot_phosphosite_mapping"
+        / "reference"
+        / "sequences.fasta",
+        REPO_ROOT
+        / "benchmarks"
+        / "uniprot_phosphosite_mapping"
+        / "human-reference-manifest.json",
+    ),
+    "verify_uniprot_phosphosite_mapping_fixture.py": (
+        REPO_ROOT
+        / "tests"
+        / "fixtures"
+        / "uniprot_phosphosite_mapping"
+        / "MANIFEST.json",
+        REPO_ROOT
+        / "tests"
+        / "fixtures"
+        / "uniprot_phosphosite_mapping"
+        / "expected"
+        / "expected_results.json",
     ),
 }
 

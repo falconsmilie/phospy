@@ -19,6 +19,7 @@ tests/fixtures/**/*.txt text eol=lf
 tests/fixtures/**/*.tsv text eol=lf
 tests/fixtures/**/*.gmt text eol=lf
 tests/fixtures/**/*.R text eol=lf
+tests/fixtures/**/*.fasta text eol=lf
 
 # These generators record their source SHA-256 in fixture manifests, so their
 # checked-out bytes must also be stable across platforms.
@@ -27,6 +28,7 @@ scripts/support/generate_peptide_site_bias_regime_fixtures.py text eol=lf
 scripts/active/generate_differential_duplicate_correlation_limma_fixtures.R text eol=lf
 scripts/active/generate_large_differential_limma_trend_fixture.R text eol=lf
 scripts/active/generate_phosr_ruv_parity_fixtures.R text eol=lf
+scripts/active/generate_uniprot_phosphosite_mapping_fixture.py text eol=lf
 
 # Active machine-readable architecture authority and generated test inventories.
 architecture/*.csv text eol=lf

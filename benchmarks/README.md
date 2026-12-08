@@ -66,6 +66,27 @@ python benchmarks/measure_release_scale_builder_differential.py \
 
 Do not commit ordinary local scratch reports from `benchmarks/reports/`.
 
+## UniProtKB phosphosite mapping benchmark
+
+`uniprot_phosphosite_mapping/` holds the material for the benchmark that checks
+phosphosite identity and sequence context against a pinned UniProtKB/Swiss-Prot
+release. It is being built in stages and has no benchmark script yet.
+
+- [Workflow audit and input selection](uniprot_phosphosite_mapping/workflow-audit-and-input-selection.md)
+  records the public importer and builder behaviour, the selected release and
+  dataset, and the comparison conventions.
+- [Pinned reference and frozen fixture](uniprot_phosphosite_mapping/reference-and-fixture.md)
+  records the reference rules and coverage, how to stage and verify the
+  reference offline, and the fixture cases.
+- `uniprot_phosphosite_mapping/uniprot-release-2026_03.json` and
+  `uniprot_phosphosite_mapping/human-reference-manifest.json` pin the release
+  files and the prepared human reference by checksum. The reference files are
+  staged locally and are not committed.
+
+The frozen fixture lives under `tests/fixtures/uniprot_phosphosite_mapping/`
+and is verified offline by
+`scripts/active/verify_uniprot_phosphosite_mapping_fixture.py`.
+
 ## Drift guard
 
 CI runs `pytest tests/unit/test_benchmark_scripts_smoke.py` to ensure benchmark scripts:

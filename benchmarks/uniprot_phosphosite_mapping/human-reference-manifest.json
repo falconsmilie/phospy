@@ -1,0 +1,246 @@
+{
+  "manifest_schema_version": "uniprot-phosphosite-reference-v1",
+  "reference_id": "uniprotkb-swissprot-2026_03-taxon-9606",
+  "scope": {
+    "kind": "organism",
+    "description": "every UniProtKB/Swiss-Prot entry of taxon 9606 in the pinned release",
+    "entry_count": 20431,
+    "absence_rule": "an accession absent from accessions.tsv is not in the reference"
+  },
+  "organism": {
+    "scientific_name": "Homo sapiens",
+    "taxonomy_id": 9606
+  },
+  "source": {
+    "database": "UniProtKB/Swiss-Prot",
+    "release": "2026_03",
+    "release_date": "2026-09-02",
+    "publisher": "UniProt Consortium",
+    "licence": {
+      "name": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "url": "https://creativecommons.org/licenses/by/4.0/",
+      "stated_in": "RELEASE.metalink and the copyright block of every entry"
+    },
+    "attribution": "UniProt Consortium, UniProtKB/Swiss-Prot release 2026_03, https://www.uniprot.org/, CC BY 4.0",
+    "archive": {
+      "name": "uniprot_sprot-only2026_03.tar.gz",
+      "url": "https://ftp.uniprot.org/pub/databases/uniprot/previous_releases/release-2026_03/knowledgebase/uniprot_sprot-only2026_03.tar.gz",
+      "mirror_url": "https://ftp.ebi.ac.uk/pub/databases/uniprot/previous_releases/release-2026_03/knowledgebase/uniprot_sprot-only2026_03.tar.gz",
+      "size_bytes": 1738792501,
+      "md5_published": "72bde90a790a012836fb9f3227e11c92",
+      "sha256": "12e2a115784fcc5a389adada32a3fca34c87c2fec990b1ba7c9aa40e6d48bd69"
+    },
+    "published_checksum_location": "https://ftp.uniprot.org/pub/databases/uniprot/previous_releases/release-2026_03/knowledgebase/RELEASE.metalink",
+    "checksum_provenance": "The archive size and MD5 are published by UniProt in RELEASE.metalink. UniProt publishes no checksum for the archive members; the archive SHA-256 and every member digest were computed on the staged copy on 2026-12-08.",
+    "members": [
+      {
+        "name": "uniprot_sprot.dat.gz",
+        "content": "entries in flat-file format",
+        "size_bytes": 700301138,
+        "md5": "a31b5d0756f0a8f94164bf20b703812c",
+        "sha256": "c87208822a56e8ae0d6bf5072c287b35e42a8b9f25e8bd771389abc5b7a29c38"
+      },
+      {
+        "name": "uniprot_sprot.fasta.gz",
+        "content": "canonical sequences",
+        "size_bytes": 93801562,
+        "md5": "bc9d398533e6df582b563c6c03093bd0",
+        "sha256": "a9c3496aa727e61d25d9e1291c9ba28d2c2ad19c0e26569dc083d53ec4169536"
+      },
+      {
+        "name": "uniprot_sprot_varsplic.fasta.gz",
+        "content": "isoform sequences",
+        "size_bytes": 8585077,
+        "md5": "89523edbab859c132949bb25dd91b4eb",
+        "sha256": "58a49a6c0d30e6363075f0ab71fa97d33948e4d30cfd477b1354a11d968899f7"
+      }
+    ]
+  },
+  "release_counts": {
+    "flat_file_entries": 575748,
+    "canonical_fasta_records": 575748,
+    "isoform_fasta_records": 41355,
+    "organism_entries": 20431,
+    "organism_canonical_fasta_records": 20431,
+    "organism_isoform_fasta_records": 22131,
+    "latest_organism_entry_version_date": "02-SEP-2026"
+  },
+  "conventions": {
+    "site_identity": "accession, residue and one-based position; the accession is compared as an exact, case-sensitive string",
+    "coordinate_basis": "one-based positions on the full sequence stored in the release, counting the initiator methionine as position 1; a position is meaningful only with the sequence_id whose sequence it indexes",
+    "annotation_coordinates": {
+      "canonical": "MOD_RES location is a plain integer; the position indexes the canonical sequence of the entry",
+      "isoform": "MOD_RES location is ISOFORM_ID:integer; the position indexes that isoform sequence only"
+    },
+    "sequence_window": {
+      "width": 31,
+      "flank": 15,
+      "site_index_one_based": 16,
+      "terminal_padding": "_",
+      "rule": "positions p-15 to p+15 of the same sequence; positions before residue 1 or after the last residue are written as '_'",
+      "comparison": "exact string equality without case folding or trimming"
+    },
+    "residue_alphabet": "upper-case one-letter codes exactly as in the release, including U and X"
+  },
+  "accession_and_isoform_policy": {
+    "canonical": "primary accession of an entry; evaluated on the canonical sequence",
+    "isoform": "isoform ID with a record in the isoform FASTA; evaluated on the isoform sequence",
+    "displayed_isoform": "isoform ID declared Sequence=Displayed; evaluated on the canonical sequence named by sequence_id",
+    "secondary_isoform": "secondary isoform ID of exactly one isoform, named by primary_isoform_ids; reported as its own class and not evaluated for the primary metrics",
+    "ambiguous_secondary_isoform": "secondary isoform ID of more than one isoform of the organism; ambiguous and not evaluable",
+    "missing_isoform": "isoform ID that no entry of the organism gives a sequence, for example one declared Not described; not evaluable",
+    "undeclared_isoform": "an isoform-style ID absent from accessions.tsv whose base is a canonical accession; not evaluable; decided by the comparison, not listed here",
+    "secondary": "secondary accession of exactly one entry; reported as its own class and not evaluated for the primary metrics",
+    "ambiguous_secondary": "secondary accession of more than one entry of the organism; ambiguous and not evaluable",
+    "not_in_reference": "any other accession, including TrEMBL, obsolete and other-organism accessions; not evaluable",
+    "several_declarations": "an isoform ID declared by several entries takes the first class that applies: isoform, displayed_isoform, secondary_isoform, missing_isoform; an ID declared External in one entry is therefore evaluable when another entry of the organism gives it a sequence",
+    "isoform_to_canonical": "an isoform position is treated as a canonical position only inside a segment listed in isoform_projection.tsv; segments exist only for isoforms whose VAR_SEQ edits rebuild the isoform FASTA sequence exactly; residues inside a replaced stretch are never projected"
+  },
+  "evidence_rules": {
+    "feature": "FT MOD_RES",
+    "modifications": [
+      "Phosphoserine",
+      "Phosphothreonine",
+      "Phosphotyrosine"
+    ],
+    "modification_rule": "the /note text before the first semicolon; later text is descriptive",
+    "qualifying_evidence_codes": {
+      "ECO:0000269": "experimental evidence used in manual assertion",
+      "ECO:0007744": "combinatorial computational and experimental evidence used in manual assertion"
+    },
+    "qualifying_rule": "an annotation qualifies when at least one evidence tag carries a qualifying code; every tag with a qualifying code is recorded with its source",
+    "non_qualifying_examples": [
+      "ECO:0000250",
+      "ECO:0000255",
+      "ECO:0000303",
+      "ECO:0000305"
+    ],
+    "comparable_rule": "an annotation is comparable only when the pinned sequence has the annotated residue at the annotated position",
+    "repeated_positions": "several annotations at one sequence_id and position count as one site, which qualifies when any of them does"
+  },
+  "annotation_evaluation_scope": {
+    "complete_for": "every MOD_RES phosphoserine, phosphothreonine and phosphotyrosine annotation of each entry in scope, in canonical and in isoform coordinates",
+    "canonical_site": "compare with annotations whose sequence_id is the accession and whose coordinate_basis is canonical",
+    "displayed_isoform_site": "compare as a canonical site of the accession named by sequence_id",
+    "isoform_site": "the site's annotations are those in the isoform's own coordinates together with, when the position lies in a projected segment, those at the projected canonical position; a site with neither an own-coordinate annotation nor a projection is not comparable",
+    "not_evaluable": [
+      "accessions absent from accessions.tsv",
+      "secondary and ambiguous secondary accessions and isoform IDs",
+      "missing isoforms",
+      "sites whose residue or position disagrees with the pinned sequence"
+    ],
+    "site_without_qualifying_annotation": "a sequence-consistent site on an evaluable sequence without a qualifying annotation has unknown phosphorylation status in this reference; it stays in the coverage denominator"
+  },
+  "coverage": {
+    "entries": 20431,
+    "sequence_records": 42562,
+    "accession_classes": {
+      "ambiguous_secondary": 359,
+      "ambiguous_secondary_isoform": 1,
+      "canonical": 20431,
+      "displayed_isoform": 10684,
+      "isoform": 22131,
+      "missing_isoform": 50,
+      "secondary": 69834,
+      "secondary_isoform": 95
+    },
+    "missing_isoform_sequence_sources": {
+      "Not described": 50
+    },
+    "isoform_projection": {
+      "vsp_reconstruction_verified": 22131
+    },
+    "isoform_projection_segments": 34263,
+    "phospho_annotations": 41513,
+    "phospho_annotations_by_coordinate_basis": {
+      "canonical": 40916,
+      "isoform": 597
+    },
+    "phospho_annotations_not_comparable": 3,
+    "qualifying_annotations": 31125,
+    "qualifying_annotations_by_modification": {
+      "Phosphoserine": 25239,
+      "Phosphothreonine": 4579,
+      "Phosphotyrosine": 1307
+    },
+    "qualifying_annotations_by_coordinate_basis": {
+      "canonical": 30542,
+      "isoform": 583
+    },
+    "qualifying_annotations_comparable": 31122,
+    "qualifying_sites": 31117,
+    "entries_with_qualifying_annotation": 6569,
+    "non_qualifying_annotations": 10388
+  },
+  "integrity_checks": {
+    "canonical_sequences_equal_to_flat_file": 20431,
+    "isoform_sequences_reconstructed_from_var_seq": 22131,
+    "isoform_sequences_not_reconstructed": 0
+  },
+  "files": [
+    {
+      "relative_path": "sequences.fasta",
+      "role": "canonical then isoform FASTA records of the entries in scope, copied line for line from the release",
+      "sha256": "e98c215d7c1bf5c1bcc0578210e8fe693c5c07568bc630145643c38e09278a13",
+      "size_bytes": 29338408,
+      "record_count": 42562
+    },
+    {
+      "relative_path": "accessions.tsv",
+      "role": "one row per accession or isoform ID the reference classifies",
+      "sha256": "76987cdbb137ed6119707efce798218a35cc1acd55bab9176b9e497e4ca074e4",
+      "size_bytes": 6749620,
+      "record_count": 123585,
+      "columns": [
+        "accession",
+        "accession_class",
+        "entry_accessions",
+        "entry_names",
+        "sequence_id",
+        "sequence_length",
+        "isoform_sequence_source",
+        "isoform_projection",
+        "primary_isoform_ids"
+      ]
+    },
+    {
+      "relative_path": "phospho_annotations.tsv",
+      "role": "one row per phospho MOD_RES annotation with its coordinate basis and evidence",
+      "sha256": "defe8b3ee26be0774e9bfeb92ed84783d6e8c1e173c321c63d0b3523d04a0a33",
+      "size_bytes": 4929712,
+      "record_count": 41513,
+      "columns": [
+        "entry_accession",
+        "sequence_id",
+        "coordinate_basis",
+        "position",
+        "modification",
+        "annotated_residue",
+        "sequence_residue",
+        "comparable",
+        "qualifying",
+        "qualifying_evidence",
+        "other_evidence",
+        "note"
+      ]
+    },
+    {
+      "relative_path": "isoform_projection.tsv",
+      "role": "one row per stretch an isoform shares with its canonical sequence",
+      "sha256": "9eb8ea11f96f3d9b019e064575add76cc487f99865c118c90714c5a00e98406a",
+      "size_bytes": 1019611,
+      "record_count": 34263,
+      "columns": [
+        "isoform_id",
+        "canonical_accession",
+        "isoform_start",
+        "isoform_end",
+        "canonical_start",
+        "canonical_end"
+      ]
+    }
+  ],
+  "generator": "scripts/active/prepare_uniprot_phosphosite_reference.py",
+  "generator_support_module": "scripts/support/uniprot_reference_preparation.py",
+  "byte_policy": "utf-8 LF with final newline"
+}

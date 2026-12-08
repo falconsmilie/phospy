@@ -1,0 +1,43 @@
+entry_accession	sequence_id	coordinate_basis	position	modification	annotated_residue	sequence_residue	comparable	qualifying	qualifying_evidence	other_evidence	note
+P46379	P46379	canonical	96	Phosphoserine	S	S	true	true	ECO:0007744|PubMed:24275569		Phosphoserine
+P46379	P46379	canonical	113	Phosphoserine	S	S	true	true	ECO:0007744|PubMed:17924679;ECO:0007744|PubMed:18669648;ECO:0007744|PubMed:23186163		Phosphoserine
+P46379	P46379	canonical	117	Phosphothreonine	T	T	true	true	ECO:0007744|PubMed:24275569		Phosphothreonine
+P46379	P46379	canonical	350	Phosphothreonine	T	T	true	true	ECO:0007744|PubMed:20068231		Phosphothreonine
+P46379	P46379	canonical	964	Phosphoserine	S	S	true	true	ECO:0007744|PubMed:19690332;ECO:0007744|PubMed:20068231;ECO:0007744|PubMed:21406692;ECO:0007744|PubMed:23186163		Phosphoserine
+P46379	P46379	canonical	973	Phosphoserine	S	S	true	true	ECO:0007744|PubMed:18088087;ECO:0007744|PubMed:18669648;ECO:0007744|PubMed:19690332;ECO:0007744|PubMed:20068231;ECO:0007744|PubMed:21406692;ECO:0007744|PubMed:23186163		Phosphoserine
+P46379	P46379	canonical	1053	Phosphothreonine	T	T	true	true	ECO:0007744|PubMed:23186163		Phosphothreonine
+P46379	P46379	canonical	1081	Phosphoserine	S	S	true	true	ECO:0007744|PubMed:18669648;ECO:0007744|PubMed:23186163		Phosphoserine
+P46379	P46379	canonical	1117	Phosphoserine	S	S	true	true	ECO:0007744|PubMed:16964243;ECO:0007744|PubMed:18669648;ECO:0007744|PubMed:20068231;ECO:0007744|PubMed:23186163		Phosphoserine
+P46379	P46379-4	isoform	832	Phosphoserine	S	S	true	true	ECO:0007744|PubMed:18669648		Phosphoserine
+P20963	P20963	canonical	58	Phosphoserine	S	S	true	true	ECO:0007744|PubMed:15144186		Phosphoserine
+P20963	P20963	canonical	64	Phosphotyrosine	Y	Y	true	true	ECO:0007744|PubMed:15144186;ECO:0007744|PubMed:15592455;ECO:0007744|PubMed:19690332		Phosphotyrosine
+P20963	P20963	canonical	72	Phosphotyrosine	Y	Y	true	true	ECO:0007744|PubMed:15144186;ECO:0007744|PubMed:15592455;ECO:0007744|PubMed:19690332		Phosphotyrosine
+P20963	P20963	canonical	83	Phosphotyrosine	Y	Y	true	true	ECO:0007744|PubMed:12522270		Phosphotyrosine
+P20963	P20963	canonical	111	Phosphotyrosine	Y	Y	true	true	ECO:0007744|PubMed:12522270;ECO:0007744|PubMed:15144186;ECO:0007744|PubMed:15592455;ECO:0007744|PubMed:19690332		Phosphotyrosine
+P20963	P20963	canonical	123	Phosphotyrosine	Y	Y	true	true	ECO:0007744|PubMed:19690332		Phosphotyrosine
+P20963	P20963	canonical	142	Phosphotyrosine	Y	Y	true	true	ECO:0007744|PubMed:12522270;ECO:0007744|PubMed:15144186;ECO:0007744|PubMed:15592455;ECO:0007744|PubMed:19690332		Phosphotyrosine
+P20963	P20963	canonical	153	Phosphotyrosine	Y	Y	true	true	ECO:0007744|PubMed:19690332		Phosphotyrosine
+P28482	P28482	canonical	29	Phosphoserine	S	S	true	true	ECO:0000269|PubMed:19447520		Phosphoserine; by SGK1
+P28482	P28482	canonical	185	Phosphothreonine	T	T	true	true	ECO:0007744|PubMed:18669648;ECO:0007744|PubMed:19690332;ECO:0007744|PubMed:21406692;ECO:0007744|PubMed:23186163		Phosphothreonine; by MAP2K1 and MAP2K2
+P28482	P28482	canonical	187	Phosphotyrosine	Y	Y	true	true	ECO:0000269|PubMed:19053285;ECO:0000269|PubMed:19494114;ECO:0007744|PubMed:18669648;ECO:0007744|PubMed:19690332;ECO:0007744|PubMed:21406692;ECO:0007744|PubMed:23186163		Phosphotyrosine; by MAP2K1 and MAP2K2
+P28482	P28482	canonical	190	Phosphothreonine	T	T	true	true	ECO:0000269|PubMed:19060905		Phosphothreonine; by autocatalysis
+P28482	P28482	canonical	246	Phosphoserine	S	S	true	true	ECO:0000269|PubMed:18760948		Phosphoserine
+P28482	P28482	canonical	248	Phosphoserine	S	S	true	true	ECO:0000269|PubMed:18760948		Phosphoserine
+P28482	P28482	canonical	284	Phosphoserine	S	S	true	true	ECO:0007744|PubMed:19369195		Phosphoserine
+Q16851	Q16851	canonical	13	Phosphoserine	S	S	true	true	ECO:0007744|PubMed:21406692;ECO:0007744|PubMed:23186163;ECO:0007744|PubMed:24275569		Phosphoserine
+Q16851	Q16851	canonical	426	Phosphothreonine	T	T	true	true	ECO:0007744|PubMed:24275569		Phosphothreonine
+Q16851	Q16851	canonical	434	Phosphoserine	S	S	true	true	ECO:0007744|PubMed:24275569		Phosphoserine
+Q16851	Q16851	canonical	448	Phosphoserine	S	S	true	true	ECO:0007744|PubMed:24275569		Phosphoserine
+Q16851	Q16851	canonical	461	Phosphoserine	S	S	true	true	ECO:0007744|PubMed:24275569		Phosphoserine
+Q16851	Q16851-2	isoform	2	Phosphoserine	S	S	true	true	ECO:0007744|PubMed:20068231;ECO:0007744|PubMed:21406692		Phosphoserine
+Q00341	Q00341	canonical	8	Phosphothreonine	T	T	true	true	ECO:0007744|PubMed:23186163		Phosphothreonine
+Q00341	Q00341	canonical	11	Phosphoserine	S	S	true	true	ECO:0007744|PubMed:23186163		Phosphoserine
+Q00341	Q00341	canonical	31	Phosphoserine	S	S	true	true	ECO:0007744|PubMed:18669648;ECO:0007744|PubMed:19369195;ECO:0007744|PubMed:19690332;ECO:0007744|PubMed:20068231;ECO:0007744|PubMed:21406692;ECO:0007744|PubMed:23186163;ECO:0007744|PubMed:24275569		Phosphoserine
+Q00341	Q00341	canonical	35	Phosphoserine	S	S	true	false		ECO:0000250|UniProtKB:Q9Z1A6	Phosphoserine
+Q00341	Q00341	canonical	295	Phosphothreonine	T	T	true	false		ECO:0000255	Phosphothreonine
+Q00341	Q00341	canonical	296	Phosphothreonine	T	T	true	false		ECO:0000255	Phosphothreonine
+Q00341	Q00341	canonical	317	Phosphoserine	S	S	true	true	ECO:0007744|PubMed:23186163		Phosphoserine
+Q00341	Q00341	canonical	437	Phosphotyrosine	Y	Y	true	true	ECO:0007744|PubMed:15592455		Phosphotyrosine
+Q00341	Q00341	canonical	645	Phosphoserine	S	S	true	false		ECO:0000250|UniProtKB:Q9Z1A6	Phosphoserine
+Q00341	Q00341	canonical	1247	Phosphoserine	S	S	true	true	ECO:0007744|PubMed:24275569		Phosphoserine
+Q00341	Q00341	canonical	1252	Phosphoserine	S	S	true	true	ECO:0007744|PubMed:24275569		Phosphoserine

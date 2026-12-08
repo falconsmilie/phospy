@@ -29,6 +29,7 @@ DUPLICATE_CORRELATION_LIMMA_ROOT = (
 )
 DEQMS_DEPTH_ROOT = FIXTURE_ROOT / "rewrite_parity" / "differential_deqms_depth"
 PHOSR_RUV_ROOT = FIXTURE_ROOT / "rewrite_parity" / "phosr_ruv"
+UNIPROT_PHOSPHOSITE_MAPPING_ROOT = FIXTURE_ROOT / "uniprot_phosphosite_mapping"
 CANONICAL_BYTE_POLICY = "utf-8 LF with final newline"
 
 MANIFEST_GOVERNED_FIXTURE_DIRS = (
@@ -44,6 +45,7 @@ MANIFEST_GOVERNED_FIXTURE_DIRS = (
     DUPLICATE_CORRELATION_LIMMA_ROOT,
     DEQMS_DEPTH_ROOT,
     PHOSR_RUV_ROOT,
+    UNIPROT_PHOSPHOSITE_MAPPING_ROOT,
 )
 
 pytestmark = [pytest.mark.release_gate, pytest.mark.reproducibility]

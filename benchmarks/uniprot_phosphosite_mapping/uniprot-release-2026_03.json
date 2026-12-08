@@ -1,0 +1,45 @@
+{
+  "database": "UniProtKB/Swiss-Prot",
+  "release": "2026_03",
+  "release_date": "2026-09-02",
+  "publisher": "UniProt Consortium",
+  "licence": {
+    "name": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "url": "https://creativecommons.org/licenses/by/4.0/",
+    "stated_in": "RELEASE.metalink and the copyright block of every entry"
+  },
+  "attribution": "UniProt Consortium, UniProtKB/Swiss-Prot release 2026_03, https://www.uniprot.org/, CC BY 4.0",
+  "archive": {
+    "name": "uniprot_sprot-only2026_03.tar.gz",
+    "url": "https://ftp.uniprot.org/pub/databases/uniprot/previous_releases/release-2026_03/knowledgebase/uniprot_sprot-only2026_03.tar.gz",
+    "mirror_url": "https://ftp.ebi.ac.uk/pub/databases/uniprot/previous_releases/release-2026_03/knowledgebase/uniprot_sprot-only2026_03.tar.gz",
+    "size_bytes": 1738792501,
+    "md5_published": "72bde90a790a012836fb9f3227e11c92",
+    "sha256": "12e2a115784fcc5a389adada32a3fca34c87c2fec990b1ba7c9aa40e6d48bd69"
+  },
+  "published_checksum_location": "https://ftp.uniprot.org/pub/databases/uniprot/previous_releases/release-2026_03/knowledgebase/RELEASE.metalink",
+  "checksum_provenance": "The archive size and MD5 are published by UniProt in RELEASE.metalink. UniProt publishes no checksum for the archive members; the archive SHA-256 and every member digest were computed on the staged copy on 2026-12-08.",
+  "members": [
+    {
+      "name": "uniprot_sprot.dat.gz",
+      "content": "entries in flat-file format",
+      "size_bytes": 700301138,
+      "md5": "a31b5d0756f0a8f94164bf20b703812c",
+      "sha256": "c87208822a56e8ae0d6bf5072c287b35e42a8b9f25e8bd771389abc5b7a29c38"
+    },
+    {
+      "name": "uniprot_sprot.fasta.gz",
+      "content": "canonical sequences",
+      "size_bytes": 93801562,
+      "md5": "bc9d398533e6df582b563c6c03093bd0",
+      "sha256": "a9c3496aa727e61d25d9e1291c9ba28d2c2ad19c0e26569dc083d53ec4169536"
+    },
+    {
+      "name": "uniprot_sprot_varsplic.fasta.gz",
+      "content": "isoform sequences",
+      "size_bytes": 8585077,
+      "md5": "89523edbab859c132949bb25dd91b4eb",
+      "sha256": "58a49a6c0d30e6363075f0ab71fa97d33948e4d30cfd477b1354a11d968899f7"
+    }
+  ]
+}

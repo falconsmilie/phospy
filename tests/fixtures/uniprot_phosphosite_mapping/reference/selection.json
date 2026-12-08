@@ -1,0 +1,56 @@
+{
+  "selection_id": "mapping-fixture",
+  "description": "Entries of the pinned human reference that the frozen phosphosite mapping fixture needs. Every sequence, accession class, phospho annotation and isoform projection of these entries is included.",
+  "entries": [
+    {
+      "accession": "Q00341",
+      "entry_name": "VIGLN_HUMAN",
+      "role": "canonical phosphoserine, non-qualifying annotation, isoform-specific sequence, windows that differ between canonical and isoform, deliberate residue and coordinate errors, secondary accession, undeclared isoform ID"
+    },
+    {
+      "accession": "P28482",
+      "entry_name": "MK01_HUMAN",
+      "role": "canonical phosphothreonine and phosphotyrosine with experimental evidence, last residue of a protein, protein group with one position, localisation below threshold"
+    },
+    {
+      "accession": "P46379",
+      "entry_name": "BAG6_HUMAN",
+      "role": "isoform whose coordinates differ from the canonical sequence, isoform coordinate under the canonical accession, shifted coordinate"
+    },
+    {
+      "accession": "Q16851",
+      "entry_name": "UGPA_HUMAN",
+      "role": "N-terminal isoform site annotated in isoform coordinates, blank gene name"
+    },
+    {
+      "accession": "P30566",
+      "entry_name": "PUR8_HUMAN",
+      "role": "N-terminal site on an entry without any phospho annotation, residue error with a padded window"
+    },
+    {
+      "accession": "P20963",
+      "entry_name": "CD3Z_HUMAN",
+      "role": "C-terminal phosphotyrosine, isoform that is one residue shorter, displayed isoform ID, isoform declared Not described"
+    },
+    {
+      "accession": "P0CG34",
+      "entry_name": "TB15A_HUMAN",
+      "role": "secondary accession shared with P0CG35"
+    },
+    {
+      "accession": "P0CG35",
+      "entry_name": "TB15B_HUMAN",
+      "role": "secondary accession shared with P0CG34"
+    }
+  ],
+  "declared_absent_accessions": [
+    {
+      "accession": "A0A024R4E5",
+      "role": "UniProtKB/TrEMBL accession listed in a PXD063667 protein group; not a Swiss-Prot accession"
+    },
+    {
+      "accession": "Q00341-3",
+      "role": "isoform-style ID that entry Q00341 does not declare"
+    }
+  ]
+}

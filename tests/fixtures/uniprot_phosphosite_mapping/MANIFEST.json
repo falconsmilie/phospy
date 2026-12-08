@@ -1,0 +1,110 @@
+{
+  "manifest_schema_version": "fixture-manifest-v1",
+  "fixture_family": "uniprot_phosphosite_mapping",
+  "classification": "regression",
+  "evidence_category": "regression",
+  "generator": "scripts/active/generate_uniprot_phosphosite_mapping_fixture.py",
+  "generator_sha256": "95d360f96674d343a72ff793c1889175403b9543fe7a0f3ea5a94cecf1e93d54",
+  "command": "python scripts/active/generate_uniprot_phosphosite_mapping_fixture.py --outdir tests/fixtures/uniprot_phosphosite_mapping",
+  "seed": null,
+  "generation_timestamp_utc": "2026-12-08T00:00:00Z",
+  "source_policy": "constructed MaxQuant-layout input rows on real sequences; reference expectations derived from a pinned UniProtKB/Swiss-Prot release by standard-library code independent of PhosPy; workflow expectations restate documented PhosPy behaviour; not external parity",
+  "byte_policy": "utf-8 LF with final newline",
+  "encoding_note": "input tables under inputs/ start with a UTF-8 byte-order mark, as genuine MaxQuant exports do",
+  "software_versions": {
+    "python": "runtime-independent"
+  },
+  "notes": "Frozen fixture for the UniProtKB phosphosite mapping benchmark. It checks site identity and sequence context only. It says nothing about localisation confidence, quantification or whether a site is phosphorylated.",
+  "reference": {
+    "reference_id": "uniprotkb-swissprot-2026_03-taxon-9606-mapping-fixture",
+    "database": "UniProtKB/Swiss-Prot",
+    "release": "2026_03",
+    "release_date": "2026-09-02",
+    "organism": {
+      "scientific_name": "Homo sapiens",
+      "taxonomy_id": 9606
+    },
+    "manifest": "reference/reference_manifest.json",
+    "generator": "scripts/active/prepare_uniprot_phosphosite_reference.py"
+  },
+  "redistribution_metadata": {
+    "reference_subset": {
+      "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "UniProt Consortium, UniProtKB/Swiss-Prot release 2026_03, https://www.uniprot.org/, CC BY 4.0",
+      "scope": "the files under reference/ listed in this manifest"
+    },
+    "dataset_literals": {
+      "source": "PRIDE project PXD063667, doi:10.6019/PXD063667",
+      "licence": "Creative Commons Public Domain (CC0)",
+      "scope": "one contaminant row, one TrEMBL accession with its window, seven localisation probabilities, and the cross-check windows quoted in the expected results"
+    }
+  },
+  "files": [
+    {
+      "relative_path": "PROVENANCE.md",
+      "role": "provenance and attribution",
+      "sha256": "a2b7c891648afb517c0368a3dffe625bbc075c5c183cc833fe33c5223ed9966b"
+    },
+    {
+      "relative_path": "expected/expected_results.json",
+      "role": "expected results for every case",
+      "sha256": "6d7210b94ef1c56244b533e50820693218b5d85563618fc96a5322f20be494ee"
+    },
+    {
+      "relative_path": "inputs/isolated/duplicate_site.txt",
+      "role": "isolated input table",
+      "sha256": "7652fa1f4ca554bd603be92582a574abb0729ec171898c55f986b88bc5bde950"
+    },
+    {
+      "relative_path": "inputs/isolated/interior_site_without_window.txt",
+      "role": "isolated input table",
+      "sha256": "7df976f4ad9fd06b522f2cb3767adc4addfdf95863724e79b445ceae4fb1b1a8"
+    },
+    {
+      "relative_path": "inputs/isolated/residue_error_unpadded_window.txt",
+      "role": "isolated input table",
+      "sha256": "aea09272054cd8cf647daa2c7145838d547f447c9f480e4e1c63f0f39d7520f4"
+    },
+    {
+      "relative_path": "inputs/isolated/terminal_site_without_window.txt",
+      "role": "isolated input table",
+      "sha256": "50088b22d5badcb934f83c7ce012571ba4ea85ed2874bfcef174464e8288ada8"
+    },
+    {
+      "relative_path": "inputs/phospho_sty_sites.txt",
+      "role": "main input table",
+      "sha256": "bcea27891404f704ee9258527407ccece19f8c1604daea3ca02518bb8a12f8ca"
+    },
+    {
+      "relative_path": "reference/accessions.tsv",
+      "role": "accession classes",
+      "sha256": "eb56b9d66e7aa6219764ff3f35dcfe04f4f8b49594ae88222ea924cb6fe0611d"
+    },
+    {
+      "relative_path": "reference/isoform_projection.tsv",
+      "role": "isoform to canonical projection",
+      "sha256": "1aea27c9c9107d374f58826ac726ddf14bb5a2d39db8f92af56ca1a0381f8c02"
+    },
+    {
+      "relative_path": "reference/phospho_annotations.tsv",
+      "role": "phospho annotations and evidence",
+      "sha256": "63419b26e26ea53c1e756f0eb12561e895534ff92375d6f38d7d8c5507004839"
+    },
+    {
+      "relative_path": "reference/reference_manifest.json",
+      "role": "reference subset manifest",
+      "sha256": "98f612dd37de6cf08e58b5bfad9b13dfa18799034521590ed3c202d8172c2008"
+    },
+    {
+      "relative_path": "reference/selection.json",
+      "role": "reference subset selection",
+      "sha256": "25fe2ebf79bb9ed0b6eae60bfc718f90334952c9a6a2a6eb5d26597a4c25dfda"
+    },
+    {
+      "relative_path": "reference/sequences.fasta",
+      "role": "pinned canonical and isoform sequences",
+      "sha256": "47d0862631b70552a5efea148de6683abd644727f939b621b8afd83c7d32ce5f"
+    }
+  ]
+}
