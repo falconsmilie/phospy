@@ -1199,6 +1199,11 @@ def _importer_fixture_index() -> dict[str, object]:
         "tests/fixtures/maxquant/phospho_sty_sites_label_free.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_labelled.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_multisite.txt",
+        "tests/fixtures/maxquant/peptide_scalar_headers_single.txt",
+        "tests/fixtures/maxquant/peptide_scalar_headers_peptide_sequence.txt",
+        "tests/fixtures/maxquant/peptide_scalar_headers_multisite.txt",
+        "tests/fixtures/maxquant/peptide_trailing_separators.txt",
+        "tests/fixtures/maxquant/phospho_sty_sites_peptide_probabilities.txt",
         "tests/fixtures/fragpipe/ptmprophet_sites.tsv",
         "tests/fixtures/fragpipe/ptmprophet_explicit_site_edge_cases.tsv",
         "tests/fixtures/fragpipe/ptmprophet_peptide_position_edge_cases.tsv",
@@ -1222,6 +1227,9 @@ def _importer_fixture_index() -> dict[str, object]:
                 "shared group positions and malformed group pairings",
                 "retained blank gene counts and multiple sequence windows",
                 "caller-shaped peptide sequence columns and multi-site evidence",
+                "peptide route precedence over scalar identity headers",
+                "empty residue and position list elements by layout",
+                "site localisation at the one-based position in peptide",
                 "contaminant and reverse filtering or flagging",
                 "raw/LFQ intensity ambiguity",
                 "LFQ-only intensity detection",
@@ -1271,8 +1279,9 @@ def generate_importer_edge_case_manifest(
             "Manifest for targeted importer edge-case regression fixtures. "
             "Referenced files live under tests/fixtures/maxquant and "
             "tests/fixtures/fragpipe and are not external parity evidence. "
-            "The MaxQuant label_free and labelled tables use MaxQuant 2.6.7.0 "
-            "site-table header patterns from PXD063667 with synthetic rows."
+            "The MaxQuant label_free, labelled, and peptide_probabilities "
+            "tables use MaxQuant 2.6.7.0 site-table header patterns from "
+            "PXD063667 with synthetic rows."
         ),
         extra_fields={
             "evidence_category": "regression",

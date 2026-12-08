@@ -21,6 +21,10 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- Preserve peptide evidence in MaxQuant auto routing when a peptide sequence
+  column is present, and ignore empty residue and position list elements on
+  the peptide route. For site-table probability strings, read localisation
+  at `Position in peptide` and record the source column and parsing rule.
 - Infer per-experiment intensities from MaxQuant site tables by excluding
   multiplicity-resolved headers and reporting the exclusion count. Tables
   with summed and label-resolved intensity families require an explicit

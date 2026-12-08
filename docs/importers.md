@@ -188,7 +188,13 @@ by `column_mapping` are `amino_acid`, `modified_site`, `gene_symbol`,
 `localisation_confidence`, `site_sequence`, `potential_contaminant` and
 `reverse`, plus the group identity roles below.
 
-The reader selects one identity rule for the table.
+The internal reader's `input_layout="auto"` selects peptide evidence when
+the table has a `Sequence` or `Peptide sequence` column or an explicit
+`peptide_sequence` mapping. This applies even when `Protein` and `Position`
+are present. `input_layout="site_table"` and the public
+`import_maxquant_site_table` entrypoint force the site-table route.
+
+The reader selects one identity rule for a site table.
 
 | Site-table layout | Identity selection |
 | --- | --- |
@@ -198,7 +204,10 @@ The reader selects one identity rule for the table.
 
 A partially supplied scalar pair, misaligned group lists, invalid identity
 values, and missing or conflicting coordinates for the selected leading
-accession fail at import. Distinct group members can share a coordinate. An
+accession fail at import. Empty site-table list elements are rejected.
+On the peptide-evidence route, empty residue and position list elements from
+separators are ignored. The resulting residue and position counts must match.
+Distinct group members can share a coordinate. An
 explicit `modified_site` mapping must agree with the site derived from the
 selected identity and residue. Row errors include counts, source columns and
 example row IDs when available.
@@ -210,9 +219,16 @@ or `unique_feature_id` on this route is an input error.
 
 The localisation output column is `localisation_confidence`. It is numeric and
 normalised to a probability in `[0.0, 1.0]` by the shared importer helpers.
-The MaxQuant adapter parses probability strings such as `S(0.95)`.
-If you map a score-like column, it must already be threshold-ready on the
-configured scale.
+The reader prefers the numeric `Localization prob` column when present
+unless you map another column. When the resolved column contains probability
+strings such as `AS(0.05)AT(0.95)`, a site table requires `Position in peptide`.
+This one-based index counts amino acids in the unmodified peptide, skipping
+parenthesised probabilities. The example gives 0.95 at peptide position 4.
+A site residue without a probability token yields a missing value. The
+peptide-evidence route uses the minimum probability over the peptide's
+candidate residues. The MaxQuant adaptation diagnostics record the source
+column and the rules used. If you map a score-like column, it must already
+be threshold-ready on the configured scale.
 
 Quantification depth is opt-in in the owner-internal MaxQuant reader. To emit the shared
 `quantification_depth` metadata column, set both

@@ -150,6 +150,8 @@ _REVERSE_CANDIDATES = (
 _LOCALISATION_PROBABILITY_TOKEN_PATTERN = re.compile(
     r"[STYsty]\s*\(\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*\)"
 )
+_PEPTIDE_RESIDUE_PATTERN = re.compile(r"[A-Za-z](?:\s*\([^()]*\))?")
+_POSITION_IN_PEPTIDE_COLUMN = "Position in peptide"
 _ACCESSION_PATTERN = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.|:-]*")
 _SITE_POSITION_PATTERN = re.compile(r"[0-9]+(?:\.0+)?")
 _IDENTITY_LIST_SEPARATOR = re.compile(r"[;,]")
@@ -569,11 +571,7 @@ def _resolve_identity_columns(
     mapped_group = (
         mapping.group_proteins is not None or mapping.group_positions is not None
     )
-    complete_site_headers = all((scalar_protein, scalar_position)) or all(
-        (group_proteins, group_positions, leading)
-    )
-    # A caller-shaped peptide table may name just its coordinate column Position.
-    partial_scalar_schema = any((scalar_protein, scalar_position)) and not (
+    has_peptide_sequence = input_layout == "auto" and (
         mapping.peptide_sequence is not None
         or any(
             find_column(columns, name, importer_label="MaxQuant") is not None
@@ -582,11 +580,15 @@ def _resolve_identity_columns(
     )
     site_table = input_layout == "site_table" or (
         input_layout == "auto"
+        and not has_peptide_sequence
         and (
             mapped_group
             or (
                 (residue is not None or mapping.amino_acid is not None)
-                and (complete_site_headers or partial_scalar_schema)
+                and (
+                    any((scalar_protein, scalar_position))
+                    or all((group_proteins, group_positions, leading))
+                )
             )
         )
     )
@@ -838,12 +840,15 @@ def _adapt_maxquant_source(
     adapted[_ADAPTED_PROTEIN_ID_COLUMN] = protein_values
     adapted[_ADAPTED_GENE_SYMBOL_COLUMN] = [genes[0] for genes in gene_groups]
     adapted[_ADAPTED_SITE_COLUMN] = site_values
-    adapted[_ADAPTED_LOCALISATION_COLUMN] = pd.Series(
+    localisation_values, localisation_diagnostics = (
         _normalise_localisation_source_values(
-            source.loc[:, resolved.localisation_confidence]
-        ),
-        index=adapted.index,
-        dtype=object,
+            source,
+            source_column=resolved.localisation_confidence,
+            site_table=resolved.identity.source != "peptide_sites",
+        )
+    )
+    adapted[_ADAPTED_LOCALISATION_COLUMN] = pd.Series(
+        localisation_values, index=adapted.index, dtype=object
     )
     if resolved.peptide_sequence is not None:
         adapted[_ADAPTED_UNIQUE_FEATURE_ID_COLUMN] = _build_unique_feature_ids(
@@ -881,6 +886,7 @@ def _adapt_maxquant_source(
 
     diagnostics = {
         "resolved_columns": _resolved_columns_payload(resolved),
+        "localisation_confidence": localisation_diagnostics,
         "quantification_depth": quantification_depth_diagnostics,
         "identity_source": resolved.identity.source,
         "protein_group_rows": protein_group_rows,
@@ -1422,8 +1428,8 @@ def _resolve_row_site_tokens(
         raise PhosPyInputError(
             "MaxQuant importer requires modified_site or amino_acid/site_position"
         )
-    residue_tokens = _identity_list(row[resolved.amino_acid])
-    position_tokens = _identity_list(row[site_position])
+    residue_tokens = split_multi_value(row[resolved.amino_acid])
+    position_tokens = split_multi_value(row[site_position])
     if not residue_tokens or len(residue_tokens) != len(position_tokens):
         raise PhosPyInputError(
             "MaxQuant amino_acid and site_position columns must describe the same "
@@ -1472,41 +1478,83 @@ def _normalise_residue(value: object, *, row_position: int) -> str:
     return token
 
 
-def _normalise_position(value: object, *, row_position: int) -> int:
+def _normalise_position(
+    value: object, *, row_position: int, field_name: str = "MaxQuant site_position"
+) -> int:
     token = required_text(
         value,
-        field_name="MaxQuant site_position",
+        field_name=field_name,
         row_position=row_position,
     )
     try:
         position_value = float(token)
     except ValueError as exc:
         raise PhosPyInputError(
-            "MaxQuant site_position values must be positive integers; "
+            f"{field_name} values must be positive integers; "
             f"row_position={row_position}, value={value!r}"
         ) from exc
     if not math.isfinite(position_value) or not position_value.is_integer():
         raise PhosPyInputError(
-            "MaxQuant site_position values must be positive integers; "
+            f"{field_name} values must be positive integers; "
             f"row_position={row_position}, value={value!r}"
         )
     position = int(position_value)
     if position < 1:
         raise PhosPyInputError(
-            "MaxQuant site_position values must be positive integers; "
+            f"{field_name} values must be positive integers; "
             f"row_position={row_position}, value={value!r}"
         )
     return int(position)
 
 
-def _normalise_localisation_source_values(values: pd.Series) -> list[object]:
-    normalised: list[object] = []
-    for value in values.tolist():
-        parsed_probability_string = _parse_maxquant_probability_tokens(value)
-        normalised.append(
-            value if parsed_probability_string is None else parsed_probability_string
+def _normalise_localisation_source_values(
+    source: pd.DataFrame, *, source_column: str, site_table: bool
+) -> tuple[list[object], dict[str, object]]:
+    peptide_position_column = (
+        find_column(
+            source.columns, _POSITION_IN_PEPTIDE_COLUMN, importer_label="MaxQuant"
         )
-    return normalised
+        if site_table
+        else None
+    )
+    normalised: list[object] = []
+    rules: set[str] = set()
+    for row_position, value in enumerate(source.loc[:, source_column].tolist()):
+        if (
+            site_table
+            and isinstance(value, str)
+            and (_LOCALISATION_PROBABILITY_TOKEN_PATTERN.search(value) is not None)
+        ):
+            if peptide_position_column is None:
+                raise PhosPyInputError(
+                    f"MaxQuant site-table localisation from {source_column!r} "
+                    f"probability strings requires {_POSITION_IN_PEPTIDE_COLUMN!r}"
+                )
+            position = _normalise_position(
+                source[peptide_position_column].iloc[row_position],
+                row_position=row_position,
+                field_name=f"MaxQuant {_POSITION_IN_PEPTIDE_COLUMN}",
+            )
+            residues = _PEPTIDE_RESIDUE_PATTERN.findall(value)
+            residue = residues[position - 1] if position <= len(residues) else ""
+            token = _LOCALISATION_PROBABILITY_TOKEN_PATTERN.fullmatch(residue)
+            probability = None if token is None else float(token.group(1))
+            normalised.append(
+                value
+                if probability is not None and not 0 <= probability <= 1
+                else probability
+            )
+            rules.add("probability_at_position_in_peptide")
+            continue
+        parsed_probability_string = _parse_maxquant_probability_tokens(value)
+        if parsed_probability_string is None:
+            normalised.append(value)
+            rules.add("direct")
+        else:
+            normalised.append(parsed_probability_string)
+            rules.add("minimum_candidate_probability")
+    diagnostics = {"source_column": source_column, "rules": sorted(rules)}
+    return normalised, diagnostics
 
 
 def _parse_maxquant_probability_tokens(value: object) -> float | None:

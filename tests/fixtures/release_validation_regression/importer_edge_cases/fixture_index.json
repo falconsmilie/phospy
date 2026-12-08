@@ -9,7 +9,7 @@
     },
     {
       "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_group.txt",
-      "sha256": "726176a57a259057ce2e063f1fa9fa55515c7c6c82d314ca28c239700be1583a"
+      "sha256": "0f0c03dc584c34a5f1547836d2e51f61426bd50a961ab3622e942ae71c4f7310"
     },
     {
       "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_group_invalid.txt",
@@ -44,6 +44,26 @@
       "sha256": "0d3bc433ed98e50a0831445d64d50f0232c7106e27a49c8df516f40ad17672bc"
     },
     {
+      "relative_path": "tests/fixtures/maxquant/peptide_scalar_headers_single.txt",
+      "sha256": "7004e5e79a727f1a69515c187ca27dc82755513d017c940bd17c3b6d4538c677"
+    },
+    {
+      "relative_path": "tests/fixtures/maxquant/peptide_scalar_headers_peptide_sequence.txt",
+      "sha256": "2627420d6c48687b1b74afe3a9a66e61d5279914c8a61c0e51d461d0875cebae"
+    },
+    {
+      "relative_path": "tests/fixtures/maxquant/peptide_scalar_headers_multisite.txt",
+      "sha256": "affcbd45d34e8ffde487f02b4407f70789a3a92ae4b15f02e68aec2ea0ceae52"
+    },
+    {
+      "relative_path": "tests/fixtures/maxquant/peptide_trailing_separators.txt",
+      "sha256": "6a06849e44ea8862e55e964f05486e0951d8f286ab42fbcc0a4fa6802caaeecc"
+    },
+    {
+      "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_peptide_probabilities.txt",
+      "sha256": "45c667a763e17544de265de85fdf43cf18b67805f8ce37beaa17fdcd8c12bc36"
+    },
+    {
       "relative_path": "tests/fixtures/fragpipe/ptmprophet_sites.tsv",
       "sha256": "ee952e59e97b9496b1f992dc3d80724a3976f7ed155096508dccf5a4571df828"
     },
@@ -67,6 +87,9 @@
       "shared group positions and malformed group pairings",
       "retained blank gene counts and multiple sequence windows",
       "caller-shaped peptide sequence columns and multi-site evidence",
+      "peptide route precedence over scalar identity headers",
+      "empty residue and position list elements by layout",
+      "site localisation at the one-based position in peptide",
       "contaminant and reverse filtering or flagging",
       "raw/LFQ intensity ambiguity",
       "LFQ-only intensity detection",

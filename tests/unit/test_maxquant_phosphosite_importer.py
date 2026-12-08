@@ -16,6 +16,7 @@ from phospy.api import (
     Organism,
     PhosphositeImportResult,
     SampleDesignRecord,
+    import_maxquant_site_table,
 )
 from phospy.api.advanced import (
     DatasetIntensityTransformConfig,
@@ -253,6 +254,14 @@ def _site_fixture(name: str) -> pd.DataFrame:
     return table
 
 
+def _maxquant_adaptation(result: PhosphositeImportResult) -> Mapping[str, object]:
+    maxquant = result.diagnostics["maxquant"]
+    assert isinstance(maxquant, Mapping)
+    adaptation = maxquant["adaptation"]
+    assert isinstance(adaptation, Mapping)
+    return adaptation
+
+
 def test_maxquant_group_route_matches_exact_accession_to_its_position() -> None:
     result = MaxQuantPhosphositeImporter().run(
         MaxQuantPhosphositeImportRequest(
@@ -394,6 +403,89 @@ def test_maxquant_caller_shaped_peptide_can_use_position_header() -> None:
     assert result.site_metadata_candidate["site"].tolist() == ["S10"]
 
 
+@pytest.mark.parametrize(
+    ("name", "site", "site_string"),
+    [
+        ("single", "S10", "S10"),
+        ("peptide_sequence", "S10", "S10"),
+        ("multisite", "S10,T12", "S10;T12"),
+    ],
+)
+def test_maxquant_auto_prefers_peptide_sequence_over_scalar_headers(
+    name: str, site: str, site_string: str
+) -> None:
+    result = MaxQuantPhosphositeImporter().run(
+        MaxQuantPhosphositeImportRequest(
+            source=FIXTURES / f"peptide_scalar_headers_{name}.txt"
+        )
+    )
+
+    assert _maxquant_adaptation(result)["identity_source"] == "peptide_sites"
+    assert result.site_metadata_candidate["site"].tolist() == [site]
+    evidence = result.peptide_evidence
+    assert evidence is not None
+    assert evidence["site_string"].tolist() == [site_string]
+
+
+def test_maxquant_auto_prefers_mapped_peptide_sequence() -> None:
+    source = pd.read_csv(
+        FIXTURES / "peptide_scalar_headers_single.txt", sep="\t"
+    ).rename(columns={"Sequence": "Peptide"})
+    result = MaxQuantPhosphositeImporter().run(
+        MaxQuantPhosphositeImportRequest(
+            source=source,
+            column_mapping=MaxQuantColumnMapping(peptide_sequence="Peptide"),
+        )
+    )
+    assert result.peptide_evidence is not None
+    assert _maxquant_adaptation(result)["identity_source"] == "peptide_sites"
+
+
+def test_maxquant_explicit_layout_overrides_auto() -> None:
+    source = FIXTURES / "peptide_scalar_headers_single.txt"
+    peptide_result = MaxQuantPhosphositeImporter().run(
+        MaxQuantPhosphositeImportRequest(source=source, input_layout="peptide_evidence")
+    )
+    assert peptide_result.peptide_evidence is not None
+
+    site_result = MaxQuantPhosphositeImporter().run(
+        MaxQuantPhosphositeImportRequest(source=source, input_layout="site_table")
+    )
+    public_result = import_maxquant_site_table(source)
+    for result in (site_result, public_result):
+        assert result.peptide_evidence is None
+        assert _maxquant_adaptation(result)["identity_source"] == "scalar_pair"
+        assert result.site_metadata_candidate["site"].tolist() == ["S10"]
+
+
+@pytest.mark.parametrize("leading", [False, True])
+def test_maxquant_peptide_lists_ignore_empty_tokens(leading: bool) -> None:
+    source = pd.read_csv(FIXTURES / "peptide_trailing_separators.txt", sep="\t")
+    if leading:
+        source = source.assign(
+            **{"Amino acid": ";S;T", "Positions within proteins": ";10;12"}
+        )
+    result = MaxQuantPhosphositeImporter().run(
+        MaxQuantPhosphositeImportRequest(source=source)
+    )
+    assert result.site_metadata_candidate["site"].tolist() == ["S10,T12"]
+    evidence = result.peptide_evidence
+    assert evidence is not None
+    assert evidence["site_string"].tolist() == ["S10;T12"]
+
+
+def test_maxquant_site_table_rejects_empty_list_elements() -> None:
+    source = pd.read_csv(FIXTURES / "peptide_trailing_separators.txt", sep="\t")
+    assert isinstance(source, pd.DataFrame)
+    with pytest.raises(PhosPyInputError, match="amino_acid values must be one of"):
+        import_maxquant_site_table(source)
+
+    # Reach the group position parser with a valid site residue and accession list.
+    source = source.assign(**{"Amino acid": "S", "Proteins": "P11111;P22222"})
+    with pytest.raises(PhosPyInputError, match="positive one-based position, got ''"):
+        import_maxquant_site_table(source)
+
+
 def test_maxquant_site_table_honours_explicit_site_columns() -> None:
     source = (
         _site_fixture("scalar")
@@ -440,6 +532,7 @@ def test_maxquant_site_table_rejects_explicit_peptide_column_mappings(
                 column_mapping=MaxQuantColumnMapping(
                     **{field: "Phospho (STY) Probabilities"}
                 ),
+                input_layout="site_table",
             )
         )
 
@@ -577,7 +670,7 @@ def test_maxquant_rejects_removing_all_remaining_blank_gene_rows() -> None:
 @pytest.mark.parametrize("accessions", ["P28482", "P28482;P31749"])
 def test_maxquant_requires_one_residue_per_peptide_position(accessions: str) -> None:
     source = _depth_source(
-        [7], proteins=[accessions], residues=["S"], positions=["10;12"]
+        [7], proteins=[accessions], residues=["S;"], positions=["10;12;"]
     )
     with pytest.raises(PhosPyInputError, match="same number of site tokens"):
         MaxQuantPhosphositeImporter().run(
@@ -861,7 +954,7 @@ def test_maxquant_localisation_probability_strings_become_threshold_ready_numeri
             "Gene names": ["MAPK1", "AKT1"],
             "Amino acid": ["S", "S"],
             "Positions within proteins": ["10", "473"],
-            "Phospho (STY) Probabilities": ["S(0.80)", "S(0.93)"],
+            "Phospho (STY) Probabilities": ["AAAAS(0.98)S(0.80)", "S(0.93)T(0.95)"],
             "Sequence": ["AAAAASAAAA", "BBBBBSBBBB"],
             "Modified sequence": ["AAAAA(ph)SAAAA", "BBBBB(ph)SBBBB"],
             "Intensity A": ["1.0", "2.0"],
@@ -880,6 +973,52 @@ def test_maxquant_localisation_probability_strings_become_threshold_ready_numeri
     assert all(isinstance(value, float) for value in confidence.tolist())
     assert all(0.0 <= float(value) <= 1.0 for value in confidence.tolist())
     assert result.diagnostics["localisation_confidence"]["scale"] == "probability"
+    assert _maxquant_adaptation(result)["localisation_confidence"] == {
+        "source_column": "Phospho (STY) Probabilities",
+        "rules": ["minimum_candidate_probability"],
+    }
+
+
+@pytest.mark.parametrize("explicit_mapping", [False, True])
+def test_maxquant_site_table_uses_probability_at_position_in_peptide(
+    explicit_mapping: bool,
+) -> None:
+    source = _site_fixture("peptide_probabilities")
+    mapping = MaxQuantColumnMapping()
+    if explicit_mapping:
+        source = source.assign(**{"Localization prob": "0.5"})
+        mapping = MaxQuantColumnMapping(
+            localisation_confidence="Phospho (STY) Probabilities"
+        )
+    result = MaxQuantPhosphositeImporter().run(
+        MaxQuantPhosphositeImportRequest(source=source, column_mapping=mapping)
+    )
+
+    confidence = result.site_metadata_candidate["localisation_confidence"]
+    assert confidence.iloc[:2].tolist() == pytest.approx([0.977, 0.997])
+    assert pd.isna(confidence.iloc[2])
+    assert result.quality_report.localisation_confidence.missing_count == 1
+    adaptation = _maxquant_adaptation(result)
+    assert adaptation["identity_source"] == "scalar_pair"
+    assert adaptation["localisation_confidence"] == {
+        "source_column": "Phospho (STY) Probabilities",
+        "rules": ["probability_at_position_in_peptide"],
+    }
+
+
+def test_maxquant_site_table_probability_strings_require_position_in_peptide() -> None:
+    source = _site_fixture("peptide_probabilities").drop(columns="Position in peptide")
+    with pytest.raises(PhosPyInputError, match="requires 'Position in peptide'"):
+        import_maxquant_site_table(source)
+
+    direct = import_maxquant_site_table(source.assign(**{"Localization prob": "0.91"}))
+    assert direct.site_metadata_candidate["localisation_confidence"].tolist() == (
+        pytest.approx([0.91, 0.91, 0.91])
+    )
+    assert _maxquant_adaptation(direct)["localisation_confidence"] == {
+        "source_column": "Localization prob",
+        "rules": ["direct"],
+    }
 
 
 def test_maxquant_contaminants_and_reverse_hits_are_removed_by_default() -> None:

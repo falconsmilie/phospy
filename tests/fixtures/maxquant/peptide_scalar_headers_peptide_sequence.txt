@@ -1,0 +1,2 @@
+Protein	Position	Amino acid	Peptide sequence	Modified sequence	Gene names	Localization prob	Intensity A	Intensity B
+P11111	10	S	AAASAT	_AAAS(ph)AT_	GENE1	0.96	10	20
