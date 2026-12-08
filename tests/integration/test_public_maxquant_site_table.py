@@ -129,6 +129,44 @@ def test_public_maxquant_defaults_select_scalar_site_over_first_group_member(
     assert dataset.phospho.to_numpy().tolist() == [[1000.0, 2000.0]]
 
 
+def test_public_maxquant_removes_blank_genes_and_builds_site_dataset(
+    tmp_path: Path,
+) -> None:
+    source = pd.read_csv(
+        FIXTURES / "maxquant" / "phospho_sty_sites_scalar.txt",
+        sep="\t",
+        dtype=str,
+        keep_default_na=False,
+    )
+    assert isinstance(source, pd.DataFrame)
+    blank_gene_row = source.iloc[:1].assign(id="50", **{"Gene names": ""})
+    path = tmp_path / "Phospho (STY)Sites.txt"
+    pd.concat([source, blank_gene_row]).to_csv(path, sep="\t", index=False)
+
+    imported = import_maxquant_site_table(path, blank_gene_policy="remove")
+
+    assert imported.site_metadata_candidate.index.tolist() == ["10"]
+    diagnostics = imported.diagnostics["maxquant"]
+    assert isinstance(diagnostics, Mapping)
+    assert diagnostics["filtering"]["blank_gene_rows_removed"] == 1
+    report = imported.quality_report
+    maxquant_quality = report.format_specific["maxquant"]
+    assert isinstance(maxquant_quality, Mapping)
+    assert maxquant_quality["filtering"]["blank_gene_column"] == "Gene names"
+    assert (report.rows_read, report.rows_retained, report.rows_dropped) == (4, 1, 3)
+    warning = "MaxQuant removed 1 row with blank gene names in column 'Gene names'."
+    assert imported.warnings == report.warnings == (warning,)
+
+    dataset = AnalysisReadyDatasetBuilder().run(
+        imported.to_dataset_build_request(
+            organism=Organism.HUMAN, input_intensity_scale="linear"
+        )
+    )
+    assert dataset.site_metadata["gene_symbol"].tolist() == ["GENE1"]
+    assert dataset.site_metadata["protein_accession"].tolist() == ["P11111"]
+    assert dataset.phospho.to_numpy().tolist() == [[1000.0, 2000.0]]
+
+
 def test_public_maxquant_accepts_explicit_benchmark_configuration() -> None:
     source = pd.read_csv(
         FIXTURES / "uniprot_phosphosite_mapping" / "inputs" / "phospho_sty_sites.txt",

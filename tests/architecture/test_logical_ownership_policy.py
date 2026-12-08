@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+import inspect
 import json
 import types
 import typing
@@ -706,6 +707,13 @@ def test_public_api_identity_normalizes_pep_604_union_runtime_type() -> None:
         "kind": "value",
         "value_repr": "int | str",
     }
+
+
+def test_public_maxquant_signature_matches_baseline() -> None:
+    payload = json.loads(API_BASELINE.read_text(encoding="utf-8"))
+    signatures = payload["surfaces"]["phospy.api"]["signatures"]
+    signature = inspect.signature(phospy.api.import_maxquant_site_table)
+    assert str(signature) == signatures["import_maxquant_site_table"]
 
 
 def test_unmapped_and_multiply_mapped_fixture_modules_fail() -> None:

@@ -239,9 +239,22 @@ The flag policies determine which source rows the importer retains.
 - `contaminant_policy="error"` and `reverse_policy="error"` fail if flagged rows
   are present.
 
-After flag policies are applied, the importer rejects retained rows with blank
-gene names in a single counted error. It preserves supplied window cells and
-counts rows with more than one distinct nonblank window. The site-level builder
+After flag policies are applied, `blank_gene_policy` applies to the retained
+rows, including rows kept with a `"flag"` policy.
+
+- `blank_gene_policy="error"` is the default. The importer rejects blank
+  gene names in one counted error with the source column and example row IDs
+  when available.
+- `blank_gene_policy="remove"` drops rows with blank gene names. The importer
+  adds one warning if it drops any and raises an input error if none remain.
+  The `maxquant.filtering` section of both `result.diagnostics` and
+  `result.quality_report.format_specific` records `blank_gene_policy`,
+  `blank_gene_column` and `blank_gene_rows_removed`. The quality report's
+  `rows_dropped` includes the rows removed by all three policies.
+
+Every retained row must have a gene name supplied by the source. The importer
+preserves supplied window cells and counts rows with more than one distinct
+nonblank window. The site-level builder
 rejects delimiter-separated windows. The UniProtKB benchmark counts and
 excludes blank-gene rows before import and excludes delimiter-separated windows
 and candidates below its localisation threshold before build.

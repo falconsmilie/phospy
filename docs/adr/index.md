@@ -76,7 +76,7 @@ user API.
 | ADR-0053 | Domain-First Capability Architecture and Dependency Governance | Accepted | 2026-09-26 | [adr_0053_domain_first_capability_architecture.md](adr_0053_domain_first_capability_architecture.md) |
 | ADR-0054 | Public API Reset and Compatibility Removal | Accepted | 2026-09-26 | [adr_0054_public_api_reset_and_compatibility_removal.md](adr_0054_public_api_reset_and_compatibility_removal.md) |
 | ADR-0055 | Nested Owner Namespaces and API Consolidation | Accepted | 2026-10-30 | [adr_0055_nested_owner_namespaces_and_api_consolidation.md](adr_0055_nested_owner_namespaces_and_api_consolidation.md) |
-| ADR-0056 | Supported MaxQuant site-table import | Accepted | 2026-12-08 | [adr_0056_supported_maxquant_site_table_import.md](adr_0056_supported_maxquant_site_table_import.md) |
+| ADR-0056 | Supported MaxQuant site-table import | Amended | 2026-12-08 | [adr_0056_supported_maxquant_site_table_import.md](adr_0056_supported_maxquant_site_table_import.md) |
 
 ADR-0028 is fully superseded by
 [ADR-0054](adr_0054_public_api_reset_and_compatibility_removal.md), which removes

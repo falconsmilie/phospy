@@ -10,6 +10,10 @@ All notable changes to this project are documented here.
   or a path to a MaxQuant phosphosite table and returns a
   `PhosphositeImportResult` with site candidates and import diagnostics.
   [ADR-0056](docs/adr/adr_0056_supported_maxquant_site_table_import.md)
+- Added `blank_gene_policy="remove"` to the MaxQuant site-table importer.
+  It drops rows with blank gene names after flag filtering and records the
+  removal in diagnostics, the quality report and a warning. The default
+  remains `"error"`.
 - Added `benchmarks/measure_uniprot_phosphosite_mapping.py` for the offline
   UniProtKB phosphosite mapping benchmark and published the corrected PXD063667
   baseline against UniProtKB/Swiss-Prot 2026_03.

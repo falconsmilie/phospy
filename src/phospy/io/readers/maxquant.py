@@ -32,6 +32,7 @@ from phospy.io.importers.maxquant_validation import (
     MAXQUANT_FLAG_POLICY_ERROR,
     MAXQUANT_FLAG_POLICY_FLAG,
     MAXQUANT_FLAG_POLICY_REMOVE,
+    validate_maxquant_blank_gene_policy,
     validate_maxquant_flag_policy,
     validate_optional_maxquant_column_name,
 )
@@ -192,6 +193,10 @@ class MaxQuantPhosphositeImportRequest:
 
     Set ``input_layout="site_table"`` for reduced site exports that lack the
     full MaxQuant identity headers.
+
+    Set ``blank_gene_policy="remove"`` to drop rows with blank gene names
+    after applying the contaminant and reverse policies. The default is
+    ``"error"``.
     """
 
     source: object
@@ -202,6 +207,7 @@ class MaxQuantPhosphositeImportRequest:
     intensity_column_prefixes: Sequence[str] = _DEFAULT_INTENSITY_PREFIXES
     source_name: str = "maxquant"
     input_layout: _InputLayout = "auto"
+    blank_gene_policy: str = "error"
 
 
 @dataclass(frozen=True, slots=True)
@@ -259,6 +265,10 @@ class MaxQuantPhosphositeImporter:
             request.reverse_policy,
             field_name="maxquant import request reverse_policy",
         )
+        blank_gene_policy = validate_maxquant_blank_gene_policy(
+            request.blank_gene_policy,
+            field_name="maxquant import request blank_gene_policy",
+        )
         source = _read_upstream_table(request.source)
         _require_non_empty_unique_columns(source)
         resolved = _resolve_maxquant_columns(
@@ -267,20 +277,19 @@ class MaxQuantPhosphositeImporter:
             input_layout=request.input_layout,
             intensity_column_prefixes=request.intensity_column_prefixes,
         )
-        filtered, flags, filter_diagnostics, filter_warnings = _apply_flag_policies(
-            source,
-            resolved=resolved,
-            contaminant_policy=contaminant_policy,
-            reverse_policy=reverse_policy,
-        )
-        if filtered.empty:
-            raise PhosPyInputError(
-                "MaxQuant importer removed all rows after contaminant/reverse filtering"
+        filtered, flags, gene_groups, filter_diagnostics, filter_warnings = (
+            _filter_maxquant_rows(
+                source,
+                resolved=resolved,
+                contaminant_policy=contaminant_policy,
+                reverse_policy=reverse_policy,
+                blank_gene_policy=blank_gene_policy,
             )
-
+        )
         adapted, adapter_diagnostics, adapter_warnings = _adapt_maxquant_source(
             filtered,
             resolved=resolved,
+            gene_groups=gene_groups,
         )
         has_peptide_evidence = resolved.peptide_sequence is not None
         mapped_result = self._mapped_importer.run(
@@ -338,6 +347,7 @@ def import_maxquant_site_table(
     intensity_columns: Mapping[str, str] | Sequence[str] | None = None,
     contaminant_policy: str = MAXQUANT_FLAG_POLICY_REMOVE,
     reverse_policy: str = MAXQUANT_FLAG_POLICY_REMOVE,
+    blank_gene_policy: str = "error",
     localisation_confidence_scale: str = "probability",
     source_name: str = "maxquant",
 ) -> PhosphositeImportResult:
@@ -350,6 +360,9 @@ def import_maxquant_site_table(
     "Position"}``. Pass intensity headers as a sequence or as a mapping from
     headers to PhosPy sample IDs. The result carries site candidates and the
     import quality report.
+
+    After the flag policies, ``blank_gene_policy="error"`` rejects rows with
+    blank gene names. Use ``"remove"`` to drop those rows and report the count.
     """
     if column_mapping is not None and not isinstance(column_mapping, Mapping):
         raise PhosPyInputError("MaxQuant site-table column_mapping must be a mapping")
@@ -378,6 +391,7 @@ def import_maxquant_site_table(
         column_mapping=mapping,
         contaminant_policy=contaminant_policy,
         reverse_policy=reverse_policy,
+        blank_gene_policy=blank_gene_policy,
         localisation_confidence_scale=localisation_confidence_scale,
         source_name=source_name,
         input_layout="site_table",
@@ -673,13 +687,16 @@ def _resolve_identity_columns(
     )
 
 
-def _apply_flag_policies(
+def _filter_maxquant_rows(
     source: pd.DataFrame,
     *,
     resolved: _ResolvedMaxQuantColumns,
     contaminant_policy: str,
     reverse_policy: str,
-) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, object], tuple[str, ...]]:
+    blank_gene_policy: str,
+) -> tuple[
+    pd.DataFrame, pd.DataFrame, list[list[str]], dict[str, object], tuple[str, ...]
+]:
     flags = pd.DataFrame(index=source.index.copy())
     contaminant_flags = resolve_flag_series(
         source,
@@ -718,7 +735,36 @@ def _apply_flag_policies(
     if reverse_policy == MAXQUANT_FLAG_POLICY_REMOVE:
         keep_mask &= ~flags[_MAXQUANT_REVERSE_OUTPUT_COLUMN].astype(bool)
 
-    diagnostics = {
+    filtered = source.loc[keep_mask, :]
+    filtered_flags = flags.loc[keep_mask, :]
+    if filtered.empty:
+        raise PhosPyInputError(
+            "MaxQuant importer removed all rows after contaminant/reverse filtering"
+        )
+
+    gene_groups = [
+        split_multi_value(value) for value in filtered.loc[:, resolved.gene_symbol]
+    ]
+    blank_genes = [position for position, genes in enumerate(gene_groups) if not genes]
+    if blank_genes and blank_gene_policy == "error":
+        raise PhosPyInputError(
+            f"MaxQuant {resolved.gene_symbol} must contain non-empty values; "
+            f"{len(blank_genes)} retained row(s) have blank gene names "
+            f"in column {resolved.gene_symbol!r}; examples: "
+            f"{_format_row_examples(filtered, resolved.row_id, blank_genes)}"
+        )
+    if blank_genes:
+        has_gene = [bool(genes) for genes in gene_groups]
+        filtered = filtered.iloc[has_gene]
+        filtered_flags = filtered_flags.iloc[has_gene]
+        gene_groups = [genes for genes in gene_groups if genes]
+        if filtered.empty:
+            raise PhosPyInputError(
+                f"MaxQuant importer removed all {len(blank_genes)} remaining row(s) "
+                f"because gene names in column {resolved.gene_symbol!r} were blank"
+            )
+
+    diagnostics: dict[str, object] = {
         "input_row_count": int(source.shape[0]),
         "potential_contaminant_column": resolved.potential_contaminant,
         "reverse_column": resolved.reverse,
@@ -728,8 +774,8 @@ def _apply_flag_policies(
             flags[_MAXQUANT_CONTAMINANT_OUTPUT_COLUMN].astype(bool).sum()
         ),
         "reverse_rows": int(flags[_MAXQUANT_REVERSE_OUTPUT_COLUMN].astype(bool).sum()),
-        "removed_rows": int((~keep_mask).sum()),
-        "retained_row_count": int(keep_mask.sum()),
+        "removed_rows": len(source) - len(filtered),
+        "retained_row_count": len(filtered),
     }
     warnings: list[str] = []
     if resolved.potential_contaminant is None:
@@ -742,29 +788,29 @@ def _apply_flag_policies(
             "MaxQuant reverse column was not found; reverse policy could not "
             "filter or flag rows"
         )
-    filtered = source.loc[keep_mask, :].copy(deep=True)
-    filtered_flags = flags.loc[keep_mask, :].copy(deep=True)
-    return filtered, filtered_flags, diagnostics, tuple(warnings)
+    if blank_gene_policy == "remove":
+        diagnostics.update(
+            blank_gene_policy=blank_gene_policy,
+            blank_gene_column=resolved.gene_symbol,
+            blank_gene_rows_removed=len(blank_genes),
+        )
+    if blank_genes:
+        row_label = "row" if len(blank_genes) == 1 else "rows"
+        warnings.append(
+            f"MaxQuant removed {len(blank_genes)} {row_label} with blank gene names "
+            f"in column {resolved.gene_symbol!r}."
+        )
+    return filtered, filtered_flags, gene_groups, diagnostics, tuple(warnings)
 
 
 def _adapt_maxquant_source(
     source: pd.DataFrame,
     *,
     resolved: _ResolvedMaxQuantColumns,
+    gene_groups: list[list[str]],
 ) -> tuple[pd.DataFrame, dict[str, object], tuple[str, ...]]:
     adapted = source.copy(deep=True)
     source_row_numbers = [position + 1 for position in range(int(source.shape[0]))]
-    gene_groups = [
-        split_multi_value(value) for value in source.loc[:, resolved.gene_symbol]
-    ]
-    blank_genes = [position for position, genes in enumerate(gene_groups) if not genes]
-    if blank_genes:
-        raise PhosPyInputError(
-            f"MaxQuant {resolved.gene_symbol} must contain non-empty values; "
-            f"{len(blank_genes)} retained row(s) have blank gene names "
-            f"in column {resolved.gene_symbol!r}; examples: "
-            f"{_format_row_examples(source, resolved.row_id, blank_genes)}"
-        )
     gene_group_rows = sum(len(genes) > 1 for genes in gene_groups)
     identities = _resolve_row_identities(source, resolved=resolved)
     protein_values = [protein for protein, _ in identities]

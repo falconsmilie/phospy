@@ -60,7 +60,7 @@ contains the formal public-surface decision.
 
 | Task | Request | Builder or Workflow | Result |
 | --- | --- | --- | --- |
-| Import a MaxQuant site table | Input table or path plus optional column settings | `import_maxquant_site_table` | `PhosphositeImportResult` |
+| Import a MaxQuant site table | Input table or path plus optional column settings and row policies, including `blank_gene_policy="error"` | `import_maxquant_site_table` | `PhosphositeImportResult` |
 | Prepare data | `DatasetBuildRequest` | `AnalysisReadyDatasetBuilder` | `AnalysisReadyPhosphoDataset` |
 | Compare conditions | `DifferentialAnalysisRequest` | `DifferentialAnalysisWorkflow` | `DifferentialAnalysisResult` |
 | Test set overlap | `EnrichmentWorkflowRequest` | `EnrichmentWorkflow` | `EnrichmentWorkflowResult` |
@@ -69,6 +69,10 @@ contains the formal public-surface decision.
 
 A request records what you want to run. The builder or workflow validates the
 request against the supplied data when `run(...)` is called.
+
+Set `blank_gene_policy="remove"` to drop rows with blank gene names after
+the MaxQuant contaminant and reverse policies. The import result reports
+the removal count. [MaxQuant importer guide](../importers.md#retained-rows-and-gene-names)
 
 ## Import Common Entry Points
 

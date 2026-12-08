@@ -469,6 +469,111 @@ def test_maxquant_counts_blank_genes_after_requested_flag_policies() -> None:
         )
 
 
+def test_maxquant_explicit_blank_gene_error_preserves_counted_message() -> None:
+    source = _site_fixture("scalar")
+    source.loc[0, "Gene names"] = " "
+
+    with pytest.raises(PhosPyInputError) as error:
+        MaxQuantPhosphositeImporter().run(
+            MaxQuantPhosphositeImportRequest(source=source, blank_gene_policy="error")
+        )
+
+    assert str(error.value) == (
+        "MaxQuant Gene names must contain non-empty values; 1 retained row(s) "
+        "have blank gene names in column 'Gene names'; examples: id='10'"
+    )
+
+
+def test_maxquant_removes_blank_gene_rows_after_flag_removal() -> None:
+    source = _site_fixture("scalar").rename(columns={"Gene names": "Symbol"})
+    source = pd.concat(
+        [
+            source,
+            source.iloc[:1].assign(id="50", Symbol=None),
+            source.iloc[:1].assign(id="51", Symbol="  "),
+        ],
+        ignore_index=True,
+    )
+    result = MaxQuantPhosphositeImporter().run(
+        MaxQuantPhosphositeImportRequest(
+            source=source,
+            column_mapping=MaxQuantColumnMapping(gene_symbol="Symbol"),
+            blank_gene_policy="remove",
+        )
+    )
+
+    assert result.site_metadata_candidate.index.tolist() == ["10"]
+    assert result.phospho_matrix_candidate.index.tolist() == ["10"]
+    diagnostics = result.diagnostics["maxquant"]
+    assert isinstance(diagnostics, Mapping)
+    filtering = diagnostics["filtering"]
+    assert filtering["blank_gene_policy"] == "remove"
+    assert filtering["blank_gene_column"] == "Symbol"
+    assert filtering["blank_gene_rows_removed"] == 2
+    assert filtering["removed_rows"] == 4
+    assert filtering["retained_row_count"] == 1
+    report = result.quality_report
+    maxquant_quality = report.format_specific["maxquant"]
+    assert isinstance(maxquant_quality, Mapping)
+    assert maxquant_quality["filtering"] == filtering
+    assert (report.rows_read, report.rows_retained, report.rows_dropped) == (5, 1, 4)
+    assert result.warnings == (
+        "MaxQuant removed 2 rows with blank gene names in column 'Symbol'.",
+    )
+    assert report.warnings == result.warnings
+
+
+def test_maxquant_applies_blank_gene_policy_to_retained_contaminants() -> None:
+    source = _site_fixture("scalar")
+    named_contaminant = source.iloc[:1].assign(
+        id="50", **{"Potential contaminant": "+"}
+    )
+    source = pd.concat([source, named_contaminant])
+
+    result = MaxQuantPhosphositeImporter().run(
+        MaxQuantPhosphositeImportRequest(
+            source=source, contaminant_policy="flag", blank_gene_policy="remove"
+        )
+    )
+
+    candidates = result.site_metadata_candidate
+    assert candidates.index.tolist() == ["10", "50"]
+    assert candidates["maxquant_potential_contaminant"].tolist() == [False, True]
+    diagnostics = result.diagnostics["maxquant"]
+    assert isinstance(diagnostics, Mapping)
+    assert diagnostics["filtering"]["blank_gene_rows_removed"] == 1
+    assert result.quality_report.flagged_rows.contaminant.count == 2
+    assert result.quality_report.rows_dropped == 2
+
+
+def test_maxquant_rejects_invalid_blank_gene_policy() -> None:
+    with pytest.raises(PhosPyInputError) as error:
+        MaxQuantPhosphositeImporter().run(
+            MaxQuantPhosphositeImportRequest(
+                source=_site_fixture("scalar"), blank_gene_policy="flag"
+            )
+        )
+
+    assert str(error.value) == (
+        "maxquant import request blank_gene_policy must be one of: 'error', 'remove'"
+    )
+
+
+def test_maxquant_rejects_removing_all_remaining_blank_gene_rows() -> None:
+    source = _site_fixture("scalar")
+    source.loc[0, "Gene names"] = ""
+
+    with pytest.raises(PhosPyInputError) as error:
+        MaxQuantPhosphositeImporter().run(
+            MaxQuantPhosphositeImportRequest(source=source, blank_gene_policy="remove")
+        )
+
+    assert str(error.value) == (
+        "MaxQuant importer removed all 1 remaining row(s) because gene names "
+        "in column 'Gene names' were blank"
+    )
+
+
 @pytest.mark.parametrize("accessions", ["P28482", "P28482;P31749"])
 def test_maxquant_requires_one_residue_per_peptide_position(accessions: str) -> None:
     source = _depth_source(

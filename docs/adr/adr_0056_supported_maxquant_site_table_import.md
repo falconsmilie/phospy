@@ -3,10 +3,10 @@
 ## Status
 
 - **ADR ID:** ADR-0056
-- **Status:** Accepted
+- **Status:** Amended
 - **Date:** 2026-12-08
 
-Accepted for PHOSPY-UNIPROT-07.
+Accepted for PHOSPY-UNIPROT-07 and amended by PHOSPY-MAXQUANT-03.
 
 ## Context
 
@@ -35,3 +35,22 @@ benchmark owns the exclusions and independent reference comparisons it applies.
 The ordinary aggregate includes 67 names. The controlled inventory and API
 baseline record the new function and its IO definition. The root and advanced
 facades keep their inventories under ADR-0054 and ADR-0055.
+
+### Blank gene names
+
+`phospy.api.import_maxquant_site_table` accepts `blank_gene_policy` as a
+keyword-only argument. The IO import request carries the same policy.
+The importer applies it to rows retained by the contaminant and reverse
+policies, including rows kept with `"flag"`.
+
+- `"error"` is the default and raises a single counted error with the
+  source column and example row IDs when available.
+- `"remove"` drops rows with blank gene names and records the policy,
+  source column and removal count in the importer diagnostics and quality
+  report. The importer adds one warning when it drops rows for this reason
+  and raises an input error if none remain.
+
+Gene-symbol metadata represents a gene label supplied by the source. A
+protein accession identifies a protein, so using it as a fallback gene label
+would misrepresent the source annotation. The importer requires a supplied
+gene label for every retained row.

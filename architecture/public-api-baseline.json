@@ -9,6 +9,9 @@
     },
     "phospy.api": {
       "count": 67,
+      "signatures": {
+        "import_maxquant_site_table": "(source: 'pd.DataFrame | str | PathLike[str]', *, column_mapping: 'Mapping[str, str] | None' = None, intensity_columns: 'Mapping[str, str] | Sequence[str] | None' = None, contaminant_policy: 'str' = 'remove', reverse_policy: 'str' = 'remove', blank_gene_policy: 'str' = 'error', localisation_confidence_scale: 'str' = 'probability', source_name: 'str' = 'maxquant') -> 'PhosphositeImportResult'"
+      },
       "ordered_names": [
         "AnalysisReadyDatasetBuilder",
         "AnalysisReadyPhosphoDataset",

@@ -1,4 +1,4 @@
-"""Authoritative aggregate export inventories from ADR-0054 and ADR-0055.
+"""Authoritative aggregate export inventories from ADR-0054 through ADR-0056.
 
 The inventories define the two supported scientific aggregates and the empty
 package-root convenience surface. They are intentionally free of compatibility
@@ -76,7 +76,7 @@ ORDINARY_PUBLIC_API = (
     "WorkflowValidationError",
     "WorkflowBoundaryError",
     "SignalomeScaleError",
-    "import_maxquant_site_table",
+    "import_maxquant_site_table",  # ADR-0056 adds blank_gene_policy="error".
 )
 
 ADVANCED_PUBLIC_API = (
