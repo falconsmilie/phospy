@@ -714,15 +714,15 @@ def build_reference(
         isoform_ids_with_sequence=frozenset(isoform_by_accession),
         projection_status=projection_status,
     )
-    displayed_sequence_ids = {
-        row.accession: row.sequence_id
+    displayed_isoform_ids = frozenset(
+        row.accession
         for row in accession_rows
         if row.accession_class == ACCESSION_CLASS_DISPLAYED_ISOFORM
-    }
+    )
     annotation_rows = _annotation_rows(
         entries=entries,
         sequences=sequences,
-        displayed_sequence_ids=displayed_sequence_ids,
+        displayed_isoform_ids=displayed_isoform_ids,
     )
 
     checks = {
@@ -933,7 +933,7 @@ def _annotation_rows(
     *,
     entries: Sequence[FlatFileEntry],
     sequences: Mapping[str, str],
-    displayed_sequence_ids: Mapping[str, str],
+    displayed_isoform_ids: frozenset[str],
 ) -> tuple[AnnotationRow, ...]:
     rows: list[AnnotationRow] = []
     for entry in entries:
@@ -952,15 +952,18 @@ def _annotation_rows(
                 )
             position = int(location.group("position"))
             isoform_id = location.group("isoform")
+            if isoform_id in displayed_isoform_ids:
+                raise ReferencePreparationError(
+                    f"{entry.entry_name}: phospho MOD_RES at {feature.location} "
+                    "uses unsupported displayed isoform coordinates"
+                )
             if isoform_id is None:
                 sequence_id = entry.primary_accession
                 basis = COORDINATE_BASIS_CANONICAL
             else:
                 sequence_id = isoform_id
                 basis = COORDINATE_BASIS_ISOFORM
-            sequence = sequences.get(
-                displayed_sequence_ids.get(sequence_id, sequence_id), ""
-            )
+            sequence = sequences.get(sequence_id, "")
             sequence_residue = (
                 sequence[position - 1] if 1 <= position <= len(sequence) else ""
             )

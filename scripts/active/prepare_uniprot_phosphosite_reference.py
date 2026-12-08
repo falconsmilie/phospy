@@ -23,10 +23,12 @@ import hashlib
 import importlib.util
 import json
 import sys
-from collections.abc import Mapping, Sequence
+import zlib
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, TextIO, TypeVar
 
 ROOT = Path(__file__).resolve().parents[2]
 SUPPORT_MODULE_PATH = ROOT / "scripts" / "support" / "uniprot_reference_preparation.py"
@@ -41,6 +43,14 @@ GENERATOR_LABEL = "scripts/active/prepare_uniprot_phosphosite_reference.py"
 BYTE_POLICY = "utf-8 LF with final newline"
 DEFAULT_TAXONOMY_ID = 9606
 DEFAULT_ORGANISM_NAME = "Homo sapiens"
+COVERAGE_COUNTS = (
+    "entries",
+    "sequence_records",
+    "phospho_annotations",
+    "qualifying_annotations",
+    "isoform_projection_segments",
+)
+_Field = TypeVar("_Field")
 
 MEMBER_ROLES: Mapping[str, str] = {
     "flat_file": "uniprot_sprot.dat.gz",
@@ -246,7 +256,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--outdir",
         type=Path,
         required=True,
-        help="Reference directory to write, or to verify with --check-only.",
+        help="Reference directory to write or check with --check-only.",
     )
     parser.add_argument(
         "--selection",
@@ -285,9 +295,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--check-only",
         action="store_true",
         help=(
-            "Do not prepare anything. Verify the files in --outdir against the "
-            "manifest stored there, and the release members when --release-dir "
-            "is given."
+            "Check the files in --outdir against the manifest stored there and "
+            "check release members when --release-dir is given. A successful "
+            "check reports reference_status=self_consistent without a pin or "
+            "reference_status=verified with a matching --expect-manifest."
         ),
     )
     parser.add_argument("--taxonomy-id", type=int, default=DEFAULT_TAXONOMY_ID)
@@ -324,10 +335,34 @@ def file_digest(path: Path, algorithm: str = "sha256") -> str:
 
 
 def read_json(path: Path) -> dict[str, Any]:
-    payload = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except OSError as error:
+        raise PreparationFailure(
+            f"{path}: cannot read JSON: {error.strerror}"
+        ) from error
+    except UnicodeDecodeError as error:
+        raise PreparationFailure(f"{path}: invalid UTF-8: {error}") from error
+    except json.JSONDecodeError as error:
+        raise PreparationFailure(f"{path}: malformed JSON: {error}") from error
     if not isinstance(payload, dict):
-        raise PreparationFailure(f"{path} must contain a JSON object")
+        raise PreparationFailure(f"{path}: expected a JSON object")
     return payload
+
+
+def required_field(
+    payload: object, key: str, expected_type: type[_Field], location: Path | str
+) -> _Field:
+    if not isinstance(payload, dict):
+        raise PreparationFailure(f"{location}: expected a JSON object")
+    if key not in payload:
+        raise PreparationFailure(f"{location}: missing required key {key!r}")
+    value = payload[key]
+    if not isinstance(value, expected_type):
+        raise PreparationFailure(
+            f"{location}: {key!r} must be of type {expected_type.__name__}"
+        )
+    return value
 
 
 def json_bytes(payload: Mapping[str, Any]) -> bytes:
@@ -337,46 +372,81 @@ def json_bytes(payload: Mapping[str, Any]) -> bytes:
 def verify_release_members(
     release_dir: Path,
     descriptor: Mapping[str, Any],
+    location: Path | str,
 ) -> dict[str, Path]:
     """Check each staged member against the descriptor and return its path."""
 
-    members = {str(member["name"]): member for member in descriptor["members"]}
+    members = {}
+    for index, member in enumerate(
+        required_field(descriptor, "members", list, location)
+    ):
+        member_location = f"{location} (members[{index}])"
+        name = required_field(member, "name", str, member_location)
+        size = required_field(member, "size_bytes", int, member_location)
+        digest = required_field(member, "sha256", str, member_location)
+        members[name] = (size, digest)
     paths: dict[str, Path] = {}
     for role, name in MEMBER_ROLES.items():
         if name not in members:
-            raise PreparationFailure(f"release descriptor does not list {name}")
+            raise PreparationFailure(
+                f"{location}: release descriptor does not list {name}"
+            )
         path = release_dir / name
         if not path.is_file():
             raise PreparationFailure(f"staged release member not found: {path}")
-        expected = members[name]
+        expected_size, expected_digest = members[name]
         size = path.stat().st_size
-        if size != int(expected["size_bytes"]):
+        if size != expected_size:
             raise PreparationFailure(
-                f"{name}: size {size} differs from pinned {expected['size_bytes']}"
+                f"{name}: size {size} differs from pinned {expected_size}"
             )
         actual = file_digest(path)
-        if actual != expected["sha256"]:
+        if actual != expected_digest:
             raise PreparationFailure(
-                f"{name}: sha256 {actual} differs from pinned {expected['sha256']}"
+                f"{name}: sha256 {actual} differs from pinned {expected_digest}"
             )
         paths[role] = path
     return paths
 
 
-def verify_archive(archive: Path, descriptor: Mapping[str, Any]) -> None:
-    expected = descriptor["archive"]
+def verify_archive(
+    archive: Path, descriptor: Mapping[str, Any], location: Path | str
+) -> None:
+    expected = required_field(descriptor, "archive", dict, location)
+    archive_location = f"{location} (archive)"
+    expected_size = required_field(expected, "size_bytes", int, archive_location)
     size = archive.stat().st_size
-    if size != int(expected["size_bytes"]):
+    if size != expected_size:
         raise PreparationFailure(
-            f"{archive.name}: size {size} differs from pinned {expected['size_bytes']}"
+            f"{archive.name}: size {size} differs from pinned {expected_size}"
         )
     for algorithm, key in (("md5", "md5_published"), ("sha256", "sha256")):
+        expected_digest = required_field(expected, key, str, archive_location)
         actual = file_digest(archive, algorithm)
-        if actual != expected[key]:
+        if actual != expected_digest:
             raise PreparationFailure(
                 f"{archive.name}: {algorithm} {actual} differs from pinned "
-                f"{expected[key]}"
+                f"{expected_digest}"
             )
+
+
+@contextmanager
+def release_input(location: Path, support: ModuleType) -> Iterator[None]:
+    try:
+        yield
+    except support.ReferencePreparationError as error:
+        raise PreparationFailure(f"{location}: {error}") from error
+
+
+@contextmanager
+def open_release_member(path: Path) -> Iterator[TextIO]:
+    try:
+        with gzip.open(path, "rt", encoding="utf-8") as handle:
+            yield handle
+    except (OSError, EOFError, UnicodeDecodeError, zlib.error) as error:
+        raise PreparationFailure(
+            f"{path}: cannot read release member: {error}"
+        ) from error
 
 
 def read_release(
@@ -392,7 +462,8 @@ def read_release(
     release_entry_count = 0
     watched = set(watched_accessions)
     seen_in_release: set[str] = set()
-    with gzip.open(paths["flat_file"], "rt", encoding="utf-8") as handle:
+    flat_file = paths["flat_file"]
+    with release_input(flat_file, support), open_release_member(flat_file) as handle:
         for lines in support.iter_flatfile_entry_lines(handle):
             release_entry_count += 1
             if watched:
@@ -405,7 +476,7 @@ def read_release(
     def organism_records(path: Path) -> tuple[list[Any], int]:
         selected = []
         total = 0
-        with gzip.open(path, "rt", encoding="utf-8") as handle:
+        with release_input(path, support), open_release_member(path) as handle:
             for record in support.read_fasta_records(handle):
                 total += 1
                 if record.taxonomy_id == taxonomy_id:
@@ -416,7 +487,7 @@ def read_release(
     isoform_records, isoform_total = organism_records(paths["isoform_fasta"])
     entry_dates = sorted(
         {entry.entry_date for entry in entries if entry.entry_date},
-        key=_entry_date_key,
+        key=lambda text: _entry_date_key(text, flat_file),
     )
     return {
         "entries": entries,
@@ -453,9 +524,14 @@ _MONTHS = (
 )
 
 
-def _entry_date_key(text: str) -> tuple[int, int, int]:
-    day, month, year = text.split("-")
-    return int(year), _MONTHS.index(month) + 1, int(day)
+def _entry_date_key(text: str, path: Path) -> tuple[int, int, int]:
+    try:
+        day, month, year = text.split("-")
+        return int(year), _MONTHS.index(month) + 1, int(day)
+    except ValueError as error:
+        raise PreparationFailure(
+            f"{path}: invalid entry version date {text!r}"
+        ) from error
 
 
 def load_selection(path: Path) -> dict[str, Any]:
@@ -463,12 +539,19 @@ def load_selection(path: Path) -> dict[str, Any]:
     entries = selection.get("entries")
     if not isinstance(entries, list) or not entries:
         raise PreparationFailure(f"{path}: 'entries' must be a non-empty list")
-    accessions = [str(item["accession"]) for item in entries]
+    accessions = [
+        required_field(item, "accession", str, f"{path} (entries[{index}])")
+        for index, item in enumerate(entries)
+    ]
     if len(set(accessions)) != len(accessions):
         raise PreparationFailure(f"{path}: 'entries' repeats an accession")
     absent = selection.get("declared_absent_accessions", [])
     if not isinstance(absent, list):
         raise PreparationFailure(f"{path}: 'declared_absent_accessions' must be a list")
+    for index, item in enumerate(absent):
+        required_field(
+            item, "accession", str, f"{path} (declared_absent_accessions[{index}])"
+        )
     return selection
 
 
@@ -586,28 +669,48 @@ def build_manifest(
     return manifest
 
 
-def check_reference_directory(outdir: Path) -> dict[str, Any]:
+def check_reference_directory(manifest_path: Path) -> dict[str, Any]:
     """Verify the files of a reference directory against its own manifest."""
 
-    support = load_support_module()
-    manifest_path = outdir / support.REFERENCE_MANIFEST_FILENAME
-    if not manifest_path.is_file():
-        raise PreparationFailure(f"reference manifest not found: {manifest_path}")
     manifest = read_json(manifest_path)
-    for entry in manifest["files"]:
-        path = outdir / str(entry["relative_path"])
+    files = required_field(manifest, "files", list, manifest_path)
+    required_field(manifest, "reference_id", str, manifest_path)
+    for section, keys, expected_type in (
+        ("source", ("release",), str),
+        ("scope", ("kind",), str),
+        ("coverage", COVERAGE_COUNTS, int),
+    ):
+        payload = required_field(manifest, section, dict, manifest_path)
+        for key in keys:
+            required_field(payload, key, expected_type, f"{manifest_path} ({section})")
+
+    seen = set()
+    for index, entry in enumerate(files):
+        location = f"{manifest_path} (files[{index}])"
+        name = required_field(entry, "relative_path", str, location)
+        expected_size = required_field(entry, "size_bytes", int, location)
+        expected_digest = required_field(entry, "sha256", str, location)
+        if name in seen:
+            raise PreparationFailure(f"{location}: duplicate reference file {name}")
+        seen.add(name)
+        path = manifest_path.parent / name
         if not path.is_file():
             raise PreparationFailure(f"reference file not found: {path}")
         size = path.stat().st_size
-        if size != int(entry["size_bytes"]):
+        if size != expected_size:
             raise PreparationFailure(
-                f"{path.name}: size {size} differs from manifest {entry['size_bytes']}"
+                f"{path.name}: size {size} differs from manifest {expected_size}"
             )
         actual = file_digest(path)
-        if actual != entry["sha256"]:
+        if actual != expected_digest:
             raise PreparationFailure(
-                f"{path.name}: sha256 {actual} differs from manifest {entry['sha256']}"
+                f"{path.name}: sha256 {actual} differs from manifest {expected_digest}"
             )
+    missing = FILE_ROLES.keys() - seen
+    if missing:
+        raise PreparationFailure(
+            f"{manifest_path}: missing reference files: {', '.join(sorted(missing))}"
+        )
     return manifest
 
 
@@ -630,9 +733,12 @@ def prepare(args: argparse.Namespace) -> dict[str, Any]:
     descriptor = read_json(args.release_descriptor)
     if args.release_dir is None:
         raise PreparationFailure("--release-dir is required unless --check-only is set")
-    paths = verify_release_members(args.release_dir, descriptor)
+    required_field(descriptor, "release", str, args.release_descriptor)
+    paths = verify_release_members(
+        args.release_dir, descriptor, args.release_descriptor
+    )
     if args.archive is not None:
-        verify_archive(args.archive, descriptor)
+        verify_archive(args.archive, descriptor, args.release_descriptor)
     selection = load_selection(args.selection) if args.selection else None
     watched = (
         [str(item["accession"]) for item in selection["declared_absent_accessions"]]
@@ -645,31 +751,33 @@ def prepare(args: argparse.Namespace) -> dict[str, Any]:
         taxonomy_id=args.taxonomy_id,
         watched_accessions=watched,
     )
-    organism_reference = support.build_reference(
-        entries=release["entries"],
-        canonical_records=release["canonical_records"],
-        isoform_records=release["isoform_records"],
-        taxonomy_id=args.taxonomy_id,
-    )
-    if selection is None:
-        reference = organism_reference
-    else:
-        reference = support.select_entries(
-            organism_reference,
-            [str(item["accession"]) for item in selection["entries"]],
+    with release_input(paths["flat_file"], support):
+        organism_reference = support.build_reference(
+            entries=release["entries"],
+            canonical_records=release["canonical_records"],
+            isoform_records=release["isoform_records"],
+            taxonomy_id=args.taxonomy_id,
         )
-    rendered = {
-        support.SEQUENCES_FILENAME: support.render_fasta(reference.fasta_records),
-        support.ACCESSIONS_FILENAME: support.render_accessions(
-            reference.accession_rows
-        ),
-        support.ANNOTATIONS_FILENAME: support.render_annotations(
-            reference.annotation_rows
-        ),
-        support.PROJECTION_FILENAME: support.render_projection(
-            reference.projection_rows
-        ),
-    }
+    reference = organism_reference
+    if selection is not None:
+        with release_input(args.selection, support):
+            reference = support.select_entries(
+                organism_reference,
+                [item["accession"] for item in selection["entries"]],
+            )
+    with release_input(paths["flat_file"], support):
+        rendered = {
+            support.SEQUENCES_FILENAME: support.render_fasta(reference.fasta_records),
+            support.ACCESSIONS_FILENAME: support.render_accessions(
+                reference.accession_rows
+            ),
+            support.ANNOTATIONS_FILENAME: support.render_annotations(
+                reference.annotation_rows
+            ),
+            support.PROJECTION_FILENAME: support.render_projection(
+                reference.projection_rows
+            ),
+        }
     manifest = build_manifest(
         support=support,
         descriptor=descriptor,
@@ -694,11 +802,13 @@ def prepare(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def check(args: argparse.Namespace) -> dict[str, Any]:
-    manifest = check_reference_directory(args.outdir)
+    manifest_path = args.outdir / load_support_module().REFERENCE_MANIFEST_FILENAME
+    manifest = check_reference_directory(manifest_path)
+    source_location = f"{manifest_path} (source)"
     if args.release_dir is not None:
-        verify_release_members(args.release_dir, manifest["source"])
+        verify_release_members(args.release_dir, manifest["source"], source_location)
     if args.archive is not None:
-        verify_archive(args.archive, manifest["source"])
+        verify_archive(args.archive, manifest["source"], source_location)
     if args.expect_manifest is not None:
         compare_with_expected(manifest, args.expect_manifest)
     return manifest
@@ -708,19 +818,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
     try:
         manifest = check(args) if args.check_only else prepare(args)
-    except PreparationFailure as error:
-        print(f"reference_status=failed reason={error}", file=sys.stderr)
+    except (PreparationFailure, OSError) as error:
+        reason = " ".join(str(error).splitlines())
+        print(f"reference_status=failed reason={reason}", file=sys.stderr)
         return 1
     coverage = manifest["coverage"]
-    print(f"reference_status={'verified' if args.check_only else 'prepared'}")
+    status = "prepared"
+    if args.check_only:
+        status = "self_consistent" if args.expect_manifest is None else "verified"
+    print(f"reference_status={status}")
+    if status == "self_consistent":
+        print("Reference was not compared with a pin.")
     print(f"reference_id={manifest['reference_id']}")
     print(f"release={manifest['source']['release']}")
     print(f"scope={manifest['scope']['kind']}")
-    print(f"entries={coverage['entries']}")
-    print(f"sequence_records={coverage['sequence_records']}")
-    print(f"phospho_annotations={coverage['phospho_annotations']}")
-    print(f"qualifying_annotations={coverage['qualifying_annotations']}")
-    print(f"isoform_projection_segments={coverage['isoform_projection_segments']}")
+    for key in COVERAGE_COUNTS:
+        print(f"{key}={coverage[key]}")
     for entry in manifest["files"]:
         print(f"sha256[{entry['relative_path']}]={entry['sha256']}")
     return 0

@@ -272,6 +272,12 @@ python scripts/active/prepare_uniprot_phosphosite_reference.py --check-only \
 python scripts/active/verify_uniprot_phosphosite_mapping_fixture.py
 ~~~
 
+With the expected manifest above, a successful `--check-only` prints
+`reference_status=verified`. When run without `--expect-manifest`, the command
+checks the prepared files against their local manifest and prints
+`reference_status=self_consistent` followed by
+`Reference was not compared with a pin.`.
+
 ## Run and compare offline
 
 The benchmark blocks socket creation in both modes. The frozen fixture is

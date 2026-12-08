@@ -15,7 +15,7 @@ workflow assertion. Those belong to PHOSPY-UNIPROT-03.
 | `benchmarks/uniprot_phosphosite_mapping/uniprot-release-2026_03.json` | Release descriptor: source locations, licence and checksums of the archive and the three members used. |
 | `benchmarks/uniprot_phosphosite_mapping/human-reference-manifest.json` | Pinned manifest of the whole-organism reference: rules, coverage and the checksum of every prepared file. The files themselves are staged locally. |
 | `tests/fixtures/uniprot_phosphosite_mapping/` | The frozen fixture: reference subset, input tables, expected results, `MANIFEST.json` and `PROVENANCE.md`. |
-| `scripts/active/prepare_uniprot_phosphosite_reference.py` | Builds a reference directory from the staged release, or verifies one by checksum. |
+| `scripts/active/prepare_uniprot_phosphosite_reference.py` | Builds a reference directory from the staged release, checks its file digests, or verifies it against a pin. |
 | `scripts/support/uniprot_reference_preparation.py` | Flat-file parser and table builders used by the script above. |
 | `scripts/active/generate_uniprot_phosphosite_mapping_fixture.py` | Writes the input tables and expected results from the committed reference subset. |
 | `scripts/active/verify_uniprot_phosphosite_mapping_fixture.py` | Re-derives every expected value offline, with code independent of the generator. |
@@ -197,11 +197,16 @@ machine-readable form.
 | Isoform site with no annotation in its own coordinates and outside every projection segment | Not comparable. Outside the denominator. |
 | Accession absent from `accessions.tsv`, or of a class without a sequence | A missing reference entry. Unevaluable. Never counted as disagreement or as a missing annotation. |
 
-Every phospho annotation of every entry in scope is present, in both coordinate
-systems. For a canonical or displayed-isoform site the annotations are those
-with that `sequence_id` and position. For an isoform site they are the
+The reference includes every phospho annotation in supported coordinates for
+each entry in scope. For a canonical or displayed-isoform site the annotations
+are those with that `sequence_id` and position. For an isoform site they are the
 annotations in the isoform's own coordinates together with, inside a projection
 segment, those at the projected canonical position.
+
+Preparation rejects phospho `MOD_RES` features explicitly located on a
+`Sequence=Displayed` isoform. The benchmark stores that sequence under the
+canonical accession and uses canonical-coordinate annotations for displayed
+isoform lookups.
 
 The whole-organism reference can call any accession it does not list "not in
 the reference". A subset cannot: it is complete for its own entries only. The
@@ -269,8 +274,12 @@ python scripts/active/prepare_uniprot_phosphosite_reference.py --check-only \
   --expect-manifest benchmarks/uniprot_phosphosite_mapping/human-reference-manifest.json
 ```
 
-`--check-only` reads nothing but sizes and digests. `--release-dir` and
-`--expect-manifest` are optional.
+`--check-only` checks the prepared files' sizes and digests against the local
+manifest. Adding `--release-dir` checks the staged release members as well.
+Without `--expect-manifest`, a successful run prints
+`reference_status=self_consistent` followed by
+`Reference was not compared with a pin.`. A successful check with a matching
+`--expect-manifest` prints `reference_status=verified`.
 
 ### 3.4 Check or recut the fixture subset
 

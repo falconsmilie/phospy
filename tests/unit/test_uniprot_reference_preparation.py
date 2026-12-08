@@ -499,11 +499,11 @@ def test_rendered_files_are_lf_tables_with_documented_columns(
     assert summary["missing_isoform_sequence_sources"] == {"Not described": 1}
 
 
-def _stage_release(directory: Path) -> dict[str, Any]:
+def _stage_release(directory: Path, *, flat_file: str = FLAT_FILE) -> dict[str, Any]:
     directory.mkdir()
     members = []
     for name, text in (
-        ("uniprot_sprot.dat.gz", FLAT_FILE),
+        ("uniprot_sprot.dat.gz", flat_file),
         ("uniprot_sprot.fasta.gz", CANONICAL_FASTA),
         ("uniprot_sprot_varsplic.fasta.gz", ISOFORM_FASTA),
     ):
@@ -525,6 +525,118 @@ def _stage_release(directory: Path) -> dict[str, Any]:
         "archive": {"name": "none"},
         "members": members,
     }
+
+
+@pytest.mark.parametrize(
+    ("original", "replacement", "reason"),
+    [
+        ("ECO:0007744|PubMed:3", "invalid-evidence", "unrecognised evidence tag"),
+        (
+            "Missing (in isoform 2)",
+            "Unknown (in isoform 2)",
+            "VAR_SEQ note not understood",
+        ),
+        (
+            "FT   MOD_RES         P11111-2:5",
+            "FT   MOD_RES         P11111-1:5",
+            "phospho MOD_RES at P11111-1:5 uses unsupported displayed isoform coordinates",
+        ),
+    ],
+    ids=["evidence-tag", "var-seq-note", "displayed-isoform-mod-res"],
+)
+def test_prepare_script_reports_release_errors(
+    prepare_script: ModuleType,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    original: str,
+    replacement: str,
+    reason: str,
+) -> None:
+    flat_file = FLAT_FILE.replace(original, replacement)
+    release_dir = tmp_path / "release"
+    descriptor = tmp_path / "descriptor.json"
+    descriptor.write_text(
+        json.dumps(_stage_release(release_dir, flat_file=flat_file)), "utf-8"
+    )
+    outdir = tmp_path / "reference"
+    assert (
+        prepare_script.main(
+            [
+                "--release-dir",
+                str(release_dir),
+                "--release-descriptor",
+                str(descriptor),
+                "--outdir",
+                str(outdir),
+            ]
+        )
+        == 1
+    )
+    _assert_failure(capsys, release_dir / "uniprot_sprot.dat.gz", reason)
+    assert not outdir.exists()
+
+
+def _assert_failure(
+    capsys: pytest.CaptureFixture[str], prefix: Path | str, reason: str
+) -> None:
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    (line,) = captured.err.splitlines()
+    assert line.startswith(f"reference_status=failed reason={prefix}")
+    assert reason in line
+
+
+@pytest.mark.parametrize(
+    ("payload", "reason"),
+    [
+        (None, "cannot read JSON"),
+        (b"\xff", "invalid UTF-8"),
+        (b"{", "malformed JSON"),
+        (b"[]", "expected a JSON object"),
+    ],
+    ids=["unreadable", "invalid-encoding", "malformed-json", "non-object"],
+)
+def test_prepare_script_reports_json_input_errors(
+    prepare_script: ModuleType,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    payload: bytes | None,
+    reason: str,
+) -> None:
+    path = tmp_path / "descriptor.json"
+    if payload is not None:
+        path.write_bytes(payload)
+
+    assert (
+        prepare_script.main(
+            ["--outdir", str(tmp_path / "reference"), "--release-descriptor", str(path)]
+        )
+        == 1
+    )
+    _assert_failure(capsys, path, reason)
+
+
+@pytest.mark.parametrize(
+    "keys",
+    [("files",), ("files", 0, "sha256"), ("coverage",), ("coverage", "entries")],
+)
+def test_check_script_reports_missing_manifest_keys(
+    prepare_script: ModuleType,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    keys: tuple[str | int, ...],
+) -> None:
+    path = tmp_path / "reference_manifest.json"
+    frozen = prepare_script.FIXTURE_REFERENCE_DIR / path.name
+    manifest = json.loads(frozen.read_bytes())
+    parent = manifest
+    for key in keys[:-1]:
+        parent = parent[key]
+    del parent[keys[-1]]
+    path.write_text(json.dumps(manifest), "utf-8")
+
+    assert prepare_script.main(["--check-only", "--outdir", str(tmp_path)]) == 1
+    _assert_failure(capsys, path, f"missing required key {keys[-1]!r}")
 
 
 def test_prepare_script_writes_verifies_and_pins_a_reference(
@@ -561,7 +673,7 @@ def test_prepare_script_writes_verifies_and_pins_a_reference(
 
     assert prepare_script.main([*common, "--selection", str(selection_path)]) == 0
 
-    output = capsys.readouterr().out
+    output = capsys.readouterr().out.splitlines()
     assert "reference_status=prepared" in output
     assert "scope=entry_subset" in output
     manifest = json.loads((outdir / "reference_manifest.json").read_text("utf-8"))
@@ -594,9 +706,18 @@ def test_prepare_script_writes_verifies_and_pins_a_reference(
 
     pinned = tmp_path / "pinned.json"
     pinned.write_bytes((outdir / "reference_manifest.json").read_bytes())
-    check = ["--check-only", "--outdir", str(outdir), "--expect-manifest", str(pinned)]
+    check = ["--check-only", "--outdir", str(outdir)]
+    assert prepare_script.main(check) == 0
+    assert capsys.readouterr().out.splitlines()[:2] == [
+        "reference_status=self_consistent",
+        "Reference was not compared with a pin.",
+    ]
+
+    check += ["--expect-manifest", str(pinned)]
     assert prepare_script.main([*check, "--release-dir", str(release_dir)]) == 0
-    assert "reference_status=verified" in capsys.readouterr().out
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == "reference_status=verified"
+    assert "Reference was not compared with a pin." not in lines
 
     # A second build from the same inputs reproduces the pinned manifest.
     rebuilt = [*common, "--selection", str(selection_path)]
@@ -605,7 +726,7 @@ def test_prepare_script_writes_verifies_and_pins_a_reference(
 
     (outdir / "accessions.tsv").write_bytes(b"accession\n")
     assert prepare_script.main(check) == 1
-    assert "accessions.tsv" in capsys.readouterr().err
+    _assert_failure(capsys, "accessions.tsv:", "differs from manifest")
 
 
 def test_prepare_script_rejects_unpinned_inputs(
@@ -637,16 +758,20 @@ def test_prepare_script_rejects_unpinned_inputs(
         ),
         "utf-8",
     )
-    assert prepare_script.main([*arguments, "--selection", str(absent_but_present)])
-    assert "declared absent" in capsys.readouterr().err
+    assert (
+        prepare_script.main([*arguments, "--selection", str(absent_but_present)]) == 1
+    )
+    _assert_failure(capsys, "P33333", "is declared absent")
 
     other_manifest = tmp_path / "other.json"
     other_manifest.write_text(json.dumps({"reference_id": "other"}), "utf-8")
-    assert prepare_script.main([*arguments, "--expect-manifest", str(other_manifest)])
-    assert "differs from" in capsys.readouterr().err
+    assert (
+        prepare_script.main([*arguments, "--expect-manifest", str(other_manifest)]) == 1
+    )
+    _assert_failure(capsys, "reference manifest differs from", str(other_manifest))
     assert not (tmp_path / "reference").exists()
 
     tampered = gzip.compress(FLAT_FILE.replace("TEST5", "TEST6").encode(), mtime=0)
     (release_dir / "uniprot_sprot.dat.gz").write_bytes(tampered)
     assert prepare_script.main(arguments) == 1
-    assert "uniprot_sprot.dat.gz" in capsys.readouterr().err
+    _assert_failure(capsys, "uniprot_sprot.dat.gz:", "differs from pinned")
