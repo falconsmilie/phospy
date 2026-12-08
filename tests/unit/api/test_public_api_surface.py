@@ -23,6 +23,7 @@ import phospy.signalome.config as signalome_config
 
 ROOT = Path(__file__).resolve().parents[3]
 ADR = ROOT / "docs" / "adr" / "adr_0054_public_api_reset_and_compatibility_removal.md"
+MAXQUANT_ADR = ADR.with_name("adr_0056_supported_maxquant_site_table_import.md")
 CONFIG_OWNER_MODULES = (
     evidence_config,
     kinase_activity_config,
@@ -47,11 +48,11 @@ def _adr_root_names() -> tuple[str, ...]:
     return tuple(re.findall(r'"([A-Za-z_][A-Za-z0-9_]*)"', section.group("body")))
 
 
-def _adr_table_names(decision: str) -> tuple[str, ...]:
+def _adr_table_names(decision: str, *, path: Path = ADR) -> tuple[str, ...]:
     names: list[str] = []
-    for line in ADR.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         match = re.match(
-            rf"^\| `([A-Za-z_][A-Za-z0-9_]*)` \| .* \| {decision}(?: |\|)",
+            rf"^\| `([A-Za-z_][A-Za-z0-9_]*)` \| .* \| {decision}[ |]",
             line,
         )
         if match is not None:
@@ -69,11 +70,16 @@ def _wildcard_names(module_name: str) -> set[str]:
     ("module", "expected", "count"),
     (
         (phospy, _adr_root_names(), 0),
-        (ordinary_api, _adr_table_names("Retain ordinary"), 66),
+        (
+            ordinary_api,
+            _adr_table_names("Retain ordinary")
+            + _adr_table_names("Add ordinary", path=MAXQUANT_ADR),
+            67,
+        ),
         (advanced_api, _adr_table_names("Retain advanced"), 126),
     ),
 )
-def test_aggregate_export_sets_match_adr_0054_independently(
+def test_aggregate_export_sets_match_api_decisions_independently(
     module: ModuleType,
     expected: tuple[str, ...],
     count: int,

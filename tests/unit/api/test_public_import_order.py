@@ -33,7 +33,7 @@ import phospy.api.advanced as advanced
 from phospy.datasets.builder import AnalysisReadyDatasetBuilder
 from phospy.signalome.config import SignalomeConfig
 
-assert len(ordinary.__all__) == 66
+assert len(ordinary.__all__) == 67
 assert len(advanced.__all__) == 126
 assert ordinary.AnalysisReadyDatasetBuilder is AnalysisReadyDatasetBuilder
 assert advanced.SignalomeConfig is SignalomeConfig

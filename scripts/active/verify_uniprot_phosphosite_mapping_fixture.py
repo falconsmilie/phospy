@@ -978,6 +978,8 @@ def check_cases(fixture_dir: Path, reference: PinnedReference, report: Report) -
     column_mapping = configuration["column_mapping"]
     if (
         configuration.get("input_layout") != "site_table"
+        or configuration.get("import_routes", {}).get("importer")
+        != "phospy.api.import_maxquant_site_table"
         or column_mapping.get("protein_accession") != "Protein"
         or column_mapping.get("site_position") != "Position"
         or column_mapping.get("amino_acid") != "Amino acid"

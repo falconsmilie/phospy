@@ -74,6 +74,9 @@ from phospy.io.importers.contracts import (
     PhosphositeImportRequest,
     PhosphositeImportResult,
 )
+
+# noinspection PyUnusedImports
+from phospy.io.readers.maxquant import import_maxquant_site_table
 from phospy.kinase.activity.results import KinaseActivityResult
 from phospy.kinase.prediction.results import KinasePredictionResult
 from phospy.kinase.public import KinaseWorkflow

@@ -11,7 +11,7 @@ generated on 2026-12-08 with PhosPy 1.8.1 at revision
 - The provenance records file IDs, URLs, sizes, checksums, runtime dependency versions and both offline comparisons. [Provenance JSON](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json)
 
 Use the recorded revision to reproduce the published baseline digests. The
-current benchmark uses the MaxQuant site-table route with explicit scalar
+current benchmark calls `phospy.api.import_maxquant_site_table` with explicit scalar
 identity and emits site candidates without peptide evidence. [Current benchmark workflow](mapping-benchmark.md#3-what-a-run-does)
 
 ## Results
@@ -70,8 +70,8 @@ the same scientific counts.
 | Passed to builder | 5,047 | The benchmark excluded 2,633 distinct candidates, 2,602 below 0.75 localisation and 37 with several windows, with 6 in both groups |
 | Built with and without FASTA | 5,047 each | 5,047 distinct accession and site pairs mapped to 5,047 site keys in each build, with zero merges, zero unexplained attrition and zero keys without source lineage |
 
-The benchmark supplies an explicit MaxQuant column mapping to
-`MaxQuantPhosphositeImporter` via `phospy.io.readers` and uses the public
+The published baseline supplied an explicit MaxQuant column mapping to
+`MaxQuantPhosphositeImporter` via `phospy.io.readers` and used the public
 `AnalysisReadyDatasetBuilder` in the human site-level lane with linear
 intensities, a localisation threshold of 0.75 and `site_matrix=as_input`.
 The importer constructs the site token from the supplied residue and

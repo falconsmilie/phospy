@@ -91,13 +91,13 @@ dataset. For one table it:
 
 1. Reads the staged table as text and compares every row with the reference.
 2. Excludes, when exclusions apply, unflagged rows with a blank gene name.
-3. Runs `MaxQuantPhosphositeImporter` with `input_layout="site_table"` and
-   explicit `Protein`, `Position`, `Amino acid`, and source `id` mappings.
+3. Calls `phospy.api.import_maxquant_site_table` with explicit `Protein`,
+   `Position`, `Amino acid`, and source `id` mappings.
    The importer removes reverse and contaminant hits and carries the sample
    intensities, `Sequence window`, and `Localization prob` into site candidates.
 4. Excludes, when exclusions apply, candidates whose window contains `;` and
    candidates with localisation below 0.75.
-5. Runs `AnalysisReadyDatasetBuilder` twice on the same rows, once without the
+5. Runs `phospy.api.AnalysisReadyDatasetBuilder` twice on the same rows, once without the
    reference FASTA and once with it at `flank_size=15`.
 6. Compares the identity each boundary carries with the reference, rebuilds
    lineage, and writes the ledger and the summaries.
@@ -106,6 +106,10 @@ When nothing is excluded before the build the request comes from
 `PhosphositeImportResult.to_dataset_build_request`. Otherwise the same fields
 are set on the filtered candidate tables. The report says which route was
 used.
+
+`workflow_configuration.import_routes` records the public importer, result,
+builder and FASTA-stage configuration. The exact column and intensity
+mappings are in `workflow_configuration.column_mapping`. [Public import and builder example](../../docs/importers.md#import-maxquant-phosphosites)
 
 The site-table import produces zero peptide-evidence rows. It retains the full
 supplied window cell and reports the number of retained protein-group rows and
@@ -332,6 +336,7 @@ build.
 
 | Check | Owner | Observed through |
 | --- | --- | --- |
+| Site-table identity selection and retained-row identity and gene validation | PhosPy importer | Import diagnostics or the public exception class and message |
 | Reverse and contaminant rows removed | PhosPy importer | `quality_report` of the import result |
 | Site token form, window alphabet, window centre against the residue, localisation threshold, duplicate site keys, missing window | PhosPy builder | A build failure only |
 | Accession, position, residue and window of each row against the supplied FASTA | PhosPy FASTA stage | `row_diagnostics` in the provenance of the `site_sequence_resolution` stage |
@@ -435,6 +440,14 @@ Missing annotations and insufficient reference information are covered by
 status. The second is unevaluable, outside the denominator and never a
 disagreement.
 
+### Supported MaxQuant route verification
+
+PHOSPY-UNIPROT-07 ran the frozen fixture offline through
+`phospy.api.import_maxquant_site_table`. All 474 checks passed across 35 cases
+in five tables. The main table produced 27 importer candidates and 24 sites
+in each build, with zero unexplained attrition. The independent fixture
+verifier also passed. [Frozen fixture configuration](../../tests/fixtures/uniprot_phosphosite_mapping/expected/expected_results.json)
+
 ### Readiness check on the real dataset
 
 To confirm that the command is ready for PHOSPY-UNIPROT-04, it was run on the
@@ -475,8 +488,6 @@ From the workflow:
 - PhosPy cannot validate or derive a window within 15 residues of a terminus,
   and it looks the accession up by exact text. Terminal sites, displayed
   isoform IDs and secondary accessions are evaluable by the benchmark only.
-- The importer class is reached through the owner-internal module
-  `phospy.io.readers`. The report states this under `import_routes`.
 - Missing intensities arrive as zero. The built dataset is fit for identity
   comparison only.
 

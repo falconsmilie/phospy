@@ -96,7 +96,7 @@ def test_public_inventories_and_owner_identities_are_exact() -> None:
         map(len, (phospy.__all__, phospy.api.__all__, phospy.api.advanced.__all__))
     ) == (
         0,
-        66,
+        67,
         126,
     )
     owner_routes = {

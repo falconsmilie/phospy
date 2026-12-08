@@ -78,6 +78,12 @@ PER_ROW_TABLE_COLUMNS = (
 # it: the benchmark's reference comparison is independent of the workflow.
 CHECK_ATTRIBUTION: tuple[Mapping[str, str], ...] = (
     {
+        "check": "site-table identity selection and retained-row identity and gene validation",
+        "owner": OWNER_IMPORTER,
+        "observed_through": "import diagnostics or the public exception class and message",
+        "reported_in": "workflow.import.reported_by_importer and workflow.import.failure",
+    },
+    {
         "check": "reverse and contaminant rows removed",
         "owner": OWNER_IMPORTER,
         "observed_through": "quality_report of the import result",

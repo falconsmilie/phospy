@@ -8,7 +8,7 @@
       "definitions": []
     },
     "phospy.api": {
-      "count": 66,
+      "count": 67,
       "ordered_names": [
         "AnalysisReadyDatasetBuilder",
         "AnalysisReadyPhosphoDataset",
@@ -75,7 +75,8 @@
         "PhosPyWorkflowError",
         "WorkflowValidationError",
         "WorkflowBoundaryError",
-        "SignalomeScaleError"
+        "SignalomeScaleError",
+        "import_maxquant_site_table"
       ],
       "definitions": [
         {
@@ -472,6 +473,12 @@
           "name": "SignalomeScaleError",
           "runtime_type": "builtins.type",
           "definition": "phospy.signalome.errors:SignalomeScaleError",
+          "kind": "callable_or_type"
+        },
+        {
+          "name": "import_maxquant_site_table",
+          "runtime_type": "builtins.function",
+          "definition": "phospy.io.readers.maxquant:import_maxquant_site_table",
           "kind": "callable_or_type"
         }
       ]

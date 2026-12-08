@@ -364,7 +364,7 @@ original order: `Proteins`, `Positions within proteins`, `Leading proteins`,
 tab-separated UTF-8 with a byte-order mark and LF line endings, and have no
 `Sequence` or `Modified sequence` column.
 
-The workflow requests the MaxQuant site-table route and uses `Protein` and
+The workflow calls `phospy.api.import_maxquant_site_table` and uses `Protein` and
 `Position` for the carried identity. `id` supplies source row lineage and
 `Localization prob` supplies localisation confidence. The import emits site
 candidates without peptide evidence. [Current benchmark workflow](mapping-benchmark.md#3-what-a-run-does)

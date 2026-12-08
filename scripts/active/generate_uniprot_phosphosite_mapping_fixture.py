@@ -209,8 +209,17 @@ WORKFLOW_CONFIGURATION: Mapping[str, Any] = {
     "table_reading": (
         "every column as text, no missing-value inference, UTF-8 with a byte-order mark"
     ),
-    "importer": "MaxQuantPhosphositeImporter with an explicit MaxQuantColumnMapping",
+    "importer": "import_maxquant_site_table with explicit column and intensity mappings",
     "input_layout": "site_table",
+    "import_routes": {
+        "importer": "phospy.api.import_maxquant_site_table",
+        "import_result": "phospy.api.PhosphositeImportResult (public)",
+        "builder": "phospy.api.AnalysisReadyDatasetBuilder (public)",
+        "fasta_stage_configuration": (
+            "phospy.api.advanced.DatasetSiteSequenceResolutionConfig "
+            "(supported advanced)"
+        ),
+    },
     "column_mapping": {
         "protein_accession": "Protein",
         "site_position": "Position",

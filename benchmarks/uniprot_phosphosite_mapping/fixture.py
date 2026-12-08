@@ -64,6 +64,8 @@ _COVER_REJECTED = "rejected_by_phospy"
 _COVER_CARRIED = "carried_through"
 _CONFIGURATION_KEYS = (
     "source",
+    "importer",
+    "import_routes",
     "input_layout",
     "column_mapping",
     "contaminant_policy",

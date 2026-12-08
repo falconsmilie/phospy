@@ -494,7 +494,16 @@ def test_report_states_configuration_inputs_and_check_owners(
         "localisation",
     ):
         assert configuration[key] == assumed[key]
-    assert "owner-internal" in configuration["import_routes"]["importer_class"]
+    assert configuration["import_routes"] == assumed["import_routes"]
+    assert configuration["import_routes"]["importer"] == (
+        "phospy.api.import_maxquant_site_table"
+    )
+    assert any(
+        entry["owner"] == "phospy_importer"
+        and "identity selection" in entry["check"]
+        and "workflow.import.failure" in entry["reported_in"]
+        for entry in scientific["check_attribution"]
+    )
     assert {entry["owner"] for entry in scientific["check_attribution"]} == {
         "benchmark",
         "phospy_builder",

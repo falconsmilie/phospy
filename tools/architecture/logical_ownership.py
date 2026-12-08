@@ -340,6 +340,7 @@ PUBLIC_FACADE_ALLOWED_TARGETS: Mapping[str, frozenset[str]] = {
             "phospy.io.bundles.kinase_library",
             "phospy.io.publishers.workflows",
             "phospy.io.readers.dataset_inputs",
+            "phospy.io.readers.maxquant",
         }
     ),
     "kinase": frozenset(

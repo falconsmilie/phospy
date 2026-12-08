@@ -76,6 +76,7 @@ ORDINARY_PUBLIC_API = (
     "WorkflowValidationError",
     "WorkflowBoundaryError",
     "SignalomeScaleError",
+    "import_maxquant_site_table",
 )
 
 ADVANCED_PUBLIC_API = (

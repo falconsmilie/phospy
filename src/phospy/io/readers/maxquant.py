@@ -6,6 +6,7 @@ import math
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from os import PathLike
 from typing import Literal, cast
 
 import pandas as pd
@@ -325,6 +326,58 @@ class MaxQuantPhosphositeImporter:
             adapter_diagnostics=adapter_diagnostics,
             warnings=filter_warnings + adapter_warnings,
         )
+
+
+def import_maxquant_site_table(
+    source: pd.DataFrame | str | PathLike[str],
+    *,
+    column_mapping: Mapping[str, str] | None = None,
+    intensity_columns: Mapping[str, str] | Sequence[str] | None = None,
+    contaminant_policy: str = MAXQUANT_FLAG_POLICY_REMOVE,
+    reverse_policy: str = MAXQUANT_FLAG_POLICY_REMOVE,
+    localisation_confidence_scale: str = "probability",
+    source_name: str = "maxquant",
+) -> PhosphositeImportResult:
+    """Import a MaxQuant phosphosite table for the site-level dataset builder.
+
+    Standard MaxQuant headers are inferred. Override source headers by role,
+    for example with ``{"protein_accession": "Protein", "site_position":
+    "Position"}``. Pass intensity headers as a sequence or as a mapping from
+    headers to PhosPy sample IDs. The result carries site candidates and the
+    import quality report.
+    """
+    if column_mapping is not None and not isinstance(column_mapping, Mapping):
+        raise PhosPyInputError("MaxQuant site-table column_mapping must be a mapping")
+    overrides = {} if column_mapping is None else dict(column_mapping)
+    mapping = MaxQuantColumnMapping(
+        protein_accession=overrides.pop("protein_accession", None),
+        site_position=overrides.pop("site_position", None),
+        group_proteins=overrides.pop("group_proteins", None),
+        group_positions=overrides.pop("group_positions", None),
+        leading_proteins=overrides.pop("leading_proteins", None),
+        amino_acid=overrides.pop("amino_acid", None),
+        modified_site=overrides.pop("modified_site", None),
+        gene_symbol=overrides.pop("gene_symbol", None),
+        localisation_confidence=overrides.pop("localisation_confidence", None),
+        site_sequence=overrides.pop("site_sequence", None),
+        row_id=overrides.pop("row_id", None),
+        potential_contaminant=overrides.pop("potential_contaminant", None),
+        reverse=overrides.pop("reverse", None),
+        intensity_columns=intensity_columns,
+    )
+    if overrides:
+        names = ", ".join(sorted(repr(name) for name in overrides))
+        raise PhosPyInputError(f"Unsupported MaxQuant site-table column roles: {names}")
+    request = MaxQuantPhosphositeImportRequest(
+        source=source,
+        column_mapping=mapping,
+        contaminant_policy=contaminant_policy,
+        reverse_policy=reverse_policy,
+        localisation_confidence_scale=localisation_confidence_scale,
+        source_name=source_name,
+        input_layout="site_table",
+    )
+    return MaxQuantPhosphositeImporter().run(request)
 
 
 def _resolve_maxquant_columns(
@@ -1543,4 +1596,5 @@ __all__ = [
     "MaxQuantColumnMapping",
     "MaxQuantPhosphositeImportRequest",
     "MaxQuantPhosphositeImporter",
+    "import_maxquant_site_table",
 ]

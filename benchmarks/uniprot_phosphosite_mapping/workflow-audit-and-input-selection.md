@@ -9,6 +9,11 @@ the dataset and the conventions the benchmark will use. It contains no
 benchmark code and no packaged reference. Those belong to PHOSPY-UNIPROT-02,
 -03 and -04.
 
+PHOSPY-UNIPROT-07 subsequently moved both benchmark modes to
+`phospy.api.import_maxquant_site_table` with an explicit scalar identity
+mapping. Sections 1 and 3 record the entry points and behaviour observed at
+the audited revision. [Current benchmark workflow](mapping-benchmark.md#3-what-a-run-does)
+
 The counts quoted here are audit observations. They were produced with
 throwaway scripts that are not part of the repository, and they show that the
 selected inputs are usable. They are not the recorded baseline, which
@@ -63,12 +68,11 @@ all in the owner-internal package `phospy.io.readers`.
 | `AnalysisReadyDatasetBuilder`, `DatasetBuildRequest`, `AnalysisReadyPhosphoDataset`, `DatasetPreprocessingConfig`, `DatasetLocalisationConfig`, `Organism` | `phospy.api` | Supported public contract. |
 | `DatasetSiteSequenceResolutionConfig`, `DatasetSiteMatrixConfig` | `phospy.api.advanced` | Supported advanced configuration. |
 
-The benchmark therefore has to import the importer class from
+At the audited revision the benchmark had to import the importer class from
 `phospy.io.readers`. That matches existing benchmark scripts, which already
 import owner modules, and `tests/unit/test_benchmark_scripts_smoke.py` treats
-`phospy` as a local import root. The benchmark report must state that the
-importer class was reached through an owner-internal module while the request
-handoff, the result object and the builder are public.
+`phospy` as a local import root. The original report recorded the internal
+importer route and the public result and builder handoff.
 
 `MaxQuantPhosphositeImporter.run` takes its own request type rather than
 `PhosphositeImportRequest`. It satisfies the protocol's method name and returns

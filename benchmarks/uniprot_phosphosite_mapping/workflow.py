@@ -1,10 +1,7 @@
 """Run the selected public PhosPy workflow and record what it exposes.
 
-The request objects are described in ``mapping-benchmark.md``, section 3.
-The importer class is reached through the owner-internal module
-``phospy.io.readers``, because no supported aggregate exports a concrete
-importer. The request handoff, the result object, the builder and its
-configuration are public.
+The supported site-table import and dataset build are described in
+``mapping-benchmark.md``, section 3.
 
 PhosPy is fail-closed: one rejected row fails a whole import or build, and the
 rejection is observable only as an exception. The exception class and message
@@ -33,13 +30,9 @@ from phospy.api import (
     PhosPyReferenceError,
     PhosPyValidationError,
     UnsupportedInputFormatError,
+    import_maxquant_site_table,
 )
 from phospy.api.advanced import DatasetSiteSequenceResolutionConfig
-from phospy.io.readers import (
-    MaxQuantColumnMapping,
-    MaxQuantPhosphositeImporter,
-    MaxQuantPhosphositeImportRequest,
-)
 
 from .staged_table import TABLE_READING
 
@@ -223,13 +216,10 @@ def describe_configuration(*, flank: int) -> dict[str, Any]:
             "benchmarks/uniprot_phosphosite_mapping/mapping-benchmark.md, section 3"
         ),
         "table_reading": TABLE_READING,
-        "importer": "MaxQuantPhosphositeImporter with an explicit MaxQuantColumnMapping",
+        "importer": "import_maxquant_site_table with explicit column and intensity mappings",
         "input_layout": INPUT_LAYOUT,
         "import_routes": {
-            "importer_class": (
-                "phospy.io.readers (owner-internal module; no supported aggregate "
-                "exports a concrete importer)"
-            ),
+            "importer": "phospy.api.import_maxquant_site_table",
             "import_result": "phospy.api.PhosphositeImportResult (public)",
             "builder": "phospy.api.AnalysisReadyDatasetBuilder (public)",
             "fasta_stage_configuration": (
@@ -270,27 +260,15 @@ def describe_configuration(*, flank: int) -> dict[str, Any]:
 def run_import(table: pd.DataFrame) -> ImportObservation:
     """Run the site-table importer on the rows handed to it."""
 
-    request = MaxQuantPhosphositeImportRequest(
-        source=table,
-        column_mapping=MaxQuantColumnMapping(
-            protein_accession=COLUMN_MAPPING["protein_accession"],
-            site_position=COLUMN_MAPPING["site_position"],
-            amino_acid=COLUMN_MAPPING["amino_acid"],
-            row_id=COLUMN_MAPPING["row_id"],
-            gene_symbol=COLUMN_MAPPING["gene_symbol"],
-            localisation_confidence=COLUMN_MAPPING["localisation_confidence"],
-            site_sequence=COLUMN_MAPPING["site_sequence"],
-            potential_contaminant=COLUMN_MAPPING["potential_contaminant"],
-            reverse=COLUMN_MAPPING["reverse"],
-            intensity_columns=list(INTENSITY_COLUMNS),
-        ),
-        contaminant_policy=CONTAMINANT_POLICY,
-        reverse_policy=REVERSE_POLICY,
-        localisation_confidence_scale=LOCALISATION_SCALE,
-        input_layout=INPUT_LAYOUT,
-    )
     try:
-        result = MaxQuantPhosphositeImporter().run(request)
+        result = import_maxquant_site_table(
+            table,
+            column_mapping=COLUMN_MAPPING,
+            intensity_columns=INTENSITY_COLUMNS,
+            contaminant_policy=CONTAMINANT_POLICY,
+            reverse_policy=REVERSE_POLICY,
+            localisation_confidence_scale=LOCALISATION_SCALE,
+        )
     except PhosPyError as error:
         return ImportObservation(
             outcome=IMPORT_FAILS,

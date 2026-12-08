@@ -60,6 +60,7 @@ contains the formal public-surface decision.
 
 | Task | Request | Builder or Workflow | Result |
 | --- | --- | --- | --- |
+| Import a MaxQuant site table | Input table or path plus optional column settings | `import_maxquant_site_table` | `PhosphositeImportResult` |
 | Prepare data | `DatasetBuildRequest` | `AnalysisReadyDatasetBuilder` | `AnalysisReadyPhosphoDataset` |
 | Compare conditions | `DifferentialAnalysisRequest` | `DifferentialAnalysisWorkflow` | `DifferentialAnalysisResult` |
 | Test set overlap | `EnrichmentWorkflowRequest` | `EnrichmentWorkflow` | `EnrichmentWorkflowResult` |

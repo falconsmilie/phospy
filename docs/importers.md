@@ -16,15 +16,14 @@ experimental design.
 
 ## Choose an Import Route
 
-The supported public importer surface is the `PhosphositeImporter` protocol and
-its `PhosphositeImportRequest` and `PhosphositeImportResult` contracts, exported
-from `phospy.api`. Concrete reader classes are not re-exported through that
-aggregate. Integrations may implement the protocol while keeping dataset
-construction behind the public builder.
+Use `phospy.api.import_maxquant_site_table` for MaxQuant phosphosite site
+tables. Integrations for other formats can implement the `PhosphositeImporter`
+protocol with the `PhosphositeImportRequest` and `PhosphositeImportResult`
+contracts from `phospy.api` and hand the result to the public builder.
 
 Current implementations cover:
 
-- `MaxQuantPhosphositeImporter` for supported MaxQuant phosphosite exports;
+- `import_maxquant_site_table` for MaxQuant phosphosite site tables;
 - `FragPipePTMProphetImporter` for supported FragPipe/Philosopher tables with
   PTMProphet localisation evidence; and
 - `MappedPhosphositeTableImporter` for explicitly mapped compatible tables.
@@ -115,13 +114,55 @@ Common warnings mean:
 
 ## Import MaxQuant Phosphosites
 
+Pass the path to a `Phospho (STY)Sites.txt` export or a pandas DataFrame with
+those headers. The importer returns `PhosphositeImportResult`.
+
+```python
+from phospy.api import (
+    AnalysisReadyDatasetBuilder,
+    Organism,
+    PhosphositeImportResult,
+    import_maxquant_site_table,
+)
+
+result: PhosphositeImportResult = import_maxquant_site_table("Phospho (STY)Sites.txt")
+dataset = AnalysisReadyDatasetBuilder().run(
+    result.to_dataset_build_request(
+        organism=Organism.HUMAN,
+        input_intensity_scale="linear",
+    )
+)
+```
+
+For a table with scalar coordinates, you can supply the identity and source ID
+explicitly. `intensity_columns` accepts a sequence of source headers or a
+mapping from source headers to sample IDs. The benchmark supplies its eight
+intensity headers and explicitly maps its site-table columns.
+
+```python
+result = import_maxquant_site_table(
+    "Phospho (STY)Sites.txt",
+    column_mapping={
+        "protein_accession": "Protein",
+        "site_position": "Position",
+        "row_id": "id",
+    },
+    intensity_columns={"Intensity A1.1": "A1.1", "Intensity A1.2": "A1.2"},
+    contaminant_policy="remove",
+    reverse_policy="remove",
+    localisation_confidence_scale="probability",
+)
+```
+
 The MaxQuant reader recognises genuine `Phospho (STY)Sites.txt` exports from
 their identity headers. The default schema uses `Amino acid`, `Gene names`,
 `Localization prob` or `Phospho (STY) Probabilities`, and sample intensity
 columns such as `Intensity Control`. The reader uses `id` for source row
 identity when present and carries `Sequence window` into site metadata.
-The column mappings and concrete reader classes are IO-owned implementation
-details. Integrations expose the public `PhosphositeImporter` contract.
+Set `source_name` to supply a provenance label. Other column roles accepted
+by `column_mapping` are `amino_acid`, `modified_site`, `gene_symbol`,
+`localisation_confidence`, `site_sequence`, `potential_contaminant` and
+`reverse`, plus the group identity roles below.
 
 The reader selects one identity rule for the table.
 
@@ -129,7 +170,7 @@ The reader selects one identity rule for the table.
 | --- | --- |
 | `Protein` and `Position` with `Amino acid` | Use the scalar pair, even when it differs from the first group member. Each retained row must supply one accession, one positive one-based position, and one S, T, or Y residue. |
 | `Proteins`, `Positions within proteins`, `Leading proteins`, and `Amino acid` | Pair the group lists by index. Use the first leading accession and its matching position, preserving isoform suffixes. A blank leading field selects the first group member. |
-| Reduced or custom site table | Set `input_layout="site_table"`. Use `protein_accession` and `site_position` mappings for custom scalar headers or `group_proteins` and `group_positions` for custom group lists. An absent leading column selects the first group member. Use `leading_proteins` to map a custom leading column. |
+| Reduced or custom site table | Use `protein_accession` and `site_position` mappings for custom scalar headers or `group_proteins` and `group_positions` for custom group lists. An absent leading column selects the first group member. Use `leading_proteins` to map a custom leading column. |
 
 A partially supplied scalar pair, misaligned group lists, invalid identity
 values, and missing or conflicting coordinates for the selected leading
@@ -149,8 +190,7 @@ The MaxQuant adapter parses probability strings such as `S(0.95)`.
 If you map a score-like column, it must already be threshold-ready on the
 configured scale.
 
-Quantification depth is opt-in. MaxQuant imports do not infer PSM or peptide
-counts from arbitrary numeric columns. To emit the shared
+Quantification depth is opt-in in the owner-internal MaxQuant reader. To emit the shared
 `quantification_depth` metadata column, set both
 `MaxQuantColumnMapping.quantification_depth` and
 `MaxQuantColumnMapping.quantification_depth_kind`. Supported depth kinds match
@@ -179,12 +219,17 @@ counts rows with more than one distinct nonblank window. The site-level builder
 rejects delimiter-separated windows. The UniProtKB benchmark counts and
 excludes blank-gene rows before import and excludes delimiter-separated windows
 and candidates below its localisation threshold before build.
+The importer owns identity validation, flag handling and localisation parsing.
+The builder owns site-key uniqueness, window validity and threshold enforcement.
+The benchmark records its exclusions and independent reference checks in
+`check_attribution`. [Benchmark workflow](../benchmarks/uniprot_phosphosite_mapping/mapping-benchmark.md#6-who-performs-each-check)
 
 Diagnostics and the quality report record the resolved columns, the identity
 rule, and retained protein-group and multiple-window counts. The importer
 generates protein/site-scoped row IDs when a source ID column is unavailable.
 
-Caller-shaped peptide tables can supply an actual peptide sequence and either
+The owner-internal MaxQuant reader also handles caller-shaped peptide tables
+that supply an actual peptide sequence and either
 explicit modified-site tokens or matched residue and position lists. Every
 position needs its own residue. Use `input_layout="peptide_evidence"` to
 select this route explicitly. The peptide-evidence lane can split a multi-site

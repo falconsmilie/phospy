@@ -8,6 +8,7 @@
 - **Date:** 26 September 2026
 - **Accepted:** 26 September 2026
 - **Amended:** 30 October 2026 by ADR-0055
+- **Extended:** 8 December 2026 by [ADR-0056](adr_0056_supported_maxquant_site_table_import.md)
 - **Decision type:** API and compatibility governance
 - **Evidence base:** Source snapshot `138b7764bcb75bc3506dc58cdd2d8b044cf70d4c` (PhosPy 1.7.6)
 - **Related decision:** ADR-0053, Domain-First Capability Architecture and Dependency Governance
