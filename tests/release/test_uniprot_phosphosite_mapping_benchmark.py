@@ -537,11 +537,12 @@ def test_identical_inputs_reproduce_the_scientific_output(
 
 
 def test_dataset_mode_uses_the_same_logic_as_the_fixture(
-    benchmark: ModuleType, scientific: dict[str, Any]
+    benchmark: ModuleType, scientific: dict[str, Any], tmp_path: Path
 ) -> None:
+    reference_dir = FIXTURE_DIR / "reference"
     result = benchmark.run_dataset(
         input_path=FIXTURE_DIR / MAIN_TABLE,
-        reference_directory=FIXTURE_DIR / "reference",
+        reference_directory=reference_dir,
         table_id="main",
         per_row_records="include",
     )
@@ -556,18 +557,98 @@ def test_dataset_mode_uses_the_same_logic_as_the_fixture(
     )
     assert dataset["inputs"]["staged_table"]["file_name"] == "phospho_sty_sites.txt"
 
-    omitted = benchmark.run_dataset(
-        input_path=FIXTURE_DIR / MAIN_TABLE,
-        reference_directory=FIXTURE_DIR / "reference",
-        table_id="main",
+    manifest_path = reference_dir / "reference_manifest.json"
+    expected_manifest = tmp_path / manifest_path.name
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    expected_manifest.write_text(
+        json.dumps(manifest, sort_keys=True, separators=(",", ":")), encoding="utf-8"
     )
-    assert "rows" not in omitted.report["scientific_output"]["tables"][0]
+    report_path = tmp_path / "dataset.json"
+    rows_path = tmp_path / "dataset-rows.tsv"
+    exit_code = benchmark.main(
+        [
+            "--input",
+            str(FIXTURE_DIR / MAIN_TABLE),
+            "--reference-dir",
+            str(reference_dir),
+            "--expected-reference-manifest",
+            str(expected_manifest),
+            "--table-id",
+            "main",
+            "--report-path",
+            str(report_path),
+            "--rows-table",
+            str(rows_path),
+        ]
+    )
+
+    assert exit_code == 0
+    omitted = json.loads(report_path.read_text(encoding="utf-8"))
+    assert "rows" not in omitted["scientific_output"]["tables"][0]
     assert (
-        omitted.report["scientific_output_sha256"]
-        == (result.report["scientific_output_sha256"])
+        omitted["scientific_output_sha256"] == result.report["scientific_output_sha256"]
     )
-    assert omitted.per_row_table == result.per_row_table
-    assert len(omitted.per_row_table.splitlines()) == 31
+    rows = rows_path.read_text(encoding="utf-8")
+    assert rows == result.per_row_table
+    assert len(rows.splitlines()) == 31
+
+
+@pytest.mark.parametrize(
+    ("change", "diagnostic"),
+    [
+        ("terminal-padding", "in conventions"),
+        ("declared-absent", "in scope"),
+        ("sequence-bytes", "sequences.fasta does not match the reference manifest"),
+    ],
+)
+def test_dataset_cli_rejects_changed_reference_before_workflow(
+    benchmark: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    change: str,
+    diagnostic: str,
+) -> None:
+    original = FIXTURE_DIR / "reference"
+    reference = Path(shutil.copytree(original, tmp_path / "reference"))
+    expected_manifest = original / "reference_manifest.json"
+    if change == "sequence-bytes":
+        fasta = reference / "sequences.fasta"
+        fasta.write_bytes(fasta.read_bytes().replace(b"sp|", b"xx|", 1))
+    else:
+        manifest = json.loads(expected_manifest.read_text(encoding="utf-8"))
+        if change == "terminal-padding":
+            manifest["conventions"]["sequence_window"]["terminal_padding"] = "-"
+        else:
+            manifest["scope"]["declared_absent_accessions"] = []
+        (reference / expected_manifest.name).write_text(
+            json.dumps(manifest), encoding="utf-8"
+        )
+
+    def unexpected_workflow(**_kwargs: Any) -> None:
+        pytest.fail("the workflow ran with a changed reference")
+
+    monkeypatch.setitem(
+        vars(benchmark), "dataset_scientific_output", unexpected_workflow
+    )
+    exit_code = benchmark.main(
+        [
+            "--input",
+            str(FIXTURE_DIR / MAIN_TABLE),
+            "--reference-dir",
+            str(reference),
+            "--expected-reference-manifest",
+            str(expected_manifest),
+            "--no-report",
+        ]
+    )
+
+    assert exit_code == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    error = str(captured.err)
+    assert error.startswith("benchmark_error=")
+    assert diagnostic in error
 
 
 def test_a_coordinate_error_introduced_into_the_input_is_detected(

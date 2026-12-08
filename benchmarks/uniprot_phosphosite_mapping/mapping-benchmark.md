@@ -59,7 +59,7 @@ python benchmarks/measure_uniprot_phosphosite_mapping.py \
 | `--input`, `--reference-dir` | The staged site table and the reference directory. Required without `--fixture`. |
 | `--table-id` | Label for the table in the report. Defaults to `staged_table`. |
 | `--expected-input-sha256` | Stop unless the staged table has this SHA-256. |
-| `--expected-reference-manifest` | Stop unless the reference files are those the given manifest pins. |
+| `--expected-reference-manifest` | Require the complete parsed staged reference manifest to match the given manifest before running the workflow. |
 | `--report-path` | Where to write the JSON report. Defaults to `benchmarks/reports/uniprot-phosphosite-mapping-<mode>.json`, which git ignores. |
 | `--no-report` | Print the metrics and write nothing. |
 | `--per-row-records` | `include` or `omit` the full per-row records in the written report. Defaults to `include` with `--fixture` and `omit` otherwise. |
@@ -69,17 +69,21 @@ python benchmarks/measure_uniprot_phosphosite_mapping.py \
 | ---: | --- |
 | 0 | The run completed. With `--fixture`, every assertion passed. |
 | 1 | `--fixture` only: at least one assertion failed. The report lists each under `fixture_verification.failed_checks`. |
-| 2 | The input or the reference could not be used: a missing file, a checksum mismatch, an unreadable table, or an unknown accession in a subset reference. The message is printed as `benchmark_error=...`. |
+| 2 | The input or reference could not be used because a file was missing, a checksum or manifest differed, the table was unreadable, or the subset reference could not classify an accession. The message is printed as `benchmark_error=...`. |
 
 A dataset run exits 0 whatever it observes. It sets no pass threshold on
 agreement or coverage.
 
 The command prints `key=value` metrics. The run opens no network connection:
 socket creation is replaced by a function that raises for its whole duration,
-and the metrics include `network_access=blocked`. The reference files are used
-only after their size and SHA-256 match the reference manifest. In fixture mode
+and the metrics include `network_access=blocked`. With
+`--expected-reference-manifest`, all parsed JSON contents must match, including
+scope and declared absent accessions, conventions, provenance, and file metadata.
+Equivalent JSON formatting is accepted. A mismatch reports the differing
+top-level fields and stops the run before import. Reference files are verified
+against the sizes and SHA-256 digests in the staged manifest. In fixture mode
 the input tables, the expected results and the reference manifest must also
-match the fixture's `MANIFEST.json`.
+match the checksums in the fixture's `MANIFEST.json`.
 
 ## 3. What a run does
 

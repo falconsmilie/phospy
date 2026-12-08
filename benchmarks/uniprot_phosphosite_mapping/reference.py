@@ -265,16 +265,19 @@ class PinnedReference:
         }
 
 
-def load_reference(directory: Path) -> PinnedReference:
-    """Verify and index a reference directory."""
+def load_reference(
+    directory: Path, *, expected_manifest_path: Path | None = None
+) -> PinnedReference:
+    """Verify and index a reference directory, optionally against a manifest pin."""
 
     if not directory.is_dir():
         raise PinnedReferenceError(f"reference directory not found: {directory}")
     manifest_path = directory / MANIFEST_FILE_NAME
     if not manifest_path.is_file():
         raise PinnedReferenceError(f"reference manifest not found: {manifest_path}")
-    manifest_bytes = manifest_path.read_bytes()
-    manifest = json.loads(manifest_bytes.decode("utf-8"))
+    manifest, manifest_bytes = _read_manifest(manifest_path)
+    if expected_manifest_path is not None:
+        _require_matching_manifest(manifest, expected_manifest_path)
     if manifest.get("manifest_schema_version") != MANIFEST_SCHEMA_VERSION:
         raise PinnedReferenceError(
             "unsupported reference manifest schema: "
@@ -300,7 +303,7 @@ def load_reference(directory: Path) -> PinnedReference:
     scope_kind = scope.get("kind")
     if scope_kind not in (SCOPE_ORGANISM, SCOPE_ENTRY_SUBSET):
         raise PinnedReferenceError(f"unsupported reference scope: {scope_kind!r}")
-    declared_absent = frozenset(
+    declared_absent: frozenset[str] = frozenset(
         entry["accession"]
         for entry in scope.get("declared_absent_accessions", ())
         if entry.get("absent_from_organism_reference", True) is True
@@ -327,33 +330,37 @@ def load_reference(directory: Path) -> PinnedReference:
     )
 
 
-def require_same_pinned_files(
-    reference: PinnedReference, expected_manifest_path: Path
-) -> None:
-    """Require the loaded reference to be the one a committed manifest pins."""
+def _read_manifest(path: Path) -> tuple[dict[str, Any], bytes]:
+    try:
+        data = path.read_bytes()
+        manifest = json.loads(data.decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise PinnedReferenceError(
+            f"cannot read reference manifest {path}: {error}"
+        ) from error
+    if not isinstance(manifest, dict):
+        raise PinnedReferenceError(
+            f"reference manifest {path} must contain a JSON object"
+        )
+    return manifest, data
 
-    expected = json.loads(expected_manifest_path.read_text(encoding="utf-8"))
-    expected_files = {
-        entry["relative_path"]: entry["sha256"] for entry in expected["files"]
-    }
-    observed_files = {
-        str(identity["relative_path"]): identity["sha256"]
-        for identity in reference.file_identities
-    }
-    if reference.manifest.get("reference_id") != expected.get("reference_id"):
-        raise PinnedReferenceError(
-            f"reference_id {reference.manifest.get('reference_id')!r} differs from "
-            f"the expected {expected.get('reference_id')!r}"
-        )
-    if observed_files != expected_files:
-        differing = sorted(
-            name
-            for name in observed_files.keys() | expected_files.keys()
-            if observed_files.get(name) != expected_files.get(name)
-        )
-        raise PinnedReferenceError(
-            "reference files differ from the expected manifest: " + ", ".join(differing)
-        )
+
+def _require_matching_manifest(
+    manifest: Mapping[str, Any], expected_manifest_path: Path
+) -> None:
+    expected, _ = _read_manifest(expected_manifest_path)
+    if manifest == expected:
+        return
+    missing = object()
+    differing = sorted(
+        key
+        for key in manifest.keys() | expected.keys()
+        if manifest.get(key, missing) != expected.get(key, missing)
+    )
+    raise PinnedReferenceError(
+        f"reference manifest differs from {expected_manifest_path} "
+        f"in {', '.join(differing)}"
+    )
 
 
 def _read_pinned_file(

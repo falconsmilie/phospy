@@ -36,7 +36,6 @@ from uniprot_phosphosite_mapping.reference import (  # noqa: E402
     ReferenceScopeError,
     WindowConvention,
     load_reference,
-    require_same_pinned_files,
 )
 from uniprot_phosphosite_mapping.report import (  # noqa: E402
     ROWS_INCLUDED,
@@ -712,21 +711,23 @@ def test_reference_loader_rejects_a_file_the_manifest_does_not_pin(
         load_reference(directory)
 
 
-def test_reference_can_be_required_to_be_the_one_a_manifest_pins(
-    tmp_path: Path,
+@pytest.mark.parametrize(
+    ("field", "value"), [("sha256", "0" * 64), ("record_count", 0)]
+)
+def test_reference_pin_rejects_changed_file_metadata(
+    tmp_path: Path, field: str, value: str | int
 ) -> None:
     directory = _write_reference(tmp_path / "reference")
-    loaded = load_reference(directory)
     manifest_path = directory / "reference_manifest.json"
 
-    require_same_pinned_files(loaded, manifest_path)
-
     other = json.loads(manifest_path.read_text(encoding="utf-8"))
-    other["files"][0]["sha256"] = "0" * 64
+    other["files"][0][field] = value
     other_path = tmp_path / "other_manifest.json"
     other_path.write_text(json.dumps(other), encoding="utf-8")
-    with pytest.raises(PinnedReferenceError, match="sequences.fasta"):
-        require_same_pinned_files(loaded, other_path)
+    with pytest.raises(
+        PinnedReferenceError, match="reference manifest differs .* in files"
+    ):
+        load_reference(directory, expected_manifest_path=other_path)
 
 
 def test_lineage_is_rebuilt_from_the_carried_identity() -> None:

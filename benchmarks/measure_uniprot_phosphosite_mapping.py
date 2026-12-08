@@ -49,7 +49,6 @@ from uniprot_phosphosite_mapping.fixture import (
 from uniprot_phosphosite_mapping.reference import (
     PinnedReferenceError,
     load_reference,
-    require_same_pinned_files,
 )
 from uniprot_phosphosite_mapping.report import (
     BENCHMARK_NAME,
@@ -117,9 +116,9 @@ def run_dataset(
                 f"staged input table has sha256 {observed}, expected "
                 f"{expected_input_sha256.lower()}"
             )
-    reference = load_reference(reference_directory)
-    if expected_reference_manifest is not None:
-        require_same_pinned_files(reference, expected_reference_manifest)
+    reference = load_reference(
+        reference_directory, expected_manifest_path=expected_reference_manifest
+    )
     scientific_output = dataset_scientific_output(
         input_path=input_path,
         reference=reference,
@@ -258,9 +257,8 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         "--expected-reference-manifest",
         type=Path,
         help=(
-            "stop unless the reference files are those this manifest pins, for "
-            "example benchmarks/uniprot_phosphosite_mapping/"
-            "human-reference-manifest.json"
+            "require the complete parsed staged reference manifest to match this "
+            "JSON manifest (reference files are also checked by size and SHA-256)"
         ),
     )
     parser.add_argument(
