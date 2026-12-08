@@ -32,6 +32,14 @@
       "sha256": "eb6c1a9797214c3ad2eb203ae59834e5dbef76d06df65e903859f3b10f264fd1"
     },
     {
+      "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_label_free.txt",
+      "sha256": "e5e7754d6be15fb7ffcfd3c6248558212c596fce44fc2870b7b49d7ed86ef20d"
+    },
+    {
+      "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_labelled.txt",
+      "sha256": "b7d4c2c57e14da8883c9d6e68eecfc13b9c65d9b763265671190bc6a06e8dd83"
+    },
+    {
       "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_multisite.txt",
       "sha256": "0d3bc433ed98e50a0831445d64d50f0232c7106e27a49c8df516f40ad17672bc"
     },
@@ -62,6 +70,8 @@
       "contaminant and reverse filtering or flagging",
       "raw/LFQ intensity ambiguity",
       "LFQ-only intensity detection",
+      "per-experiment intensity inference with multiplicity columns excluded",
+      "summed and label-resolved intensity ambiguity",
       "protein group and gene symbol diagnostics",
       "localisation probability normalization"
     ],

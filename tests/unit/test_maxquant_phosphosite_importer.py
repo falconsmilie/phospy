@@ -691,6 +691,62 @@ def test_maxquant_mixed_raw_and_lfq_detection_requires_explicit_mapping() -> Non
         )
 
 
+def test_maxquant_infers_one_per_experiment_family_without_multiplicity() -> None:
+    result = MaxQuantPhosphositeImporter().run(
+        MaxQuantPhosphositeImportRequest(source=_site_fixture("label_free"))
+    )
+
+    assert result.sample_column_mapping == {
+        "Intensity A1.1": "A1.1",
+        "Intensity A1.2": "A1.2",
+    }
+    diagnostics = result.diagnostics["maxquant"]
+    assert isinstance(diagnostics, Mapping)
+    assert diagnostics["excluded_multiplicity_columns"] == 6
+    maxquant = result.quality_report.format_specific["maxquant"]
+    assert isinstance(maxquant, Mapping)
+    assert maxquant["excluded_multiplicity_columns"] == 6
+
+
+def test_maxquant_multiplicity_only_table_has_no_inferred_samples() -> None:
+    source = _site_fixture("label_free").drop(
+        columns=["Intensity A1.1", "Intensity A1.2"]
+    )
+
+    with pytest.raises(PhosPyInputError, match="could not infer intensity columns"):
+        MaxQuantPhosphositeImporter().run(MaxQuantPhosphositeImportRequest(source))
+
+
+def test_maxquant_detects_labels_only_with_both_same_prefix_headers() -> None:
+    source = (
+        _site_fixture("labelled")
+        .loc[
+            :,
+            [
+                "Protein",
+                "Position",
+                "Amino acid",
+                "Gene names",
+                "Localization prob",
+                "Intensity L",
+                "Intensity L A1.1",
+                "Intensity A1.1",
+            ],
+        ]
+        .rename(columns={"Intensity A1.1": "LFQ intensity A1.1"})
+    )
+
+    result = MaxQuantPhosphositeImporter().run(MaxQuantPhosphositeImportRequest(source))
+    assert result.phospho_matrix_candidate.columns.tolist() == ["L", "L A1.1", "A1.1"]
+
+    source = source.rename(columns={"LFQ intensity A1.1": "Intensity A1.1"})
+    with pytest.raises(
+        PhosPyInputError,
+        match="summed per-experiment: 1, label-total: 1, label-by-experiment: 1",
+    ):
+        MaxQuantPhosphositeImporter().run(MaxQuantPhosphositeImportRequest(source))
+
+
 def test_maxquant_localisation_probability_strings_become_threshold_ready_numeric() -> (
     None
 ):

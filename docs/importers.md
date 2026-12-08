@@ -117,6 +117,10 @@ Common warnings mean:
 Pass the path to a `Phospho (STY)Sites.txt` export or a pandas DataFrame with
 those headers. The importer returns `PhosphositeImportResult`.
 
+The default call below requires a gene name on every retained row and one
+per-sample intensity family. See [retained rows and gene names](#retained-rows-and-gene-names)
+and [sample intensity inference](#sample-intensity-inference).
+
 ```python
 from phospy.api import (
     AnalysisReadyDatasetBuilder,
@@ -153,6 +157,26 @@ result = import_maxquant_site_table(
     localisation_confidence_scale="probability",
 )
 ```
+
+### Sample Intensity Inference
+
+The reader infers samples from headers with the prefixes `Intensity `,
+`LFQ intensity `, or `Reporter intensity corrected `. It uses the suffix as
+the sample ID and ignores the bare `Intensity` total. It excludes
+multiplicity-resolved headers ending in `___` followed by digits. Read
+`excluded_multiplicity_columns` under `result.diagnostics["maxquant"]` or
+`result.quality_report.format_specific["maxquant"]` for the exclusion count.
+If no sample columns remain, the reader reports an input error.
+
+The reader recognises `Intensity L A1.1` as label by experiment when both
+`Intensity L` and `Intensity A1.1` are present. It classifies `Intensity L`
+as a label total. This check uses headers with the same prefix. When summed
+and label-resolved families are present, one input error reports their column
+counts. Raw and LFQ columns for the same sample still raise a duplicate
+sample-ID error. Pass `intensity_columns` to choose headers explicitly,
+including label and multiplicity columns.
+
+### Site-Table Identity and Localisation
 
 The MaxQuant reader recognises genuine `Phospho (STY)Sites.txt` exports from
 their identity headers. The default schema uses `Amino acid`, `Gene names`,
@@ -204,7 +228,9 @@ observations to one site, depth is not summed. PhosPy preserves an identical
 unambiguous site-level count, and leaves the site-level depth unavailable when
 the evidence is split across sites or has conflicting counts.
 
-Contaminant and reverse handling is explicit:
+### Retained Rows and Gene Names
+
+The flag policies determine which source rows the importer retains.
 
 - `contaminant_policy="remove"` and `reverse_policy="remove"` drop flagged rows
   by default.

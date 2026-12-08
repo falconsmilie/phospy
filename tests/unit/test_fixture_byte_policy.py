@@ -28,6 +28,8 @@ def test_importer_fixture_index_references_canonical_raw_bytes() -> None:
         "tests/fixtures/fragpipe/ptmprophet_sites.tsv",
         "tests/fixtures/maxquant/phospho_sty_sites_group.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_group_invalid.txt",
+        "tests/fixtures/maxquant/phospho_sty_sites_label_free.txt",
+        "tests/fixtures/maxquant/phospho_sty_sites_labelled.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_lfq_only.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_multisite.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_raw_and_lfq.txt",

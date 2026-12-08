@@ -3,7 +3,7 @@
   "fixture_family": "signalome_safety",
   "classification": "regression",
   "generator": "scripts/active/generate_release_validation_regression_fixtures.py",
-  "generator_sha256": "60114bc1bc4259bf468f2b6f0d8644e64668ca27036671afe1f4dadaeddf0556",
+  "generator_sha256": "9a83a1871e59ae76d77c33456ac3d5a180274b37e5b77ef52d9a2c8f4e175e29",
   "command": "python scripts/active/generate_release_validation_regression_fixtures.py --outdir tests/fixtures/release_validation_regression --timestamp 2026-07-24T00:00:00Z --seed 20260724",
   "seed": 20260724,
   "generation_timestamp_utc": "2026-07-24T00:00:00Z",

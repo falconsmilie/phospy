@@ -14,9 +14,73 @@ from phospy.api import (
     PhosphositeImportResult,
     import_maxquant_site_table,
 )
+from phospy.core.errors import PhosPyInputError
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 pytestmark = pytest.mark.integration
+
+
+def test_public_maxquant_defaults_infer_only_label_free_experiments() -> None:
+    imported = import_maxquant_site_table(
+        FIXTURES / "maxquant" / "phospho_sty_sites_label_free.txt"
+    )
+
+    assert imported.phospho_matrix_candidate.columns.tolist() == ["A1.1", "A1.2"]
+    assert imported.phospho_matrix_candidate.to_numpy().tolist() == [
+        [240.0, 360.0],
+        [480.0, 720.0],
+    ]
+    diagnostics = imported.diagnostics["maxquant"]
+    assert isinstance(diagnostics, Mapping)
+    assert diagnostics["excluded_multiplicity_columns"] == 6
+    maxquant = imported.quality_report.format_specific["maxquant"]
+    assert isinstance(maxquant, Mapping)
+    assert maxquant["excluded_multiplicity_columns"] == 6
+
+
+def test_public_maxquant_defaults_reject_summed_and_label_resolved_families() -> None:
+    with pytest.raises(PhosPyInputError) as error:
+        import_maxquant_site_table(
+            FIXTURES / "maxquant" / "phospho_sty_sites_labelled.txt"
+        )
+
+    assert str(error.value) == (
+        "MaxQuant importer found ambiguous intensity column families "
+        "(summed per-experiment: 2, label-total: 3, label-by-experiment: 6). "
+        "Excluded multiplicity-resolved columns (18). "
+        "Pass intensity_columns to select one family explicitly."
+    )
+
+
+@pytest.mark.parametrize(
+    ("fixture", "headers"),
+    [
+        ("label_free", ["Intensity", "Intensity A1.1___1"]),
+        (
+            "labelled",
+            [
+                "Intensity A1.1",
+                "Intensity L",
+                "Intensity L A1.1",
+                "Intensity L A1.1___1",
+            ],
+        ),
+    ],
+)
+def test_public_maxquant_explicit_intensity_columns_bypass_inference(
+    fixture: str, headers: list[str]
+) -> None:
+    path = FIXTURES / "maxquant" / f"phospho_sty_sites_{fixture}.txt"
+    imported = import_maxquant_site_table(path, intensity_columns=headers)
+    source = pd.read_csv(path, sep="\t")
+
+    assert imported.phospho_matrix_candidate.columns.tolist() == headers
+    assert imported.phospho_matrix_candidate.to_numpy().tolist() == (
+        source.loc[:, headers].to_numpy().tolist()
+    )
+    diagnostics = imported.diagnostics["maxquant"]
+    assert isinstance(diagnostics, Mapping)
+    assert diagnostics["excluded_multiplicity_columns"] == 0
 
 
 def test_public_maxquant_defaults_select_scalar_site_over_first_group_member(

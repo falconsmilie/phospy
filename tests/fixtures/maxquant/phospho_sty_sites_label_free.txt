@@ -1,0 +1,3 @@
+Protein	Position	Amino acid	Gene names	Localization prob	Sequence window	id	Intensity	Intensity A1.1	Intensity A1.2	Intensity A1.1___1	Intensity A1.1___2	Intensity A1.1___3	Intensity A1.2___1	Intensity A1.2___2	Intensity A1.2___3
+P11111	10	S	GENE1	0.95	AAAAAAAAAAAAAAASAAAAAAAAAAAAAAA	0	600	240	360	40	80	120	60	120	180
+P22222	25	T	GENE2	0.91	AAAAAAAAAAAAAAATAAAAAAAAAAAAAAA	1	1200	480	720	80	160	240	120	240	360

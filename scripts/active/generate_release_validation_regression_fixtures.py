@@ -1196,6 +1196,8 @@ def _importer_fixture_index() -> dict[str, object]:
         "tests/fixtures/maxquant/phospho_sty_sites_realistic_variants.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_raw_and_lfq.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_lfq_only.txt",
+        "tests/fixtures/maxquant/phospho_sty_sites_label_free.txt",
+        "tests/fixtures/maxquant/phospho_sty_sites_labelled.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_multisite.txt",
         "tests/fixtures/fragpipe/ptmprophet_sites.tsv",
         "tests/fixtures/fragpipe/ptmprophet_explicit_site_edge_cases.tsv",
@@ -1223,6 +1225,8 @@ def _importer_fixture_index() -> dict[str, object]:
                 "contaminant and reverse filtering or flagging",
                 "raw/LFQ intensity ambiguity",
                 "LFQ-only intensity detection",
+                "per-experiment intensity inference with multiplicity columns excluded",
+                "summed and label-resolved intensity ambiguity",
                 "protein group and gene symbol diagnostics",
                 "localisation probability normalization",
             ],
@@ -1266,7 +1270,9 @@ def generate_importer_edge_case_manifest(
         notes=(
             "Manifest for targeted importer edge-case regression fixtures. "
             "Referenced files live under tests/fixtures/maxquant and "
-            "tests/fixtures/fragpipe and are not external parity evidence."
+            "tests/fixtures/fragpipe and are not external parity evidence. "
+            "The MaxQuant label_free and labelled tables use MaxQuant 2.6.7.0 "
+            "site-table header patterns from PXD063667 with synthetic rows."
         ),
         extra_fields={
             "evidence_category": "regression",

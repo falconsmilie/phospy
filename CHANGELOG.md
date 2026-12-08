@@ -17,6 +17,10 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- Infer per-experiment intensities from MaxQuant site tables by excluding
+  multiplicity-resolved headers and reporting the exclusion count. Tables
+  with summed and label-resolved intensity families require an explicit
+  `intensity_columns` selection.
 - Read MaxQuant `Phospho (STY)Sites.txt` as site-level input without peptide
   sequence columns. Each retained row carries the scalar `Protein` and
   `Position` pair or the selected leading accession's own group position.

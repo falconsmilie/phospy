@@ -42,6 +42,7 @@ from phospy.io.readers._table_parsing import (
     first_list_token,
     is_missing,
     multi_value_count,
+    normalise_intensity_column_prefixes,
     optional_text,
     raise_for_forbidden_flags,
     require_non_empty_unique_columns,
@@ -78,6 +79,7 @@ _DEFAULT_INTENSITY_PREFIXES = (
     "LFQ intensity ",
     "Reporter intensity corrected ",
 )
+_MULTIPLICITY_SUFFIX = re.compile(r"___\d+\Z")
 _PROTEIN_ACCESSION_CANDIDATES = (
     "Leading proteins",
     "Leading protein",
@@ -221,6 +223,7 @@ class _ResolvedMaxQuantColumns:
     peptide_sequence: str | None
     modified_peptide_sequence: str | None
     intensity_columns: dict[str, str]
+    excluded_multiplicity_columns: int
     potential_contaminant: str | None
     reverse: str | None
     row_id: str | None
@@ -340,7 +343,9 @@ def import_maxquant_site_table(
 ) -> PhosphositeImportResult:
     """Import a MaxQuant phosphosite table for the site-level dataset builder.
 
-    Standard MaxQuant headers are inferred. Override source headers by role,
+    Standard MaxQuant headers are inferred. Default sample inference excludes
+    multiplicity-resolved columns and rejects mixed summed and label-resolved
+    families. Override source headers by role,
     for example with ``{"protein_accession": "Protein", "site_position":
     "Position"}``. Pass intensity headers as a sequence or as a mapping from
     headers to PhosPy sample IDs. The result carries site candidates and the
@@ -459,7 +464,7 @@ def _resolve_maxquant_columns(
             "MaxQuant site-table import does not accept peptide-evidence column "
             "mappings (peptide_sequence, modified_peptide_sequence, or unique_feature_id)"
         )
-    intensity_columns = _resolve_intensity_columns(
+    intensity_columns, excluded_multiplicity_columns = _resolve_intensity_columns(
         source,
         mapping.intensity_columns,
         intensity_column_prefixes=intensity_column_prefixes,
@@ -484,6 +489,7 @@ def _resolve_maxquant_columns(
         peptide_sequence=peptide_sequence,
         modified_peptide_sequence=modified_peptide_sequence,
         intensity_columns=intensity_columns,
+        excluded_multiplicity_columns=excluded_multiplicity_columns,
         potential_contaminant=_resolve_column(
             columns,
             explicit=mapping.potential_contaminant,
@@ -1094,6 +1100,7 @@ def _augment_mapped_result(
     diagnostics["maxquant"] = {
         "source_type": "maxquant_phosphosite",
         "resolved_columns": _resolved_columns_payload(resolved),
+        "excluded_multiplicity_columns": resolved.excluded_multiplicity_columns,
         "filtering": filter_diagnostics,
         "adaptation": adapter_diagnostics,
     }
@@ -1133,6 +1140,7 @@ def _augment_quality_report(
     format_specific = dict(mapped_report.format_specific)
     format_specific["maxquant"] = {
         "resolved_columns": _resolved_columns_payload(resolved),
+        "excluded_multiplicity_columns": resolved.excluded_multiplicity_columns,
         "filtering": dict(filter_diagnostics),
         "adaptation": dict(adapter_diagnostics),
     }
@@ -1239,8 +1247,18 @@ def _resolve_intensity_columns(
     value: Mapping[str, str] | Sequence[str] | None,
     *,
     intensity_column_prefixes: Sequence[str],
-) -> dict[str, str]:
-    return resolve_intensity_columns(
+) -> tuple[dict[str, str], int]:
+    excluded: list[str] = []
+    if value is None:
+        intensity_column_prefixes = normalise_intensity_column_prefixes(
+            intensity_column_prefixes, request_label="maxquant"
+        )
+        excluded = _check_inferred_intensity_families(
+            source.columns, intensity_column_prefixes
+        )
+        if excluded:
+            source = pd.DataFrame(columns=source.columns.drop(excluded))
+    mapping = resolve_intensity_columns(
         source,
         value,
         intensity_column_prefixes=intensity_column_prefixes,
@@ -1249,6 +1267,56 @@ def _resolve_intensity_columns(
         mapping_class_name="MaxQuantColumnMapping",
         reject_duplicate_inferred_sample_ids=True,
     )
+    return mapping, len(excluded)
+
+
+def _check_inferred_intensity_families(
+    columns: pd.Index,
+    prefixes: Sequence[str],
+) -> list[str]:
+    suffixes_by_prefix: dict[str, set[str]] = {prefix: set() for prefix in prefixes}
+    excluded: list[str] = []
+    for column in columns.astype(str).tolist():
+        prefix = next(
+            (prefix for prefix in prefixes if column.startswith(prefix)), None
+        )
+        if prefix is None:
+            continue
+        if _MULTIPLICITY_SUFFIX.search(column):
+            excluded.append(column)
+        else:
+            suffixes_by_prefix[prefix].add(column[len(prefix) :])
+
+    label_totals = 0
+    label_by_experiment = 0
+    summed = 0
+    for suffixes in suffixes_by_prefix.values():
+        totals: set[str] = set()
+        by_experiment: set[str] = set()
+        for suffix in suffixes:
+            # Experiment names can contain spaces.
+            for space in re.finditer(" ", suffix):
+                label, experiment = suffix[: space.start()], suffix[space.end() :]
+                if label in suffixes and experiment in suffixes:
+                    totals.add(label)
+                    by_experiment.add(suffix)
+        label_totals += len(totals - by_experiment)
+        label_by_experiment += len(by_experiment)
+        summed += len(suffixes - totals - by_experiment)
+
+    if label_by_experiment:
+        excluded_detail = (
+            f" Excluded multiplicity-resolved columns ({len(excluded)})."
+            if excluded
+            else ""
+        )
+        raise PhosPyInputError(
+            "MaxQuant importer found ambiguous intensity column families "
+            f"(summed per-experiment: {summed}, label-total: {label_totals}, "
+            f"label-by-experiment: {label_by_experiment}).{excluded_detail} "
+            "Pass intensity_columns to select one family explicitly."
+        )
+    return excluded
 
 
 def _resolve_quantification_depth_kind(

@@ -134,20 +134,9 @@ def resolve_intensity_columns(
                 f"{joined}"
             )
         return mapping
-    if isinstance(intensity_column_prefixes, str) or not isinstance(
-        intensity_column_prefixes,
-        Sequence,
-    ):
-        raise PhosPyInputError(
-            f"{request_label} import request intensity_column_prefixes must be a "
-            "sequence of strings"
-        )
-    prefixes = tuple(str(prefix) for prefix in intensity_column_prefixes)
-    if not prefixes or any(prefix.strip() == "" for prefix in prefixes):
-        raise PhosPyInputError(
-            f"{request_label} import request intensity_column_prefixes must contain "
-            "non-empty strings"
-        )
+    prefixes = normalise_intensity_column_prefixes(
+        intensity_column_prefixes, request_label=request_label
+    )
     mapping: dict[str, str] = {}
     inferred_sample_columns: dict[str, list[str]] = {}
     for column in source.columns.astype(str).tolist():
@@ -183,6 +172,25 @@ def resolve_intensity_columns(
             f"intensity_column_prefixes. tried prefixes: {accepted}"
         )
     return normalise_sample_column_mapping(mapping)
+
+
+def normalise_intensity_column_prefixes(
+    value: Sequence[str],
+    *,
+    request_label: str,
+) -> tuple[str, ...]:
+    if isinstance(value, str) or not isinstance(value, Sequence):
+        raise PhosPyInputError(
+            f"{request_label} import request intensity_column_prefixes must be a "
+            "sequence of strings"
+        )
+    prefixes = tuple(str(prefix) for prefix in value)
+    if not prefixes or any(prefix.strip() == "" for prefix in prefixes):
+        raise PhosPyInputError(
+            f"{request_label} import request intensity_column_prefixes must contain "
+            "non-empty strings"
+        )
+    return prefixes
 
 
 def resolve_flag_series(
@@ -387,6 +395,7 @@ __all__ = [
     "is_missing",
     "multi_value_count",
     "normalise_column_label",
+    "normalise_intensity_column_prefixes",
     "optional_text",
     "parse_flag",
     "raise_for_forbidden_flags",
