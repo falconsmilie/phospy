@@ -306,6 +306,10 @@ def run_import(table: pd.DataFrame) -> ImportObservation:
         "gene_group_rows_collapsed_to_first_symbol": adaptation.get(
             "gene_group_rows_collapsed_to_first_symbol"
         ),
+        "gene_group_rows_selected_from_header": adaptation.get(
+            "gene_group_rows_selected_from_header"
+        ),
+        "gene_group_rows_unconfirmed": adaptation.get("gene_group_rows_unconfirmed"),
         "multi_site_rows": adaptation.get("multi_site_rows"),
         "warnings": list(result.warnings),
     }

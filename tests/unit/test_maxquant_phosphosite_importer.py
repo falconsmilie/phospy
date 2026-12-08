@@ -236,6 +236,8 @@ def test_maxquant_caller_shaped_grouped_multisite_rows_remain_candidates() -> No
     adaptation = maxquant_diagnostics["adaptation"]
     assert adaptation["protein_group_rows_collapsed_to_first_accession"] == 1
     assert adaptation["gene_group_rows_collapsed_to_first_symbol"] == 1
+    assert "gene_group_rows_selected_from_header" not in adaptation
+    assert "gene_group_rows_unconfirmed" not in adaptation
     assert adaptation["multi_site_rows"] == 1
     assert any("protein-group rows" in warning for warning in result.warnings)
     assert any("gene-name group rows" in warning for warning in result.warnings)
@@ -260,6 +262,88 @@ def _maxquant_adaptation(result: PhosphositeImportResult) -> Mapping[str, object
     adaptation = maxquant["adaptation"]
     assert isinstance(adaptation, Mapping)
     return adaptation
+
+
+@pytest.mark.parametrize("identity_source", ["scalar_pair", "protein_group"])
+def test_maxquant_site_table_selects_gene_for_carried_accession(
+    identity_source: str,
+) -> None:
+    source = _site_fixture("gene_headers")
+    if identity_source == "protein_group":
+        source = source.drop(columns=["Protein", "Position"])
+
+    result = import_maxquant_site_table(source)
+
+    metadata = result.site_metadata_candidate
+    assert metadata.index.tolist() == ["4184", "709", "42", "43", "44"]
+    assert metadata["protein_accession"].iloc[:2].tolist() == ["Q15424-2", "P49840"]
+    assert metadata["gene_symbol"].tolist() == [
+        "SAFB",
+        "GSK3B",
+        "NIPBL",
+        "GENE1",
+        "GENE2",
+    ]
+    adaptation = _maxquant_adaptation(result)
+    assert adaptation["identity_source"] == identity_source
+    assert adaptation["gene_group_rows_collapsed_to_first_symbol"] == 4
+    assert adaptation["gene_group_rows_selected_from_header"] == 2
+    assert adaptation["gene_group_rows_unconfirmed"] == 2
+    report = result.quality_report
+    maxquant_quality = report.format_specific["maxquant"]
+    assert isinstance(maxquant_quality, Mapping)
+    assert maxquant_quality["adaptation"] == adaptation
+    assert (
+        result.warnings
+        == report.warnings
+        == (
+            "MaxQuant retained the first listed gene symbol for 2 row(s) with "
+            "unconfirmed gene labels. The label may belong to another member of "
+            "the protein group and is used in display_id.",
+        )
+    )
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        "",
+        "sp|Q15424|SAFB_HUMAN Scaffold attachment factor B GN=SAFB",
+        "Q15424-2 Isoform 2 GN=SAFB",
+        "sp|Q15424-2| Isoform 2 GN=SAFB",
+        "sp|Q15424-2|SAFB_HUMAN Isoform 2 XGN=SAFB",
+        "sp|Q15424-2|SAFB_HUMAN Isoform 2",
+    ],
+)
+def test_maxquant_site_table_requires_exact_fasta_accession_and_gene_tag(
+    headers: str,
+) -> None:
+    source = _site_fixture("gene_headers").iloc[:1].assign(**{"Fasta headers": headers})
+    result = import_maxquant_site_table(source)
+
+    assert result.site_metadata_candidate["gene_symbol"].tolist() == ["SAFB2"]
+    assert _maxquant_adaptation(result)["gene_group_rows_unconfirmed"] == 1
+
+
+def test_maxquant_site_table_without_fasta_headers_keeps_first_gene() -> None:
+    result = import_maxquant_site_table(
+        FIXTURES / "phospho_sty_sites_no_gene_headers.txt"
+    )
+
+    assert result.site_metadata_candidate["gene_symbol"].tolist() == ["GSK3B"]
+    adaptation = _maxquant_adaptation(result)
+    assert adaptation["gene_group_rows_collapsed_to_first_symbol"] == 1
+    assert adaptation["gene_group_rows_selected_from_header"] == 0
+    assert adaptation["gene_group_rows_unconfirmed"] == 1
+
+
+def test_maxquant_site_table_warns_only_for_unconfirmed_gene_groups() -> None:
+    source = _site_fixture("gene_headers").iloc[[0, 3, 4]].copy()
+    result = import_maxquant_site_table(source)
+
+    assert _maxquant_adaptation(result)["gene_group_rows_selected_from_header"] == 2
+    assert _maxquant_adaptation(result)["gene_group_rows_unconfirmed"] == 0
+    assert result.warnings == ()
 
 
 def test_maxquant_group_route_matches_exact_accession_to_its_position() -> None:

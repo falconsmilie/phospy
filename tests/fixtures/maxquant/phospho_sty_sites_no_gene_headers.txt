@@ -1,0 +1,2 @@
+Proteins	Positions within proteins	Leading proteins	Protein	Gene names	Localization prob	Amino acid	Sequence window	Intensity Control	Intensity Stim	Reverse	Potential contaminant	id	Position
+P49841-2;P49841;P49840	280;280;278	P49840	P49840	GSK3B;GSK3A	0.95	S	AAAAAAAAAAAAAAASAAAAAAAAAAAAAAA	200	202			709	278

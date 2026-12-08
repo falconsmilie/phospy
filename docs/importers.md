@@ -217,6 +217,25 @@ handoff accepts valid site candidates. A peptide-evidence handoff reports
 missing evidence. Mapping `peptide_sequence`, `modified_peptide_sequence`,
 or `unique_feature_id` on this route is an input error.
 
+For either site-table identity route, a single distinct gene name supplies
+the gene symbol directly. When a row lists several gene names, the importer
+looks for a UniProt-style entry in `Fasta headers` with the exact selected
+accession, including any isoform suffix. It uses that entry's `GN=` value
+when the symbol also appears in the row's gene names. Otherwise, including
+when the column is absent, it keeps the first listed name. This unconfirmed
+label may belong to another member of the protein group. The dataset builder
+uses the label in `display_id`, which kinase scoring uses to look up reference
+substrate sequences.
+
+The MaxQuant `adaptation` diagnostics and quality report include these counts
+for retained site-table rows.
+
+| Count | Meaning |
+| --- | --- |
+| `gene_group_rows_collapsed_to_first_symbol` | All rows with several distinct gene names. The existing key retains this meaning. |
+| `gene_group_rows_selected_from_header` | Multi-gene rows whose matching header supplies a listed name, including when it confirms the first name. |
+| `gene_group_rows_unconfirmed` | Multi-gene rows that keep the first name without header confirmation. A warning reports this count when it is positive. |
+
 The localisation output column is `localisation_confidence`. It is numeric and
 normalised to a probability in `[0.0, 1.0]` by the shared importer helpers.
 The reader prefers the numeric `Localization prob` column when present

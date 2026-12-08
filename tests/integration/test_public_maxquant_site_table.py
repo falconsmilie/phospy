@@ -129,6 +129,22 @@ def test_public_maxquant_defaults_select_scalar_site_over_first_group_member(
     assert dataset.phospho.to_numpy().tolist() == [[1000.0, 2000.0]]
 
 
+def test_public_maxquant_uses_header_gene_in_dataset_display_id() -> None:
+    imported = import_maxquant_site_table(
+        FIXTURES / "maxquant" / "phospho_sty_sites_gene_headers.txt"
+    )
+    dataset = AnalysisReadyDatasetBuilder().run(
+        imported.to_dataset_build_request(
+            organism=Organism.HUMAN, input_intensity_scale="linear"
+        )
+    )
+
+    metadata = dataset.site_metadata.set_index("protein_accession")
+    assert metadata.at["Q15424-2", "gene_symbol"] == "SAFB"
+    assert metadata.at["Q15424-2", "display_id"] == "SAFB;S25;"
+    assert metadata.at["P49840", "display_id"] == "GSK3B;S278;"
+
+
 def test_public_maxquant_removes_blank_genes_and_builds_site_dataset(
     tmp_path: Path,
 ) -> None:

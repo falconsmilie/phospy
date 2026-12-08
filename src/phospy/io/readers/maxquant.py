@@ -95,6 +95,9 @@ _GENE_SYMBOL_CANDIDATES = (
     "Genes",
     "Gene",
 )
+_FASTA_HEADERS_COLUMN = "Fasta headers"
+_FASTA_HEADER_PATTERN = re.compile(r"[^\s|]+\|(?P<accession>[^\s|]+)\|[^\s|]+\s+")
+_FASTA_GENE_PATTERN = re.compile(r"(?<!\S)GN=([^\s|=]+)(?=\s|$)")
 _SITE_CANDIDATES = (
     "Modified site",
     "Phosphosite",
@@ -813,6 +816,9 @@ def _adapt_maxquant_source(
 ) -> tuple[pd.DataFrame, dict[str, object], tuple[str, ...]]:
     adapted = source.copy(deep=True)
     source_row_numbers = [position + 1 for position in range(int(source.shape[0]))]
+    site_table = resolved.identity.source != "peptide_sites"
+    if site_table:
+        gene_groups = [list(dict.fromkeys(genes)) for genes in gene_groups]
     gene_group_rows = sum(len(genes) > 1 for genes in gene_groups)
     identities = _resolve_row_identities(source, resolved=resolved)
     protein_values = [protein for protein, _ in identities]
@@ -838,13 +844,24 @@ def _adapt_maxquant_source(
     )
     adapted[_ADAPTED_PROTEIN_ACCESSION_COLUMN] = protein_values
     adapted[_ADAPTED_PROTEIN_ID_COLUMN] = protein_values
-    adapted[_ADAPTED_GENE_SYMBOL_COLUMN] = [genes[0] for genes in gene_groups]
+    gene_symbols = [genes[0] for genes in gene_groups]
+    gene_rows_selected_from_header = 0
+    if site_table and gene_group_rows and _FASTA_HEADERS_COLUMN in source.columns:
+        for position, (protein, genes, headers) in enumerate(
+            zip(protein_values, gene_groups, source[_FASTA_HEADERS_COLUMN], strict=True)
+        ):
+            if len(genes) > 1:
+                gene = _fasta_header_gene(headers, accession=protein, genes=genes)
+                if gene is not None:
+                    gene_symbols[position] = gene
+                    gene_rows_selected_from_header += 1
+    adapted[_ADAPTED_GENE_SYMBOL_COLUMN] = gene_symbols
     adapted[_ADAPTED_SITE_COLUMN] = site_values
     localisation_values, localisation_diagnostics = (
         _normalise_localisation_source_values(
             source,
             source_column=resolved.localisation_confidence,
-            site_table=resolved.identity.source != "peptide_sites",
+            site_table=site_table,
         )
     )
     adapted[_ADAPTED_LOCALISATION_COLUMN] = pd.Series(
@@ -912,12 +929,41 @@ def _adapt_maxquant_source(
             "MaxQuant protein-group rows were represented by the first listed "
             "protein accession for protein-scoped identity"
         )
-    if gene_group_rows:
+    if site_table:
+        unconfirmed_gene_rows = gene_group_rows - gene_rows_selected_from_header
+        diagnostics["gene_group_rows_selected_from_header"] = (
+            gene_rows_selected_from_header
+        )
+        diagnostics["gene_group_rows_unconfirmed"] = unconfirmed_gene_rows
+        if unconfirmed_gene_rows:
+            warnings.append(
+                f"MaxQuant retained the first listed gene symbol for "
+                f"{unconfirmed_gene_rows} row(s) with unconfirmed gene labels. "
+                "The label may belong to another member of the protein group "
+                "and is used in display_id."
+            )
+    elif gene_group_rows:
         warnings.append(
             "MaxQuant gene-name group rows were represented by the first listed "
             "gene symbol for display metadata"
         )
     return adapted, diagnostics, tuple(warnings)
+
+
+def _fasta_header_gene(
+    value: object, *, accession: str, genes: Sequence[str]
+) -> str | None:
+    headers = optional_text(value)
+    if headers is None:
+        return None
+    for header in headers.split(";"):
+        header = header.strip()
+        prefix = _FASTA_HEADER_PATTERN.match(header)
+        if prefix is not None and prefix["accession"] == accession:
+            gene = _FASTA_GENE_PATTERN.search(header, prefix.end())
+            if gene is not None and gene[1] in genes:
+                return gene[1]
+    return None
 
 
 def _format_row_examples(

@@ -16,6 +16,14 @@
       "sha256": "c0fca37eda6ecbd6e0bcdb5369c3f2897c24ed5c7b6568638edd6d772d08ea6c"
     },
     {
+      "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_gene_headers.txt",
+      "sha256": "09a5273a6a776669a88bff6bbe3a65f1698db6cbd35b264ba899c26baa09c70d"
+    },
+    {
+      "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_no_gene_headers.txt",
+      "sha256": "ef37f2be32368afcd83d09e2b39baaf2c114f27801fa5f18e2d379b3b5a57370"
+    },
+    {
       "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_standard.txt",
       "sha256": "dd731a80c0e94908d4e680d35201a27f07dc996431163c78f990c24509292c52"
     },
@@ -96,6 +104,7 @@
       "per-experiment intensity inference with multiplicity columns excluded",
       "summed and label-resolved intensity ambiguity",
       "protein group and gene symbol diagnostics",
+      "exact FASTA accession matching and unconfirmed gene labels",
       "localisation probability normalization"
     ],
     "fragpipe_ptmprophet": [

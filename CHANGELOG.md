@@ -21,6 +21,9 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- Match multi-gene MaxQuant site-table labels to the selected accession's
+  FASTA header when it supplies a listed gene name. Report unconfirmed
+  labels that may belong to another protein group member and feed `display_id`.
 - Preserve peptide evidence in MaxQuant auto routing when a peptide sequence
   column is present, and ignore empty residue and position list elements on
   the peptide route. For site-table probability strings, read localisation

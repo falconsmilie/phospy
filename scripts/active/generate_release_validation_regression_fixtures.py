@@ -1192,6 +1192,8 @@ def _importer_fixture_index() -> dict[str, object]:
         "tests/fixtures/maxquant/phospho_sty_sites_scalar.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_group.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_group_invalid.txt",
+        "tests/fixtures/maxquant/phospho_sty_sites_gene_headers.txt",
+        "tests/fixtures/maxquant/phospho_sty_sites_no_gene_headers.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_standard.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_realistic_variants.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_raw_and_lfq.txt",
@@ -1236,6 +1238,7 @@ def _importer_fixture_index() -> dict[str, object]:
                 "per-experiment intensity inference with multiplicity columns excluded",
                 "summed and label-resolved intensity ambiguity",
                 "protein group and gene symbol diagnostics",
+                "exact FASTA accession matching and unconfirmed gene labels",
                 "localisation probability normalization",
             ],
             "fragpipe_ptmprophet": [
@@ -1281,7 +1284,8 @@ def generate_importer_edge_case_manifest(
             "tests/fixtures/fragpipe and are not external parity evidence. "
             "The MaxQuant label_free, labelled, and peptide_probabilities "
             "tables use MaxQuant 2.6.7.0 site-table header patterns from "
-            "PXD063667 with synthetic rows."
+            "PXD063667 with synthetic rows. The gene-header tables use synthetic "
+            "rows shaped after PXD063667 to cover gene label selection and fallback."
         ),
         extra_fields={
             "evidence_category": "regression",
