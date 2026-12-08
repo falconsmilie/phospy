@@ -50,6 +50,7 @@ COVERAGE_COUNTS = (
     "qualifying_annotations",
     "isoform_projection_segments",
 )
+EXCLUDED_PHOSPHO_LIKE_COUNT = "excluded_phospho_like_features"
 _Field = TypeVar("_Field")
 
 MEMBER_ROLES: Mapping[str, str] = {
@@ -151,7 +152,14 @@ EVIDENCE_RULES: Mapping[str, Any] = {
     "feature": "FT MOD_RES",
     "modifications": ["Phosphoserine", "Phosphothreonine", "Phosphotyrosine"],
     "modification_rule": (
-        "the /note text before the first semicolon; later text is descriptive"
+        "the /note text before the first semicolon, after removing a leading "
+        "(Microbial infection) qualifier, must exactly match a listed modification; "
+        "the full note is retained"
+    ),
+    "excluded_phospho_like_rule": (
+        "each excluded MOD_RES feature whose note contains a listed modification "
+        "as a whole word (case-insensitive) is counted; a non-zero count is reported "
+        "and preparation continues"
     ),
     "qualifying_evidence_codes": {
         "ECO:0000269": "experimental evidence used in manual assertion",
@@ -183,9 +191,8 @@ EVIDENCE_RULES: Mapping[str, Any] = {
 
 ANNOTATION_EVALUATION_SCOPE: Mapping[str, Any] = {
     "complete_for": (
-        "every MOD_RES phosphoserine, phosphothreonine and phosphotyrosine "
-        "annotation of each entry in scope, in canonical and in isoform "
-        "coordinates"
+        "every MOD_RES annotation matching the modification rule for entries "
+        "in scope, in canonical and in supported isoform coordinates"
     ),
     "canonical_site": (
         "compare with annotations whose sequence_id is the accession and whose "
@@ -683,6 +690,11 @@ def check_reference_directory(manifest_path: Path) -> dict[str, Any]:
         payload = required_field(manifest, section, dict, manifest_path)
         for key in keys:
             required_field(payload, key, expected_type, f"{manifest_path} ({section})")
+    coverage = manifest["coverage"]
+    if EXCLUDED_PHOSPHO_LIKE_COUNT in coverage:
+        required_field(
+            coverage, EXCLUDED_PHOSPHO_LIKE_COUNT, int, f"{manifest_path} (coverage)"
+        )
 
     seen = set()
     for index, entry in enumerate(files):
@@ -834,6 +846,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"scope={manifest['scope']['kind']}")
     for key in COVERAGE_COUNTS:
         print(f"{key}={coverage[key]}")
+    print(
+        f"{EXCLUDED_PHOSPHO_LIKE_COUNT}="
+        f"{coverage.get(EXCLUDED_PHOSPHO_LIKE_COUNT, 'not_recorded')}"
+    )
     for entry in manifest["files"]:
         print(f"sha256[{entry['relative_path']}]={entry['sha256']}")
     return 0

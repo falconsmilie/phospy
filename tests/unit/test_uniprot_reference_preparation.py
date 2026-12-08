@@ -493,6 +493,7 @@ def test_rendered_files_are_lf_tables_with_documented_columns(
     summary = support.coverage_summary(reference)
     assert summary["entries"] == 4
     assert summary["phospho_annotations"] == 6
+    assert summary["excluded_phospho_like_features"] == 0
     assert summary["qualifying_annotations"] == 4
     assert summary["phospho_annotations_not_comparable"] == 1
     assert summary["qualifying_sites"] == 3
@@ -646,7 +647,33 @@ def test_prepare_script_writes_verifies_and_pins_a_reference(
 ) -> None:
     release_dir = tmp_path / "release"
     descriptor_path = tmp_path / "descriptor.json"
-    descriptor_path.write_text(json.dumps(_stage_release(release_dir)), "utf-8")
+    extra_features = """\
+FT   MOD_RES         4
+FT                   /note="(Microbial infection) Phosphoserine"
+FT                   /evidence="ECO:0000269|PubMed:1"
+FT   MOD_RES         11
+FT                   /note="(Microbial infection) Phosphoserine;
+FT                   by a kinase"
+FT                   /evidence="ECO:0007744|PubMed:2"
+FT   MOD_RES         5
+FT                   /note="(Microbial infection) Phosphohistidine"
+FT                   /evidence="ECO:0000269|PubMed:3"
+FT   MOD_RES         12
+FT                   /note="(Microbial infection) Diphosphoserine"
+FT                   /evidence="ECO:0000269|PubMed:4"
+FT   MOD_RES         12
+FT                   /note="Unresolved; possible phosphoserine or Phosphothreonine"
+FT                   /evidence="ECO:0000269|PubMed:5"
+"""
+    fourth_sequence = (
+        "SQ   SEQUENCE   12 AA;  1200 MW;  0000000000000000 CRC64;\n     MGSSHHHHHH SS"
+    )
+    flat_file = FLAT_FILE.replace(
+        fourth_sequence, extra_features + fourth_sequence
+    ).replace("N6-acetyllysine", "(Unrecognised qualifier) Phosphotyrosine")
+    descriptor_path.write_text(
+        json.dumps(_stage_release(release_dir, flat_file=flat_file)), "utf-8"
+    )
     selection_path = tmp_path / "selection.json"
     selection_path.write_text(
         json.dumps(
@@ -676,6 +703,7 @@ def test_prepare_script_writes_verifies_and_pins_a_reference(
     output = capsys.readouterr().out.splitlines()
     assert "reference_status=prepared" in output
     assert "scope=entry_subset" in output
+    assert "excluded_phospho_like_features=1" in output
     manifest = json.loads((outdir / "reference_manifest.json").read_text("utf-8"))
     assert manifest["source"]["release"] == "test_01"
     assert manifest["organism"] == {
@@ -698,7 +726,18 @@ def test_prepare_script_writes_verifies_and_pins_a_reference(
         "02-SEP-2026"
     )
     assert manifest["coverage"]["entries"] == 1
+    assert manifest["coverage"]["phospho_annotations"] == 4
+    assert manifest["coverage"]["qualifying_annotations"] == 3
+    assert manifest["coverage"]["excluded_phospho_like_features"] == 1
     assert manifest["organism_coverage"]["entries"] == 4
+    assert manifest["organism_coverage"]["excluded_phospho_like_features"] == 2
+    annotations = (outdir / "phospho_annotations.tsv").read_text("utf-8").splitlines()
+    assert annotations[-2:] == [
+        "P44444\tP44444\tcanonical\t4\tPhosphoserine\tS\tS\ttrue\ttrue\t"
+        "ECO:0000269|PubMed:1\t\t(Microbial infection) Phosphoserine",
+        "P44444\tP44444\tcanonical\t11\tPhosphoserine\tS\tS\ttrue\ttrue\t"
+        "ECO:0007744|PubMed:2\t\t(Microbial infection) Phosphoserine; by a kinase",
+    ]
     for entry in manifest["files"]:
         payload = (outdir / entry["relative_path"]).read_bytes()
         assert hashlib.sha256(payload).hexdigest() == entry["sha256"]
@@ -717,6 +756,7 @@ def test_prepare_script_writes_verifies_and_pins_a_reference(
     assert prepare_script.main([*check, "--release-dir", str(release_dir)]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert lines[0] == "reference_status=verified"
+    assert "excluded_phospho_like_features=1" in lines
     assert "Reference was not compared with a pin." not in lines
 
     # A second build from the same inputs reproduces the pinned manifest.

@@ -103,7 +103,8 @@
       "Phosphothreonine",
       "Phosphotyrosine"
     ],
-    "modification_rule": "the /note text before the first semicolon; later text is descriptive",
+    "modification_rule": "the /note text before the first semicolon, after removing a leading (Microbial infection) qualifier, must exactly match a listed modification; the full note is retained",
+    "excluded_phospho_like_rule": "each excluded MOD_RES feature whose note contains a listed modification as a whole word (case-insensitive) is counted; a non-zero count is reported and preparation continues",
     "qualifying_evidence_codes": {
       "ECO:0000269": "experimental evidence used in manual assertion",
       "ECO:0007744": "combinatorial computational and experimental evidence used in manual assertion"
@@ -119,7 +120,7 @@
     "repeated_positions": "several annotations at one sequence_id and position count as one site, which qualifies when any of them does"
   },
   "annotation_evaluation_scope": {
-    "complete_for": "every MOD_RES phosphoserine, phosphothreonine and phosphotyrosine annotation of each entry in scope, in canonical and in isoform coordinates",
+    "complete_for": "every MOD_RES annotation matching the modification rule for entries in scope, in canonical and in supported isoform coordinates",
     "canonical_site": "compare with annotations whose sequence_id is the accession and whose coordinate_basis is canonical",
     "displayed_isoform_site": "compare as a canonical site of the accession named by sequence_id",
     "isoform_site": "the site's annotations are those in the isoform's own coordinates together with, when the position lies in a projected segment, those at the projected canonical position; a site with neither an own-coordinate annotation nor a projection is not comparable",
@@ -151,24 +152,25 @@
       "vsp_reconstruction_verified": 22131
     },
     "isoform_projection_segments": 34263,
-    "phospho_annotations": 41513,
+    "phospho_annotations": 41520,
+    "excluded_phospho_like_features": 0,
     "phospho_annotations_by_coordinate_basis": {
-      "canonical": 40916,
+      "canonical": 40923,
       "isoform": 597
     },
     "phospho_annotations_not_comparable": 3,
-    "qualifying_annotations": 31125,
+    "qualifying_annotations": 31132,
     "qualifying_annotations_by_modification": {
-      "Phosphoserine": 25239,
-      "Phosphothreonine": 4579,
+      "Phosphoserine": 25242,
+      "Phosphothreonine": 4583,
       "Phosphotyrosine": 1307
     },
     "qualifying_annotations_by_coordinate_basis": {
-      "canonical": 30542,
+      "canonical": 30549,
       "isoform": 583
     },
-    "qualifying_annotations_comparable": 31122,
-    "qualifying_sites": 31117,
+    "qualifying_annotations_comparable": 31129,
+    "qualifying_sites": 31119,
     "entries_with_qualifying_annotation": 6569,
     "non_qualifying_annotations": 10388
   },
@@ -206,9 +208,9 @@
     {
       "relative_path": "phospho_annotations.tsv",
       "role": "one row per phospho MOD_RES annotation with its coordinate basis and evidence",
-      "sha256": "defe8b3ee26be0774e9bfeb92ed84783d6e8c1e173c321c63d0b3523d04a0a33",
-      "size_bytes": 4929712,
-      "record_count": 41513,
+      "sha256": "e01d4ffafab7741998b2e4aa7aa44e6a187c19f495e4ee4866ccd02f70b69868",
+      "size_bytes": 4930654,
+      "record_count": 41520,
       "columns": [
         "entry_accession",
         "sequence_id",

@@ -44,6 +44,11 @@ PHOSPHO_MODIFICATIONS: Mapping[str, str] = {
     "Phosphothreonine": "T",
     "Phosphotyrosine": "Y",
 }
+_MICROBIAL_INFECTION_PREFIX = "(Microbial infection) "
+_PHOSPHO_MODIFICATION_WORD = re.compile(
+    "|".join(rf"\b{re.escape(name)}\b" for name in PHOSPHO_MODIFICATIONS),
+    re.IGNORECASE,
+)
 QUALIFYING_EVIDENCE_CODES: tuple[str, ...] = ("ECO:0000269", "ECO:0007744")
 
 ACCESSION_CLASS_CANONICAL = "canonical"
@@ -262,6 +267,7 @@ class PhosphositeReference:
     accession_rows: tuple[AccessionRow, ...]
     annotation_rows: tuple[AnnotationRow, ...]
     projection_rows: tuple[ProjectionRow, ...]
+    excluded_phospho_like_by_entry: Mapping[str, int]
     checks: Mapping[str, int] = field(default_factory=dict)
 
 
@@ -502,11 +508,12 @@ def evidence_tag_code(tag: str) -> str:
 def phospho_modification(note: str) -> str | None:
     """Return the phospho modification a ``MOD_RES`` note names, if any.
 
-    The modification is the text before the first semicolon. Anything after it,
-    such as ``; by PKA`` or ``; alternate``, is descriptive.
+    Match the text before the first semicolon after removing the optional
+    microbial infection qualifier.
     """
 
     modification = note.split(";", maxsplit=1)[0].strip()
+    modification = modification.removeprefix(_MICROBIAL_INFECTION_PREFIX)
     return modification if modification in PHOSPHO_MODIFICATIONS else None
 
 
@@ -719,7 +726,7 @@ def build_reference(
         for row in accession_rows
         if row.accession_class == ACCESSION_CLASS_DISPLAYED_ISOFORM
     )
-    annotation_rows = _annotation_rows(
+    annotation_rows, excluded_phospho_like_by_entry = _annotation_rows(
         entries=entries,
         sequences=sequences,
         displayed_isoform_ids=displayed_isoform_ids,
@@ -741,6 +748,7 @@ def build_reference(
         accession_rows=accession_rows,
         annotation_rows=annotation_rows,
         projection_rows=tuple(projection_rows),
+        excluded_phospho_like_by_entry=excluded_phospho_like_by_entry,
         checks=checks,
     )
 
@@ -934,8 +942,9 @@ def _annotation_rows(
     entries: Sequence[FlatFileEntry],
     sequences: Mapping[str, str],
     displayed_isoform_ids: frozenset[str],
-) -> tuple[AnnotationRow, ...]:
+) -> tuple[tuple[AnnotationRow, ...], Mapping[str, int]]:
     rows: list[AnnotationRow] = []
+    excluded_phospho_like_by_entry: Counter[str] = Counter()
     for entry in entries:
         for feature in entry.features:
             if feature.key != "MOD_RES":
@@ -943,6 +952,8 @@ def _annotation_rows(
             note = feature.qualifiers.get("note", "")
             modification = phospho_modification(note)
             if modification is None:
+                if _PHOSPHO_MODIFICATION_WORD.search(note):
+                    excluded_phospho_like_by_entry[entry.primary_accession] += 1
                 continue
             location = _MOD_RES_LOCATION.match(feature.location)
             if location is None:
@@ -990,7 +1001,7 @@ def _annotation_rows(
                     note=note,
                 )
             )
-    return tuple(rows)
+    return tuple(rows), excluded_phospho_like_by_entry
 
 
 # ---------------------------------------------------------------------------
@@ -1056,6 +1067,11 @@ def select_entries(
         projection_rows=tuple(
             row for row in reference.projection_rows if row.isoform_id in sequence_ids
         ),
+        excluded_phospho_like_by_entry={
+            accession: count
+            for accession, count in reference.excluded_phospho_like_by_entry.items()
+            if accession in selected
+        },
         checks=dict(reference.checks),
     )
 
@@ -1185,6 +1201,9 @@ def coverage_summary(reference: PhosphositeReference) -> dict[str, object]:
         "isoform_projection": dict(sorted(projection_counts.items())),
         "isoform_projection_segments": len(reference.projection_rows),
         "phospho_annotations": len(annotations),
+        "excluded_phospho_like_features": sum(
+            reference.excluded_phospho_like_by_entry.values()
+        ),
         "phospho_annotations_by_coordinate_basis": dict(
             sorted(Counter(row.coordinate_basis for row in annotations).items())
         ),

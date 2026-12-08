@@ -129,9 +129,21 @@ join of section 6 reproduces them.
 
 ### 2.5 Evidence rules
 
-An annotation is a `FT MOD_RES` feature whose `/note`, read up to the first
-semicolon, is `Phosphoserine`, `Phosphothreonine` or `Phosphotyrosine`. Text
-after the semicolon, such as `; by PKA` or `; alternate`, is descriptive.
+For each `FT MOD_RES` feature, read the `/note` up to the first semicolon,
+trim surrounding whitespace and remove a leading `(Microbial infection) `
+qualifier, if present. Include the feature when the remaining text exactly
+matches `Phosphoserine`, `Phosphothreonine` or `Phosphotyrosine`. The table
+stores the bare name in `modification` and the full note, including the
+qualifier and any descriptive suffix such as `; by PKA`, in `note`.
+
+Other modifications remain outside this reference, including
+`Phosphohistidine`, `Diphosphoserine`, `O-(pantetheine 4'-phosphoryl)serine`,
+`O-(2-cholinephosphoryl)serine` and `5-glutamyl glycerylphosphorylethanolamine`.
+Preparation counts each excluded `MOD_RES` feature in scope whose full note
+contains any of the three included names as a whole word, ignoring case for
+this count. The CLI and the manifest's `coverage.excluded_phospho_like_features`
+field report the total. A nonzero count allows preparation to complete and
+flags notes for review. The count is zero for this release.
 
 An annotation qualifies when at least one of its evidence tags has code
 `ECO:0000269` or `ECO:0007744`. Every tag with a qualifying code is recorded
@@ -151,16 +163,19 @@ qualifies when any of them does.
 
 | Quantity, human entries | Value |
 | --- | ---: |
-| Phospho `MOD_RES` annotations | 41,513 |
-| in canonical coordinates, in isoform coordinates | 40,916 and 597 |
-| Qualifying | 31,125 |
-| Qualifying phosphoserine, phosphothreonine, phosphotyrosine | 25,239, 4,579 and 1,307 |
+| Phospho `MOD_RES` annotations | 41,520 |
+| in canonical coordinates, in isoform coordinates | 40,923 and 597 |
+| Excluded phospho-like `MOD_RES` features | 0 |
+| Qualifying | 31,132 |
+| Qualifying phosphoserine, phosphothreonine, phosphotyrosine | 25,242, 4,583 and 1,307 |
 | Qualifying in isoform coordinates | 583 |
-| Qualifying and comparable | 31,122, on 31,117 distinct sites |
+| Qualifying and comparable | 31,129, on 31,119 distinct sites |
 | Entries with at least one qualifying annotation | 6,569 |
 | Not qualifying | 10,388 |
 
-These counts equal the audit's wherever the audit gives one.
+The microbial infection qualifier adds seven qualifying annotations in
+canonical coordinates and two distinct qualifying sites to the original
+reference.
 
 ### 2.6 Coordinate basis
 
@@ -197,8 +212,11 @@ machine-readable form.
 | Isoform site with no annotation in its own coordinates and outside every projection segment | Not comparable. Outside the denominator. |
 | Accession absent from `accessions.tsv`, or of a class without a sequence | A missing reference entry. Unevaluable. Never counted as disagreement or as a missing annotation. |
 
-The reference includes every phospho annotation in supported coordinates for
-each entry in scope. For a canonical or displayed-isoform site the annotations
+The reference includes every `MOD_RES` feature in supported coordinates for
+entries in scope whose note matches the rule in section 2.5. In 2026_03, this
+includes the seven microbial infection annotations and the scan found zero
+excluded features naming one of the three modifications as a whole word.
+For a canonical or displayed-isoform site the annotations
 are those with that `sequence_id` and position. For an isoform site they are the
 annotations in the isoform's own coordinates together with, inside a projection
 segment, those at the projected canonical position.
@@ -256,7 +274,7 @@ pinned manifest. It took under a minute on the development machine.
 | --- | ---: | ---: | --- |
 | `sequences.fasta` | 29,338,408 | 42,562 | `e98c215d7c1bf5c1bcc0578210e8fe693c5c07568bc630145643c38e09278a13` |
 | `accessions.tsv` | 6,749,620 | 123,585 | `76987cdbb137ed6119707efce798218a35cc1acd55bab9176b9e497e4ca074e4` |
-| `phospho_annotations.tsv` | 4,929,712 | 41,513 | `defe8b3ee26be0774e9bfeb92ed84783d6e8c1e173c321c63d0b3523d04a0a33` |
+| `phospho_annotations.tsv` | 4,930,654 | 41,520 | `e01d4ffafab7741998b2e4aa7aa44e6a187c19f495e4ee4866ccd02f70b69868` |
 | `isoform_projection.tsv` | 1,019,611 | 34,263 | `9eb8ea11f96f3d9b019e064575add76cc487f99865c118c90714c5a00e98406a` |
 
 These files are not committed: together they are 42 MB, and the reference

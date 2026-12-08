@@ -94,7 +94,7 @@
     {
       "relative_path": "reference/reference_manifest.json",
       "role": "reference subset manifest",
-      "sha256": "98f612dd37de6cf08e58b5bfad9b13dfa18799034521590ed3c202d8172c2008"
+      "sha256": "ef270b8eebc848c53f00737dfd1ab8e260e17a3cc8a237a5b83408643db70cd4"
     },
     {
       "relative_path": "reference/selection.json",
