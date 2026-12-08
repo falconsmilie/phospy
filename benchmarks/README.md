@@ -90,11 +90,11 @@ python benchmarks/measure_uniprot_phosphosite_mapping.py \
   --expected-reference-manifest benchmarks/uniprot_phosphosite_mapping/human-reference-manifest.json
 ```
 
-The fixture run is a regression assertion. A dataset run reports observations
-and sets no pass threshold. Neither is external parity evidence, and neither
-says anything about localisation confidence, quantification or whether a site
-is phosphorylated. The first real-data baseline is recorded separately.
+The fixture run is a regression assertion. A dataset run reports site identity,
+sequence context and annotation coverage. It sets no scientific pass threshold.
 
+- The recorded PXD063667 baseline includes the report, per-row classifications,
+  exact input provenance and offline replay commands. [Baseline and rerun guide](uniprot_phosphosite_mapping/baseline-and-rerun-guide.md)
 - [Mapping benchmark](uniprot_phosphosite_mapping/mapping-benchmark.md)
   records the commands, the report schema, the counting rules, the fixture
   assertions and the constraints the benchmark inherits from the workflow.

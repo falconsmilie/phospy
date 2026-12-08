@@ -1,0 +1,102 @@
+{
+  "baseline_report_path": "benchmarks/evidence/uniprot-phosphosite-mapping-pxd063667-2026_03.json",
+  "dataset": {
+    "accession": "PXD063667",
+    "article_doi": "10.1038/s44318-026-00781-5",
+    "doi": "10.6019/PXD063667",
+    "licence": "CC0",
+    "organism": "Homo sapiens",
+    "processing_software": {
+      "name": "MaxQuant",
+      "version": "2.6.7.0"
+    },
+    "project_url": "https://www.ebi.ac.uk/pride/archive/projects/PXD063667",
+    "published_checksums_url": "https://www.ebi.ac.uk/pride/ws/archive/v3/files/checksum/PXD063667",
+    "repository": "PRIDE",
+    "sample": "Ramos human B-cell line, SILAC",
+    "staged_files": [
+      {
+        "md5_published": "48960008b400d5b22d58a5f39949857f",
+        "name": "Phospho_STY_Sites.txt",
+        "pride_file_id": "ae828c4c67b69e13c0ce6e3618fa9703abf3a956fba959805af116c3b3947cc8",
+        "role": "benchmark_input",
+        "sha256": "71b9f2d82babf0ac31ee82c05d8cc00755c6b46ebefb76b10bfd01e617ac47b4",
+        "size_bytes": 31329954,
+        "url": "https://ftp.pride.ebi.ac.uk/pride/data/archive/2026/04/PXD063667/Phospho_STY_Sites.txt"
+      },
+      {
+        "md5_published": "41be995f9773a7e8772cfdd5231cc75a",
+        "name": "parameters.txt",
+        "pride_file_id": "5ba5cc4e101314c43f5f372ae9759567f42e0e75b76a9d77bdcd2f4d8ddd72f3",
+        "role": "maxquant_processing_provenance",
+        "sha256": "38933b5e193094d9d80477d93c223d4bff27501e88c95a8fc12c4fabacf3d8bc",
+        "size_bytes": 4413,
+        "url": "https://ftp.pride.ebi.ac.uk/pride/data/archive/2026/04/PXD063667/parameters.txt"
+      },
+      {
+        "md5_published": "07717ee57e54e3f32a06bebc0d490494",
+        "name": "summary.txt",
+        "pride_file_id": "ec556b3bdb666330145c804817f72239c9c360991bdbd11542d3cdcf986c10b9",
+        "role": "raw_file_to_experiment_provenance",
+        "sha256": "d192f00d8c34ebb2c730608aa60d47ddd9564b8a67224b3578f5dd0412a560ae",
+        "size_bytes": 20490,
+        "url": "https://ftp.pride.ebi.ac.uk/pride/data/archive/2026/04/PXD063667/summary.txt"
+      }
+    ],
+    "taxonomy_id": 9606,
+    "title": "Microtubule anchoring and coupling of CD20 to the RhoA/Rock1 pathway (PKCdelta KO SILAC phosphoproteomics)"
+  },
+  "dataset_per_row_tsv_gzip_path": "benchmarks/evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-rows.tsv.gz",
+  "offline_reproduction": {
+    "comparison": "Compared the reported scientific_output objects, complete scientific-output digests and raw per-row TSV bytes. Run metadata was excluded.",
+    "dataset": {
+      "per_row_tsv_bytes_identical": true,
+      "per_row_tsv_rows": 7793,
+      "per_row_tsv_sha256": "61a6d0d69538f5de79466f246a9071f4ed3d51466e1006072789ee417342eccc",
+      "run_timestamps_utc": [
+        "2026-12-08T12:30:50+00:00",
+        "2026-12-08T12:31:39+00:00"
+      ],
+      "scientific_output_identical": true,
+      "scientific_output_sha256": "c05c0e966e700c756a9946ab76af3a772877439dffa674ece046ce06f25e2a36"
+    },
+    "fixture": {
+      "fixture_checks_per_run": 465,
+      "per_row_tsv_bytes_identical": true,
+      "per_row_tsv_rows": 35,
+      "per_row_tsv_sha256": "25415cf163004f1eeb3cc91c17cc03055fe483e31eb7a905c63685320da82aff",
+      "run_timestamps_utc": [
+        "2026-12-08T12:28:45+00:00",
+        "2026-12-08T12:29:51+00:00"
+      ],
+      "scientific_output_identical": true,
+      "scientific_output_sha256": "3d778911536e006a7675d505673148b1c9bf57f547185b719597670c04e5c33e"
+    }
+  },
+  "reference": {
+    "archive_and_members_verified": [
+      "size_bytes",
+      "md5",
+      "sha256"
+    ],
+    "prepared_files_verified": [
+      "size_bytes",
+      "sha256"
+    ],
+    "prepared_manifest_path": "benchmarks/uniprot_phosphosite_mapping/human-reference-manifest.json",
+    "prepared_manifest_sha256": "f85d0525bde3ce4e4d67b9d54c40c916e25f2175e829a339c4f87200877a3442",
+    "release_descriptor_path": "benchmarks/uniprot_phosphosite_mapping/uniprot-release-2026_03.json"
+  },
+  "run_metadata_note": "The baseline report preserves the repository-relative command and omits machine-local absolute paths. The working tree had an untracked uv.lock; the tracked benchmark and PhosPy source matched the recorded revision.",
+  "runtime_dependency_versions": {
+    "joblib": "1.6.0",
+    "narwhals": "2.28.0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "python-dateutil": "4.0.0",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "threadpoolctl": "3.8.0",
+    "tzdata": "2026.6"
+  }
+}

@@ -480,6 +480,6 @@ From the reference and the fixture:
 - A dataset run does not probe excluded rows, so it reports the three
   exclusions as applied, not as individually verified.
 
-For PHOSPY-UNIPROT-04: use `--expected-input-sha256` and
-`--expected-reference-manifest`, keep the report and the per-row table, and
-compare two runs by `scientific_output_sha256` and by the per-row table.
+The published PXD063667 baseline includes the report and per-row table,
+the exact input checksums and commands for comparing offline runs.
+[Baseline and rerun guide](baseline-and-rerun-guide.md)

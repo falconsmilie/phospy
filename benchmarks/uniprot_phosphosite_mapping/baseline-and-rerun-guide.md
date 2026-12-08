@@ -1,0 +1,319 @@
+# PXD063667 phosphosite mapping baseline and offline reruns
+
+The baseline uses the MaxQuant 2.6.7.0 site table from the human Ramos SILAC
+experiment PXD063667 (DOI `10.6019/PXD063667`). The reference is the whole
+human subset of UniProtKB/Swiss-Prot 2026_03 (taxon 9606). The baseline was
+generated on 2026-12-08 with PhosPy 1.8.1 at revision
+`0c9ce2665e6964c1b8c412200070fe9b0dffc0fb`. [PRIDE project](https://www.ebi.ac.uk/pride/archive/projects/PXD063667) · [UniProt release descriptor](uniprot-release-2026_03.json) · [Prepared reference manifest](human-reference-manifest.json)
+
+- The report records the configuration, comparisons, attrition and digests. [Baseline JSON](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03.json)
+- The compressed TSV records one classification per staged row, including excluded rows. [Per-row classifications](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-rows.tsv.gz)
+- The provenance records file IDs, URLs, sizes, checksums, runtime dependency versions and both offline comparisons. [Provenance JSON](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json)
+
+## Results
+
+The staged unit is a MaxQuant row for a modified residue within a protein
+group, identified by `id`. Each importer candidate corresponds to one staged
+row. The builder emits one row per PhosPy site key. Both build modes yielded
+the same scientific counts.
+
+| Metric | Staged rows | Importer candidates | Site keys in each build |
+| --- | ---: | ---: | ---: |
+| Total | 7,793 | 7,680 | 5,047 |
+| Rows compared | 7,702 | 7,680 | 5,047 |
+| Exact sequence agreement / evaluable | 4,798 / 4,822 | 4,779 / 4,803 | 3,192 / 3,204 |
+| Sequence disagreement / evaluable | 24 / 4,822 | 24 / 4,803 | 12 / 3,204 |
+| Ambiguous / compared | 24 / 7,702 | 24 / 7,680 | 0 / 5,047 |
+| Unresolved / compared | 2,856 / 7,702 | 2,853 / 7,680 | 1,843 / 5,047 |
+| Exact window agreement / window-comparable | 4,798 / 4,798 | 4,779 / 4,779 | 3,192 / 3,192 |
+| Qualifying annotation / annotation-comparable | 3,039 / 4,774 | 3,033 / 4,763 | 2,543 / 3,186 |
+| Unknown phosphorylation status in the reference / annotation-comparable | 1,735 / 4,774 | 1,730 / 4,763 | 643 / 3,186 |
+
+### What the comparisons cover
+
+- **Sequence.** Evaluable rows have a usable exact accession and a single
+  source window in this dataset. Disagreement means the one-based position is
+  out of bounds (16 staged, 7 retained) or the pinned residue differs
+  (8 staged, 5 retained). The comparison excludes 91 flagged rows.
+- **Unavailable mappings.** All 24 staged ambiguous rows had several windows
+  on otherwise evaluable accessions. The 2,856 unresolved rows carried
+  accessions absent from the human Swiss-Prot subset (2,852) or secondary
+  accessions outside the benchmark's evaluation policy (4). The benchmark
+  evaluates the carried accession and position, so an alternate member of
+  a shared protein group cannot rescue that mapping. The experiment searched
+  an earlier proteome with isoforms. Prior source inspection identified
+  sequence drift and an unusually long search sequence for P07900. [Workflow audit, sections 7.4 and 7.5](workflow-audit-and-input-selection.md#74-join-to-the-pinned-reference)
+- **Windows.** The denominator requires sequence agreement, one supplied
+  window and an independently derived reference window. All comparable
+  windows matched exactly, including 394 staged windows padded at a protein
+  terminus (179 N-terminal and 215 C-terminal).
+- **Annotations.** Coverage requires a uniquely mapped, sequence-consistent
+  site comparable to the pinned annotation set. A site with no annotation
+  or only non-qualifying evidence has unknown phosphorylation status in
+  the reference and contributes to the denominator only. A sequence-consistent
+  isoform site without an annotation in its own coordinates or a verified
+  canonical projection has no annotation comparison (24 staged, 6 retained).
+  Among staged qualifiers, 2,133 used canonical coordinates, 32 used
+  isoform coordinates and 874 used verified canonical projections. [Reference evidence and coordinate policy](reference-and-fixture.md)
+
+### Workflow and attrition
+
+| Step | Count | Accounting |
+| --- | ---: | --- |
+| Staged table | 7,793 | 7,793 distinct carried accession and site identities |
+| Passed to importer | 7,771 | The benchmark excluded 22 unflagged rows with blank gene names |
+| Importer candidates | 7,680 | PhosPy removed 91 rows with flags, 76 reverse including 2 with both flags, and 15 contaminant-only |
+| Passed to builder | 5,047 | The benchmark excluded 2,633 distinct candidates, 2,602 below 0.75 localisation and 37 with several windows, with 6 in both groups |
+| Built with and without FASTA | 5,047 each | 5,047 distinct accession and site pairs mapped to 5,047 site keys in each build, with zero merges, zero unexplained attrition and zero keys without source lineage |
+
+The benchmark supplies an explicit MaxQuant column mapping to
+`MaxQuantPhosphositeImporter` via `phospy.io.readers` and uses the public
+`AnalysisReadyDatasetBuilder` in the human site-level lane with linear
+intensities, a localisation threshold of 0.75 and `site_matrix=as_input`.
+The importer constructs the site token from the supplied residue and
+coordinate. The builder derives the site key from the carried identity and
+rejects duplicate keys in this configuration. The benchmark recovered every
+source link by accession and site, and cross-checked it by row order because
+the builder has no source row ID. Both builds preserved the accession,
+site, localisation score and supplied window on all 5,047 matched rows.
+Gene symbol case changed on 17 rows. [Workflow settings and check attribution](mapping-benchmark.md#6-who-performs-each-check)
+
+With the staged FASTA, PhosPy reported 2,902 resolved rows, 1,843 exact
+accession lookup failures, 290 with insufficient flanks, 5 residue mismatches
+and 7 out-of-bounds coordinates. The benchmark independently reproduced all
+5,047 diagnostic statuses. PhosPy retained all 12 discordant rows passed to
+the builder under the preserve-existing policy. The other 12 discordances
+were observed only by the benchmark on rows excluded before building.
+PhosPy's FASTA stage needs full flanks. The independent benchmark compares
+the 290 retained terminal windows using underscore padding, and performs
+all annotation and ambiguity comparisons. Localisation comes from MaxQuant,
+and zero intensities are carried from the source table. These observations
+cover site identity and sequence context.
+
+## Stage and verify the pinned inputs
+
+Run the commands from the repository root in Bash (including Git Bash on
+Windows) with an installed checkout and its Python environment active.
+The recorded environment was Windows with CPython 3.12.10. To recreate it
+in a fresh environment, install the source revision above with the versions
+in the provenance JSON before disconnecting. For example, at that revision
+run the following command.
+
+~~~bash
+python -m pip install -e . \
+  numpy==2.5.4 pandas==3.1.1 scipy==1.18.1 scikit-learn==1.9.1 \
+  python-dateutil==4.0.0 tzdata==2026.6 joblib==1.6.0 \
+  narwhals==2.28.0 threadpoolctl==3.8.0
+~~~
+
+Set the staging and output directories. An existing staged copy can use a
+different directory with the same layout.
+
+~~~bash
+set -e
+uniprot_stage=.build/uniprot-baseline-replay/stage
+uniprot_out=.build/uniprot-baseline-replay
+uniprot_notes=benchmarks/uniprot_phosphosite_mapping
+uniprot_baseline=benchmarks/evidence/uniprot-phosphosite-mapping-pxd063667-2026_03
+mkdir -p "$uniprot_stage/PXD063667" "$uniprot_out"
+~~~
+
+To acquire missing files, download the three processed files from the exact
+PRIDE archive directory below. The benchmark consumes `Phospho_STY_Sites.txt`.
+`parameters.txt` and `summary.txt` record processing settings and experiment
+assignments. The experiment's search FASTA is diagnostic material described
+in the audit. [PRIDE published checksums](https://www.ebi.ac.uk/pride/ws/archive/v3/files/checksum/PXD063667) · [Search FASTA provenance](workflow-audit-and-input-selection.md#71-selection)
+
+~~~bash
+pride_source=https://ftp.pride.ebi.ac.uk/pride/data/archive/2026/04/PXD063667
+for file in Phospho_STY_Sites.txt parameters.txt summary.txt; do
+  curl --fail --location --output "$uniprot_stage/PXD063667/$file" "$pride_source/$file"
+done
+
+uniprot_source=https://ftp.uniprot.org/pub/databases/uniprot/previous_releases/release-2026_03/knowledgebase
+uniprot_archive="$uniprot_stage/uniprot_sprot-only2026_03.tar.gz"
+curl --fail --location --output "$uniprot_archive" "$uniprot_source/uniprot_sprot-only2026_03.tar.gz"
+curl --fail --location --output "$uniprot_stage/RELEASE.metalink" "$uniprot_source/RELEASE.metalink"
+~~~
+
+For archive preparation, verify SHA-256 before extraction. Preparation then
+checks the archive size, MD5 and SHA-256, verifies the three members and
+requires the generated manifest to match the pinned one. The release
+descriptor also records the EBI mirror. [Reference preparation details](reference-and-fixture.md#3-staging-and-verification)
+
+~~~bash
+uniprot_archive="$uniprot_stage/uniprot_sprot-only2026_03.tar.gz"
+printf '12e2a115784fcc5a389adada32a3fca34c87c2fec990b1ba7c9aa40e6d48bd69  %s\n' \
+  "$uniprot_archive" | sha256sum --check
+mkdir -p "$uniprot_stage/release"
+tar -xzf "$uniprot_archive" -C "$uniprot_stage/release" \
+  uniprot_sprot.dat.gz uniprot_sprot.fasta.gz uniprot_sprot_varsplic.fasta.gz
+python scripts/active/prepare_uniprot_phosphosite_reference.py \
+  --release-dir "$uniprot_stage/release" --archive "$uniprot_archive" \
+  --outdir "$uniprot_stage/reference_human" \
+  --expect-manifest "$uniprot_notes/human-reference-manifest.json"
+~~~
+
+With a prepared reference, the following offline checks need only the staged
+PRIDE files, the prepared directory and this checkout. Keep the downloaded
+file bytes and the generated reference bytes as staged.
+
+~~~bash
+python - "$uniprot_stage/PXD063667" "$uniprot_baseline-provenance.json" <<'PY'
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+dataset_dir, provenance_path = map(Path, sys.argv[1:])
+provenance = json.loads(provenance_path.read_bytes())
+for entry in provenance["dataset"]["staged_files"]:
+    path = dataset_dir / entry["name"]
+    if path.stat().st_size != entry["size_bytes"]:
+        raise SystemExit(f"{path}: size mismatch")
+    for algorithm, key in (("md5", "md5_published"), ("sha256", "sha256")):
+        with path.open("rb") as stream:
+            actual = hashlib.file_digest(stream, algorithm).hexdigest()
+        if actual != entry[key]:
+            raise SystemExit(f"{path}: {algorithm} mismatch")
+    print(f"verified {path}")
+PY
+
+python scripts/active/prepare_uniprot_phosphosite_reference.py --check-only \
+  --outdir "$uniprot_stage/reference_human" \
+  --expect-manifest "$uniprot_notes/human-reference-manifest.json"
+python scripts/active/verify_uniprot_phosphosite_mapping_fixture.py
+~~~
+
+## Run and compare offline
+
+The benchmark blocks socket creation in both modes. The frozen fixture is
+the regression assertion and covers validated, preserved, ambiguous and
+deliberately corrupted rows. The real-data run records observations with
+no scientific pass threshold.
+
+~~~bash
+for run in a b; do
+  python benchmarks/measure_uniprot_phosphosite_mapping.py --fixture \
+    --report-path "$uniprot_out/$run-fixture.json" \
+    --rows-table "$uniprot_out/$run-fixture.tsv"
+
+  python benchmarks/measure_uniprot_phosphosite_mapping.py \
+    --input "$uniprot_stage/PXD063667/Phospho_STY_Sites.txt" \
+    --reference-dir "$uniprot_stage/reference_human" --table-id PXD063667 \
+    --expected-input-sha256 71b9f2d82babf0ac31ee82c05d8cc00755c6b46ebefb76b10bfd01e617ac47b4 \
+    --expected-reference-manifest "$uniprot_notes/human-reference-manifest.json" \
+    --report-path "$uniprot_out/$run-dataset.json" \
+    --rows-table "$uniprot_out/$run-dataset.tsv"
+done
+~~~
+
+Compare the scientific report objects and TSV bytes from the two runs.
+The complete scientific digest includes full per-row records even when the
+dataset JSON retains only their digest and count. The following comparison
+also verifies the published replay digests and decompresses the published
+classification table for a byte comparison. Timestamps, command paths and
+platform metadata are outside the comparison.
+
+~~~bash
+python - "$uniprot_out" "$uniprot_baseline" <<'PY'
+import gzip
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+out = Path(sys.argv[1])
+baseline = Path(sys.argv[2]) if len(sys.argv) > 2 else None
+if baseline is not None:
+    published = json.loads(baseline.with_suffix(".json").read_bytes())
+    provenance = json.loads(Path(f"{baseline}-provenance.json").read_bytes())
+for mode in ("fixture", "dataset"):
+    first, second = [
+        json.loads((out / f"{run}-{mode}.json").read_bytes()) for run in ("a", "b")
+    ]
+    rows = (out / f"a-{mode}.tsv").read_bytes()
+    same = (
+        first["scientific_output"] == second["scientific_output"]
+        and first["scientific_output_sha256"] == second["scientific_output_sha256"]
+        and rows == (out / f"b-{mode}.tsv").read_bytes()
+    )
+    if not same:
+        raise SystemExit(f"{mode}: the two replay runs differ")
+    if baseline is not None:
+        expected = provenance["offline_reproduction"][mode]
+        if (
+            first["scientific_output_sha256"] != expected["scientific_output_sha256"]
+            or hashlib.sha256(rows).hexdigest() != expected["per_row_tsv_sha256"]
+        ):
+            raise SystemExit(f"{mode}: replay differs from the published evidence")
+        if mode == "dataset" and (
+            first["scientific_output"] != published["scientific_output"]
+            or rows != gzip.decompress(Path(f"{baseline}-rows.tsv.gz").read_bytes())
+        ):
+            raise SystemExit("dataset: report or classifications differ from the baseline")
+    print(f"{mode}: identical scientific output and classifications")
+PY
+~~~
+
+The published pairs matched in their complete scientific digests, report
+objects and per-row TSV bytes. Both fixture runs verified 465 assertions
+across 35 cases in five tables. The independent comparison found all six
+corrupted fixture inputs. PhosPy rejected one and flagged the other five in
+FASTA diagnostics. Both dataset runs reproduced the totals above and all
+7,793 row classifications. [Repeat-run digests](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json)
+
+## Refresh intentionally
+
+1. Keep the old reference directory, PRIDE inputs and evidence available.
+   Refresh one input at a time to attribute changes in the comparisons.
+2. For a new UniProt release, use its archived Swiss-Prot download and
+   `RELEASE.metalink`. Record the release, archive and member locators,
+   published MD5, sizes and computed SHA-256 values in a new release
+   descriptor. Run reference preparation with `--release-descriptor`
+   pointing to that descriptor and output to `$uniprot_stage/reference_candidate`.
+   Review the resulting manifest before pinning it with `--expect-manifest` and
+   `--expected-reference-manifest`. [Reference refresh procedure](reference-and-fixture.md#7-refreshing-the-reference)
+3. Check changed sequences, accessions, projection segments and annotation
+   evidence using the prepared file digests and targeted diffs. The following
+   commands compare staged releases. A diff exit status of 1 means the files
+   differ.
+
+   ~~~bash
+   old_reference="$uniprot_stage/reference_human"
+   new_reference="$uniprot_stage/reference_candidate"
+   for file in sequences.fasta accessions.tsv isoform_projection.tsv phospho_annotations.tsv; do
+     git diff --no-index -- "$old_reference/$file" "$new_reference/$file" || [ "$?" -eq 1 ]
+   done
+   ~~~
+
+   For changed sites, inspect the exact accession or isoform, coordinate,
+   residue and sequence version alongside the annotation evidence and
+   projection. Keep the frozen fixture pinned for workflow regression checks.
+   If deliberately moving its reference, recut it and review the independently
+   derived expectations before accepting any changes.
+4. For a new PRIDE export, pin the project accession and DOI, exact processed
+   file names, IDs and download URLs, published checksums, local sizes and
+   SHA-256 values, licence and MaxQuant settings. Verify the input schema,
+   search database context and importer column mapping before changing the
+   dataset arguments.
+5. Run the fixture and the candidate baseline twice. Omit the
+   `"$uniprot_baseline"` argument from the Python comparison command to check
+   equality within the new pair. Then review changes against the previous
+   baseline. Inspect population totals, denominators, ambiguity and
+   disagreement reasons, attrition and annotation coverage as well as
+   changes in the per-row TSV. With the same export and row order, a direct
+   TSV diff identifies changes to the same `id`. Across exports, reconcile
+   by carried accession, residue and coordinate, using protein-group and
+   window evidence to disambiguate repeats. Classify newly added and removed
+   rows separately from outcome changes on matched sites.
+
+   ~~~bash
+   gzip -dc "$uniprot_baseline-rows.tsv.gz" > "$uniprot_out/previous-dataset.tsv"
+   git diff --no-index -- "$uniprot_out/previous-dataset.tsv" "$uniprot_out/a-dataset.tsv" || [ "$?" -eq 1 ]
+   ~~~
+
+6. Publish the new report, classifications and provenance together with the
+   changed inputs, workflow settings, revision, dependencies and replay
+   digests. Record the observed differences and their causes before treating
+   the run as the new baseline.
