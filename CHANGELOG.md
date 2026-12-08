@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- Added `phospy.api.import_maxquant_site_table`. It accepts a pandas DataFrame
+  or a path to a MaxQuant phosphosite table and returns a
+  `PhosphositeImportResult` with site candidates and import diagnostics.
+  [ADR-0056](docs/adr/adr_0056_supported_maxquant_site_table_import.md)
+- Added `benchmarks/measure_uniprot_phosphosite_mapping.py` for the offline
+  UniProtKB phosphosite mapping benchmark and published the corrected PXD063667
+  baseline against UniProtKB/Swiss-Prot 2026_03.
+  [Baseline and rerun guide](benchmarks/uniprot_phosphosite_mapping/baseline-and-rerun-guide.md)
+
 ### Fixed
 
 - Read MaxQuant `Phospho (STY)Sites.txt` as site-level input without peptide

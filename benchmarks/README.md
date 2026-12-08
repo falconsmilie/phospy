@@ -43,7 +43,7 @@ This directory contains rewrite-native benchmark scripts that track active code 
 - `measure_uniprot_phosphosite_mapping.py`
   - Measures scientific agreement, not runtime: phosphosite identity and sequence context at the staged table, the importer candidates and the built dataset, each compared with a pinned UniProtKB/Swiss-Prot reference directory.
   - Reports mapping outcomes, sequence-window agreement, annotation coverage and row attrition with their counting units and denominators, and attributes every check to PhosPy or to the benchmark.
-  - Targets `MaxQuantPhosphositeImporter.run` and `AnalysisReadyDatasetBuilder.run`. `--fixture` runs the frozen fixture and asserts its expected outcomes. Details are in the [UniProtKB phosphosite mapping benchmark](#uniprotkb-phosphosite-mapping-benchmark) section.
+  - Calls `phospy.api.import_maxquant_site_table` and `AnalysisReadyDatasetBuilder.run`. `--fixture` runs the frozen fixture and asserts its expected outcomes. Details are in the [UniProtKB phosphosite mapping benchmark](#uniprotkb-phosphosite-mapping-benchmark) section.
 
 All benchmark scripts print plain `key=value` metrics for easy CI/log parsing.
 The optional release-scale builder+differential benchmark and repeated workflow
@@ -102,7 +102,7 @@ sequence context and annotation coverage. It sets no scientific pass threshold.
   assertions and the constraints the benchmark inherits from the workflow.
 
 - [Workflow audit and input selection](uniprot_phosphosite_mapping/workflow-audit-and-input-selection.md)
-  records the public importer and builder behaviour, the selected release and
+  records the original importer and builder behaviour, the selected release and
   dataset, and the comparison conventions.
 - [Pinned reference and frozen fixture](uniprot_phosphosite_mapping/reference-and-fixture.md)
   records the reference rules and coverage, how to stage and verify the

@@ -30,6 +30,10 @@ scripts/active/generate_large_differential_limma_trend_fixture.R text eol=lf
 scripts/active/generate_phosr_ruv_parity_fixtures.R text eol=lf
 scripts/active/generate_uniprot_phosphosite_mapping_fixture.py text eol=lf
 
+# UniProtKB benchmark JSON uses LF for reproducible byte hashes.
+benchmarks/uniprot_phosphosite_mapping/*.json text eol=lf
+benchmarks/evidence/uniprot-phosphosite-mapping-*.json text eol=lf
+
 # Active machine-readable architecture authority and generated test inventories.
 architecture/*.csv text eol=lf
 architecture/*.json text eol=lf

@@ -2,7 +2,11 @@
 
 ## Status
 
-Accepted on 2026-12-08 for PHOSPY-UNIPROT-07.
+- **ADR ID:** ADR-0056
+- **Status:** Accepted
+- **Date:** 2026-12-08
+
+Accepted for PHOSPY-UNIPROT-07.
 
 ## Context
 

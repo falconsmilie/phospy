@@ -222,7 +222,7 @@ and candidates below its localisation threshold before build.
 The importer owns identity validation, flag handling and localisation parsing.
 The builder owns site-key uniqueness, window validity and threshold enforcement.
 The benchmark records its exclusions and independent reference checks in
-`check_attribution`. [Benchmark workflow](../benchmarks/uniprot_phosphosite_mapping/mapping-benchmark.md#6-who-performs-each-check)
+`check_attribution`. [Benchmark workflow](https://github.com/falconsmilie/phospy/blob/main/benchmarks/uniprot_phosphosite_mapping/mapping-benchmark.md#6-who-performs-each-check)
 
 Diagnostics and the quality report record the resolved columns, the identity
 rule, and retained protein-group and multiple-window counts. The importer

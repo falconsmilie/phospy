@@ -543,6 +543,13 @@ pinned sequences. They were written without running PhosPy.
 
 ### 4.6 Compatibility with the public workflow
 
+**2026-12-08 update.** The observation below predates PHOSPY-MAXQUANT-01 and
+PHOSPY-UNIPROT-07. The
+[benchmark release tests](../../tests/release/test_uniprot_phosphosite_mapping_benchmark.py)
+and the
+[MaxQuant site-table integration tests](../../tests/integration/test_public_maxquant_site_table.py)
+now assert compatibility with `phospy.api.import_maxquant_site_table`.
+
 To confirm that the tables are readable by the workflow of the audit, the
 fixture was run once through `MaxQuantPhosphositeImporter` and
 `AnalysisReadyDatasetBuilder` in PhosPy 1.8.1 with the request objects of audit
