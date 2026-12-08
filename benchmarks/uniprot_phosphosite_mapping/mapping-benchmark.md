@@ -1,0 +1,485 @@
+# UniProtKB phosphosite mapping benchmark: entry point, report and assertions
+
+Ticket PHOSPY-UNIPROT-03. Implemented on 2026-12-08 against PhosPy 1.8.1 with
+Python 3.11.15 and pandas 2.2.3, on the workflow selected in
+[the workflow audit](workflow-audit-and-input-selection.md) ("the audit") and
+the reference and fixture of
+[the reference note](reference-and-fixture.md) ("the reference note").
+
+This note records the benchmark command, what a run does, the report it
+writes, the counting rules, and the fixture assertions. It records no baseline.
+The first real-data baseline and the rerun guide belong to PHOSPY-UNIPROT-04.
+
+## 1. What was added
+
+| Path | Content |
+| --- | --- |
+| `benchmarks/measure_uniprot_phosphosite_mapping.py` | Entry point. Runs a staged table, or the frozen fixture with `--fixture`. |
+| `benchmarks/uniprot_phosphosite_mapping/reference.py` | Reads and verifies a reference directory. Standard library only. |
+| `benchmarks/uniprot_phosphosite_mapping/comparison.py` | The independent comparison of one site with the reference. Standard library only. |
+| `benchmarks/uniprot_phosphosite_mapping/staged_table.py` | Reads the staged table as text and describes each row. |
+| `benchmarks/uniprot_phosphosite_mapping/workflow.py` | Runs the public importer and builder and records what they expose. The only module that imports PhosPy. |
+| `benchmarks/uniprot_phosphosite_mapping/table_run.py` | Runs one table through every boundary, rebuilds lineage and writes the row ledger. |
+| `benchmarks/uniprot_phosphosite_mapping/summaries.py` | Summaries with a stated unit and denominator. |
+| `benchmarks/uniprot_phosphosite_mapping/report.py` | Report assembly, digest and per-row table. |
+| `benchmarks/uniprot_phosphosite_mapping/fixture.py` | Fixture-only runs and the comparison with `expected_results.json`. |
+| `tests/unit/test_uniprot_phosphosite_mapping_benchmark_logic.py` | Unit tests of the benchmark logic on a synthetic reference. |
+| `tests/release/test_uniprot_phosphosite_mapping_benchmark.py` | The frozen fixture through the public workflow, as release-gate regression tests. |
+
+No file under `src/` changed. The benchmark imports neither the fixture
+generator nor the fixture verifier under `scripts/active`, and a test asserts
+it. Expected values and the values compared with them are computed by separate
+code.
+
+## 2. Commands
+
+Frozen fixture, from the repository root:
+
+```bash
+python benchmarks/measure_uniprot_phosphosite_mapping.py --fixture
+# or: make benchmark-uniprot-phosphosite-mapping-fixture
+```
+
+A staged dataset against a prepared reference directory:
+
+```bash
+python benchmarks/measure_uniprot_phosphosite_mapping.py \
+  --input "$STAGE/pxd063667/Phospho_STY_Sites.txt" \
+  --reference-dir "$STAGE/reference_human" \
+  --table-id PXD063667 \
+  --expected-input-sha256 71b9f2d82babf0ac31ee82c05d8cc00755c6b46ebefb76b10bfd01e617ac47b4 \
+  --expected-reference-manifest benchmarks/uniprot_phosphosite_mapping/human-reference-manifest.json \
+  --report-path "$OUT/mapping-report.json" \
+  --rows-table "$OUT/mapping-rows.tsv"
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--fixture`, `--fixture-dir` | Run the frozen fixture and assert its expectations. The directory defaults to `tests/fixtures/uniprot_phosphosite_mapping`. |
+| `--input`, `--reference-dir` | The staged site table and the reference directory. Required without `--fixture`. |
+| `--table-id` | Label for the table in the report. Defaults to `staged_table`. |
+| `--expected-input-sha256` | Stop unless the staged table has this SHA-256. |
+| `--expected-reference-manifest` | Stop unless the reference files are those the given manifest pins. |
+| `--report-path` | Where to write the JSON report. Defaults to `benchmarks/reports/uniprot-phosphosite-mapping-<mode>.json`, which git ignores. |
+| `--no-report` | Print the metrics and write nothing. |
+| `--per-row-records` | `include` or `omit` the full per-row records in the written report. Defaults to `include` with `--fixture` and `omit` otherwise. |
+| `--rows-table` | Also write the per-row classifications as a tab-separated table. |
+
+| Exit code | Meaning |
+| ---: | --- |
+| 0 | The run completed. With `--fixture`, every assertion passed. |
+| 1 | `--fixture` only: at least one assertion failed. The report lists each under `fixture_verification.failed_checks`. |
+| 2 | The input or the reference could not be used: a missing file, a checksum mismatch, an unreadable table, or an unknown accession in a subset reference. The message is printed as `benchmark_error=...`. |
+
+A dataset run exits 0 whatever it observes. It sets no pass threshold on
+agreement or coverage.
+
+The command prints `key=value` metrics. The run opens no network connection:
+socket creation is replaced by a function that raises for its whole duration,
+and the metrics include `network_access=blocked`. The reference files are used
+only after their size and SHA-256 match the reference manifest. In fixture mode
+the input tables, the expected results and the reference manifest must also
+match the fixture's `MANIFEST.json`.
+
+## 3. What a run does
+
+The same function, `table_run.run_table`, serves the fixture and a real
+dataset. For one table it:
+
+1. reads the staged table as text and compares every row with the reference;
+2. excludes, when exclusions apply, rows with a blank gene name that are
+   neither reverse nor contaminant;
+3. runs `MaxQuantPhosphositeImporter` with the column mapping of audit
+   section 8;
+4. excludes, when exclusions apply, candidates whose window contains `;` and
+   candidates with localisation below 0.75;
+5. runs `AnalysisReadyDatasetBuilder` twice on the same rows, without and with
+   the reference FASTA, with `flank_size=15`;
+6. compares the identity each boundary carries with the reference, rebuilds
+   lineage, and writes the ledger and the summaries.
+
+When nothing is excluded before the build the request comes from
+`PhosphositeImportResult.to_dataset_build_request`. Otherwise the same fields
+are set on the filtered candidate tables. The report says which route was
+used.
+
+A dataset run applies the three benchmark-owned exclusions. In fixture mode the
+main table is run once with them, and each isolated table is run alone without
+them. Fixture mode also passes each excluded row of the main table alone,
+without exclusions, to observe the failure that makes the exclusion necessary.
+These runs are fixture-only and are reported under `exclusion_probes`.
+
+## 4. Report
+
+### 4.1 Two parts
+
+| Part | Content | Reproducible |
+| --- | --- | --- |
+| `scientific_output` | Input identities, configuration, conventions, and per table the ledger, workflow observations, summaries, discordant rows and per-row records. | Yes. It holds no timestamp and no local path. |
+| `run_metadata` | Time, command, local paths, Python, platform, PhosPy, pandas and numpy versions, git commit and working-tree state. | No. Keep it outside any comparison of two runs. |
+
+`scientific_output_sha256` is the SHA-256 of the canonical JSON of the complete
+scientific output: sorted keys, compact separators, no NaN. It covers the
+per-row records whether or not the written report keeps them, so two reports
+written with different `--per-row-records` settings have the same digest.
+Each table also carries `per_row_records.sha256`.
+
+Input identity is a file name, a size and a SHA-256 for the staged table, and
+the reference ID, release, organism, scope, manifest digest and the four file
+digests for the reference.
+
+### 4.2 Top level of `scientific_output`
+
+| Key | Content |
+| --- | --- |
+| `inputs` | Staged table and reference identities. In fixture mode, the fixture manifest digest and every table's identity. |
+| `workflow_configuration` | The request settings, the import routes and the three benchmark-owned exclusions. |
+| `conventions` | The comparison and counting rules of section 5. |
+| `check_attribution` | Who performs each check and where the report shows it (section 6). |
+| `tables` | One entry per table run. A dataset run has one. |
+| `exclusion_probes`, `fixture_verification` | Fixture mode only (section 7). |
+
+### 4.3 One table
+
+| Key | Content |
+| --- | --- |
+| `table_id`, `run` | The label, and `with_benchmark_exclusions` or `alone_without_benchmark_exclusions`. |
+| `attrition.counts` | The row ledger, in table rows: `rows`, `excluded_before_import`, `passed_to_importer`, `removed_by_importer`, `importer_candidates`, `excluded_before_build`, `benchmark_exclusions_by_reason`, `rows_meeting_several_exclusion_reasons`, `passed_to_builder`, `built_without_fasta`, `built_with_fasta`, `fasta_stage_status_of_built_rows`. |
+| `attrition.counting_units` | The unit at each stage (section 5.3). The ledger itself stays in table rows: `built_*` is the number of rows that reached the dataset, and the number of site keys is `reconciliation.builder.<mode>.site_keys_built`. |
+| `attrition.reconciliation` | The importer's own counts beside the benchmark's reading of the flags, and per build the rows passed, the site keys built, the rows consolidated into a shared site key, the lineage routes and the builder's own attrition summary. |
+| `attrition.unexplained_attrition`, `attrition.lineage_unavailable` | The residuals. Both are zero when every row is accounted for. |
+| `workflow.import`, `workflow.builds.<mode>` | Outcome, failure with exception class and message, the request route, PhosPy's own reported counts, `preservation`, and with the FASTA `fasta_stage`. |
+| `workflow.run_outcome` | Importer outcome, candidate count and the outcome and reason of each build. |
+| `outcome_counts_all_rows` | Plain outcome counts over every row, flagged rows included. |
+| `summaries` | Six populations, each with a unit and denominators (section 5.4). |
+| `discordant_rows` | The corruption evidence (section 5.5). |
+| `per_row_records`, `rows` | Count, digest and, when included, one record per staged row. |
+
+A per-row record has `input`, `reference`, `benchmark` and `workflow` blocks.
+The first three have the keys of the fixture's `input`,
+`reference_expectation` and `benchmark_expectation` blocks and use the outcome
+and reason values defined under `vocabulary` in `expected_results.json`, so the
+fixture assertions on them are plain equality. `workflow` holds
+`benchmark_exclusion`, `importer_outcome`, `candidate`, `builder_outcome`,
+`build_failure`, `fasta_stage_status` and the per-build `output`. `stages`
+holds the candidate and dataset values with the outcomes of comparing those
+values with the reference.
+
+Example, shortened, from the fixture run:
+
+```json
+{
+  "row_id": "17",
+  "input": {"protein": "P46379", "position": 973, "amino_acid": "S", "...": "..."},
+  "reference": {"accession_class": "canonical", "reference_residue": "S",
+                "reference_window": "QGAERASPEPQRENASPAPGTTAEEAMSRGP", "...": "..."},
+  "benchmark": {"mapping_outcome": "sequence_agreement",
+                "window_outcome": "window_disagreement",
+                "annotation_outcome": "not_comparable",
+                "annotation_reason": "window_disagreement",
+                "sequence_consistent": false, "...": "..."},
+  "workflow": {"importer_outcome": "retained",
+               "builder_outcome": {"without_fasta": "built", "with_fasta": "built"},
+               "fasta_stage_status": "existing_sequence_conflict",
+               "fasta_stage_status_expected_by_benchmark": "existing_sequence_conflict",
+               "output": {"with_fasta": {"value_handling": "preserved", "...": "..."}}}
+}
+```
+
+### 4.4 Per-row table
+
+`--rows-table` writes one line per staged row, tab-separated, UTF-8 with LF
+line endings. A blank cell means no value. Columns: `table_id`, `row_id`,
+`protein`, `amino_acid`, `position`, `localization_prob`, `reverse`,
+`potential_contaminant`, `group_member_count`, `window_count`,
+`accession_class`, `sequence_id`, `mapping_outcome`, `mapping_reason`,
+`window_outcome`, `window_reason`, `near_terminus`, `annotation_outcome`,
+`annotation_reason`, `annotation_basis`, `sequence_consistent`,
+`benchmark_exclusion_stage`, `benchmark_exclusion_reasons`,
+`importer_outcome`, `builder_outcome_without_fasta`,
+`value_handling_without_fasta`, `builder_outcome_with_fasta`,
+`value_handling_with_fasta`, `fasta_stage_status`.
+
+For PXD063667 the report without per-row records was 82 kB and the per-row
+table 1.9 MB. The report with full per-row records was 46 MB, which is why a
+dataset run omits them by default.
+
+## 5. Counting rules
+
+### 5.1 Comparison
+
+Rules applied in this order to a row. The first that applies decides the
+mapping outcome.
+
+| Order | Condition | Outcome and reason |
+| ---: | --- | --- |
+| 1 | Reverse flag | `not_evaluated`, `reverse` |
+| 2 | Contaminant flag | `not_evaluated`, `potential_contaminant` |
+| 3 | Accession class without a usable sequence | `ambiguous` or `unresolved`, with the reason for the class |
+| 4 | More than one distinct sequence window | `ambiguous`, `multiple_sequence_windows` |
+| 5 | Position outside the sequence | `sequence_disagreement`, `position_out_of_bounds` |
+| 6 | Reference residue differs from the reported residue | `sequence_disagreement`, `residue_mismatch` |
+| 7 | Otherwise | `sequence_agreement` |
+
+A row flagged both reverse and contaminant is reported under reverse. The
+importer reconciliation counts such rows as `both_flags`.
+
+The accession classes are read from `accessions.tsv`. `undeclared_isoform` and
+`not_in_reference` are decided by the benchmark. With a whole-organism
+reference any unlisted accession is one of the two. With a subset reference an
+unlisted accession is classified only when the manifest lists it under
+`declared_absent_accessions`. Any other stops the run with exit code 2.
+
+The window is compared only for `sequence_agreement` rows with exactly one
+distinct supplied window. The annotation outcome follows reference note
+sections 2.7 and 5. An annotation whose annotated residue is not on the pinned
+sequence (`comparable` false) is not used.
+
+### 5.2 Three boundaries
+
+| Boundary | Values compared | Population name |
+| --- | --- | --- |
+| Before import | `Protein`, `Amino acid`, `Position` and every window of the staged row | `staged_table` and its two localisation strata |
+| After import | `protein_accession`, `site` and `site_sequence` of the candidate | `importer_candidates` |
+| After build | The same columns of the dataset's site metadata | `built_dataset_without_fasta`, `built_dataset_with_fasta` |
+
+The staged-table population holds every row. Reverse and contaminant rows are
+not evaluated. The rows compared include those the benchmark excludes before
+import or build, as reference note section 5 fixes. Rows below 0.75 and rows
+with several windows never pass through the builder, so they appear in the
+first two populations only.
+
+### 5.3 Units and attrition
+
+| Stage | Unit |
+| --- | --- |
+| Staged table | Table row: one modified residue within one protein group. `id` is unique. |
+| Importer candidates | Candidate row: one per table row the importer retained, indexed by the table's `id`. |
+| Built dataset | Site key: one dataset row per site key. Under `site_matrix` `as_input` a duplicate key fails the build, so a candidate row and a site key are the same unit. |
+
+Rows passed to the builder are matched to dataset rows by the pair of
+`protein_accession` and `site`, because the dataset keeps no source row ID.
+The row position is the second route. It is usable when the row counts are
+equal, and it recovers a row whose identity the build changed, which is then
+reported as changed. Grouping by the carried identity means that rows merged
+into one site key are counted as `rows_consolidated_into_a_shared_site_key`,
+not as lost. The selected configuration never merges, so this count is zero in
+every run so far. The behaviour is unit-tested on the matching function.
+
+`unexplained_attrition` counts rows the importer removed without a reverse or
+contaminant flag, and rows passed to a successful build that have no site key.
+`lineage_unavailable` counts site keys that match no source row. A build that
+PhosPy rejects is explained attrition: the ledger gives the rejecting check.
+
+`benchmark_exclusions_by_reason` counts the rows meeting each reason, so a row
+meeting two is counted under both, and `rows_meeting_several_exclusion_reasons`
+counts such rows. `excluded_before_build` counts rows. A per-row record names
+the first reason, in the order of audit section 8, and lists all of them.
+
+### 5.4 Summaries and denominators
+
+Every summary is in rows of its population and is owned by the benchmark.
+
+| Summary | Numerator | Denominator |
+| --- | --- | --- |
+| `mapping.exact_sequence_agreement` | `sequence_agreement` | Evaluable rows: `sequence_agreement` plus `sequence_disagreement` |
+| `mapping.sequence_disagreement` | `sequence_disagreement` | Evaluable rows |
+| `mapping.unevaluable` | `ambiguous` plus `unresolved` | Rows compared |
+| `window.exact_window_agreement` | `window_agreement` | Rows with sequence agreement, one supplied window and an independently derived reference window |
+| `annotation.coverage` | `qualifying_annotation` | `qualifying_annotation` plus `no_qualifying_annotation` |
+
+Unevaluable rows are never in a disagreement count. Reasons are counted beside
+each outcome, and window agreement is also split by terminus proximity.
+`annotation.coverage` reports the rows without a qualifying annotation and
+records their status as unknown in the reference. Rows that cannot be compared
+with the annotation set are counted by reason outside the denominator. A
+summary with an empty denominator has `status` `unavailable` and a null
+fraction. Annotation status takes no part in the mapping or window outcome or
+in any workflow check.
+
+### 5.5 Discordant rows
+
+`discordant_rows` lists every row the independent comparison found discordant:
+sequence disagreement, or a supplied window that differs from the reference
+window. For each it gives the benchmark's finding and what PhosPy did in each
+build.
+
+| PhosPy response | Meaning |
+| --- | --- |
+| `rejected` | The build failed. `check` names the rejecting check, and `row_named_in_error` says whether the message names this row. |
+| `kept_and_flagged_in_fasta_diagnostics` | The row was built. The FASTA stage recorded `residue_mismatch`, `site_out_of_bounds` or `existing_sequence_conflict` for it. |
+| `kept_without_a_flag` | The row was built and nothing PhosPy exposes marks it. |
+| `not_passed` | The row never reached the builder. |
+
+`detected_by` then lists `benchmark_reference_comparison`, and
+`phospy_rejection` or `phospy_fasta_stage_diagnostics` when they apply.
+
+## 6. Who performs each check
+
+| Check | Owner | Observed through |
+| --- | --- | --- |
+| Reverse and contaminant rows removed | PhosPy importer | `quality_report` of the import result |
+| Site token form, window alphabet, window centre against the residue, localisation threshold, duplicate site keys, missing window | PhosPy builder | A build failure only |
+| Accession, position, residue and window of each row against the supplied FASTA | PhosPy FASTA stage | `row_diagnostics` in the provenance of the `site_sequence_resolution` stage |
+| FASTA-stage status recomputed from the reference FASTA | Benchmark | The reference directory |
+| Accession, site token, window and localisation equal before and after the build | Benchmark | Candidates joined to the dataset |
+| Rows excluded before import or build | Benchmark | The staged table and the candidates |
+| Accession class, bounds, residue, reference window including termini, shared and ambiguous mapping, isoform projection, annotation coverage | Benchmark | The pinned reference and the staged table |
+
+PhosPy gives a failure no machine-readable code. The rejecting check is
+attributed from the public exception class and a fixed piece of the message:
+
+| Reason | Public exception class | Message contains |
+| --- | --- | --- |
+| `blank_gene_name` | `PhosPyInputError` | `Gene names must contain non-empty values` |
+| `window_centre_residue_mismatch` | `PhosPyValidationError` | `site_sequence central residue must agree with site/residue metadata` |
+| `site_sequence_invalid_characters` | `PhosPyValidationError` | `site_sequence must be plausible amino-acid context strings` |
+| `missing_site_sequence` | `UnsupportedInputFormatError` | `site_metadata.site_sequence must contain non-empty string values` |
+| `site_sequence_unresolved` | `PhosPyInputError` | `site_sequence is missing, blank, or invalid after builder enrichment` |
+| `duplicate_site_key` | `PhosPyInputError` | `site_metadata.site_key must be unique` |
+| `localisation_below_threshold` | `PhosPyInputError` | `localisation policy mode=require_threshold requires` |
+
+Any other failure is reported as `unclassified` with its class and full
+message. A reworded message would therefore surface as a failed fixture
+assertion, not as a silent misattribution.
+
+## 7. Fixture assertions
+
+`fixture_verification` lists every assertion with its subject and owner. On the
+committed fixture 465 assertions run and all pass: 172 on values the benchmark
+computes, 76 on the importer boundary, 178 on the builder boundary and 39 on
+the FASTA stage.
+
+| Assertion | Per | Compared with |
+| --- | --- | --- |
+| `input`, `reference`, `benchmark_outcomes` | Case | `input`, `reference_expectation`, `benchmark_expectation`, by equality |
+| `benchmark_exclusion`, `importer_outcome`, `importer_candidate` | Case | `workflow_expectation` |
+| `builder_outcome`, `build_failure`, `fasta_stage_status` | Case | `workflow_expectation`, for both builds |
+| `dataset_output_without_fasta`, `dataset_output_with_fasta` | Case | `expected_output`: accession, site, window, origin and handling |
+| `outcome_if_not_excluded` | Case | The row passed alone, without exclusions |
+| `corrupted_input_detected` | Corrupted case | Found by the benchmark, and rejected by PhosPy where the case says so |
+| `row_ledger`, `run_outcome`, `row_count`, `one_case_per_row` | Table | `expected_counts` or `expected_run_outcome` |
+| `importer_report_reconciles_with_staged_table`, `no_unexplained_attrition` | Table | The importer's counts and the residuals |
+| `fasta_digest_reported_by_phospy_equals_reference_file`, `fasta_stage_statuses_equal_benchmark_recomputation` | Table built with the FASTA | The reference file digest and the benchmark's recomputation |
+| `outcome_counts`, configuration, conventions, `reference_id` | Fixture | `expected_outcome_counts`, `workflow_configuration`, `conventions` |
+
+Two differences from plain equality are deliberate. The fixture quotes the
+candidate localisation as table text, and it is compared with the candidate
+number. The workflow blocks may say more than the fixture expects, so every
+expected key must be present and equal.
+
+### Corruption evidence
+
+The fixture's deliberate residue and coordinate errors are the corrupted
+inputs. Observed on the committed fixture:
+
+| Case | Benchmark finding | Without FASTA | With FASTA |
+| --- | --- | --- | --- |
+| `residue-error-padded-window` | `residue_mismatch` | Built unchanged | Built, FASTA stage `residue_mismatch` |
+| `coordinate-error-same-residue` | `window_disagreement` | Built unchanged | Built, FASTA stage `existing_sequence_conflict` |
+| `coordinate-error-different-residue` | `residue_mismatch` | Built unchanged | Built, FASTA stage `residue_mismatch` |
+| `coordinate-error-out-of-bounds` | `position_out_of_bounds` | Built unchanged | Built, FASTA stage `site_out_of_bounds` |
+| `isoform-coordinate-under-canonical-accession` | `residue_mismatch` | Built unchanged | Built, FASTA stage `residue_mismatch` |
+| `isolated-residue-error-unpadded-window` | `residue_mismatch` | Rejected: `window_centre_residue_mismatch` | Rejected: `window_centre_residue_mismatch` |
+
+So PhosPy rejected one of the six, on the window-centre check, and its message
+names the row. It built the other five unchanged. Without the FASTA only the
+benchmark's comparison shows them. With the FASTA PhosPy also records each in
+its diagnostics while keeping the row.
+
+A test also introduces an error the fixture does not hold. It moves the valid
+row P28482 T185 to position 186 in a copy of the fixture. The benchmark then
+reports `sequence_disagreement` with `residue_mismatch` for that row, PhosPy
+builds it in both modes and records `residue_mismatch` in its FASTA
+diagnostics, and the fixture command exits 1 with the failed assertions
+listed. A second test changes one expected value and checks that exactly that
+assertion fails.
+
+## 8. Completion evidence
+
+Recorded on 2026-12-08, on Windows 11 with the interpreter above.
+
+| Check | Result |
+| --- | --- |
+| `python benchmarks/measure_uniprot_phosphosite_mapping.py --fixture` | Exit 0. `fixture_tables=5`, `fixture_cases=35`, `fixture_checks_run=465`, `fixture_checks_failed=0`, `fixture_status=verified`, `network_access=blocked`. |
+| Fixture outcomes | 30 main rows: 17 sequence agreement, 4 sequence disagreement, 3 ambiguous, 4 unresolved, 2 not evaluated. Window agreement 16 of 17. Annotation coverage 11 of 15, with 4 of unknown status. Ledger 30, 29, 27, 24, 24 with nothing unexplained. |
+| Corruption check | 6 corrupted inputs: all found by the benchmark, 1 rejected by PhosPy, 5 kept and flagged only in its FASTA diagnostics. |
+| Reproducibility | Two fixture runs gave the same scientific output and digest. A test asserts it. |
+| `python -m pytest -o addopts= tests/unit/test_uniprot_phosphosite_mapping_benchmark_logic.py` | 40 passed. |
+| `python -m pytest -o addopts= tests/release/test_uniprot_phosphosite_mapping_benchmark.py` | 89 passed. |
+| `python -m pytest -o addopts= tests/unit/test_benchmark_scripts_smoke.py` | Passed with the new script collected. |
+| `python -m pytest -m "not parity"`, the default suite | 6,467 passed, 2 skipped, 82 deselected. |
+| `python -m pytest -o addopts= tests/release tests/golden -m "release_gate or golden or reproducibility"`, the release gates | 359 passed, 1 skipped, 7 deselected. |
+| `python -m ruff check .` and `python -m ruff format --check .` | Clean. |
+| Pyright on the benchmark code | 0 errors. The repository's Pyright configuration covers `src/phospy` only, so this was run on the benchmark files directly. |
+
+Missing annotations and insufficient reference information are covered by
+`test_missing_annotation_and_missing_reference_entry_have_different_denominators`
+(synthetic reference) and
+`test_annotation_coverage_keeps_unknown_status_apart_from_unavailable_comparison`
+(fixture). The first kind stays in the coverage denominator with unknown
+status. The second is unevaluable, outside the denominator and never a
+disagreement.
+
+### Readiness check on the real dataset
+
+To confirm that the command is ready for PHOSPY-UNIPROT-04, it was run on the
+staged `Phospho_STY_Sites.txt` of PXD063667 against the prepared human
+reference, with both checksum options. This is an observation that the code
+runs and reconciles. It is not the recorded baseline.
+
+| Observation | Value |
+| --- | --- |
+| Run time | About 45 seconds |
+| Ledger | 7,793 rows, 22 excluded before import, 91 removed by the importer, 7,680 candidates, 2,633 excluded before build, 5,047 built in both modes |
+| Residuals | No unexplained attrition, no site key without lineage |
+| Agreement with the audit and the reference note | Every count audit sections 7.3 and 7.4 and reference note section 6 quote for this table was reproduced from the report and its per-row records: the accession classes, the 4,822, 16 and 8 residue outcomes, the 396 terminal rows, the annotation and projection counts, the FASTA-stage statuses and the 17 gene symbols changed in case only |
+| One difference in presentation | The audit counts 4,822 residue-agreeing rows. The benchmark reports 4,798 as `sequence_agreement` and the other 24 as `ambiguous`, because those rows offer several windows. Its evaluable-row count is also 4,822, but that is a coincidence: 4,798 agreeing plus 24 disagreeing rows |
+| Preservation | Accession, site, window and localisation equal on all 5,047 built rows |
+| Two runs on the same inputs | Identical scientific-output digest and identical per-row table |
+
+## 9. Unavailable observations and inherited constraints
+
+From the workflow:
+
+- The built dataset keeps no source row ID. Lineage is rebuilt as section 5.3
+  describes and is reported with its routes.
+- Protein-group membership, the positions of the other members and the full
+  list of windows are not observable after import. They are read from the
+  staged table.
+- A row PhosPy rejects never reaches an observable output, and a rejection is
+  table-wide. Every row passed to a failed build carries the table's failure.
+  `row_named_in_error` is the only per-row evidence.
+- With several failing rows in one build PhosPy reports one cause. The reason a
+  row has to be excluded is therefore observable only when it is passed alone,
+  which the fixture does and a dataset run does not.
+- PhosPy failures have no machine-readable code. Section 6 gives the message
+  matching this depends on.
+- The layout of the FASTA-stage `row_diagnostics` is not documented. It is
+  read defensively. If it is missing or different, `fasta_stage.available` is
+  false and the fixture assertions on it fail.
+- PhosPy cannot validate or derive a window within 15 residues of a terminus,
+  and it looks the accession up by exact text. Terminal sites, displayed
+  isoform IDs and secondary accessions are evaluable by the benchmark only.
+- The importer class is reached through the owner-internal module
+  `phospy.io.readers`. The report states this under `import_routes`.
+- Missing intensities arrive as zero. The built dataset is fit for identity
+  comparison only.
+
+From the reference and the fixture:
+
+- The benchmark is configured for human. A reference for another taxon stops
+  the run.
+- A subset reference is complete for its own entries only, hence the stop on
+  an undeclared unknown accession.
+- The fixture holds no `secondary_isoform` or `ambiguous_secondary_isoform`
+  accession, no isoform whose projection failed, no window reaching a
+  selenocysteine and no merged duplicate rows. The two isoform classes and the
+  merge accounting are unit-tested on synthetic data. The other two are not
+  exercised.
+- A dataset run does not probe excluded rows, so it reports the three
+  exclusions as applied, not as individually verified.
+
+For PHOSPY-UNIPROT-04: use `--expected-input-sha256` and
+`--expected-reference-manifest`, keep the report and the per-row table, and
+compare two runs by `scientific_output_sha256` and by the per-row table.

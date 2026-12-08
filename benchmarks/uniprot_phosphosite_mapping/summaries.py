@@ -1,0 +1,250 @@
+"""Summaries of reference comparisons, with a stated unit and denominator.
+
+Every summary counts rows of one named population. Unevaluable rows
+(``ambiguous`` and ``unresolved``) are kept apart from discordant rows
+(``sequence_disagreement``) and never enter a disagreement count. A summary
+whose denominator is empty is reported as unavailable, not as zero.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Sequence
+from typing import Any
+
+from .comparison import (
+    ANNOTATION_NONE_QUALIFYING,
+    ANNOTATION_QUALIFYING,
+    MAPPING_AGREEMENT,
+    MAPPING_AMBIGUOUS,
+    MAPPING_DISAGREEMENT,
+    MAPPING_NOT_EVALUATED,
+    MAPPING_UNRESOLVED,
+    NOT_COMPARABLE,
+    WINDOW_AGREEMENT,
+    WINDOW_DISAGREEMENT,
+    SiteComparison,
+)
+
+OWNER_BENCHMARK = "benchmark"
+STATUS_AVAILABLE = "available"
+STATUS_UNAVAILABLE = "unavailable"
+INTERIOR = "interior"
+
+_MAPPING_OUTCOMES = (
+    MAPPING_AGREEMENT,
+    MAPPING_DISAGREEMENT,
+    MAPPING_AMBIGUOUS,
+    MAPPING_UNRESOLVED,
+    MAPPING_NOT_EVALUATED,
+)
+_WINDOW_OUTCOMES = (WINDOW_AGREEMENT, WINDOW_DISAGREEMENT, NOT_COMPARABLE)
+_ANNOTATION_OUTCOMES = (
+    ANNOTATION_QUALIFYING,
+    ANNOTATION_NONE_QUALIFYING,
+    NOT_COMPARABLE,
+)
+
+
+def ratio(numerator: int, denominator: int) -> dict[str, Any]:
+    """A count with its denominator. An empty denominator is unavailable."""
+
+    if denominator == 0:
+        return {
+            "numerator": numerator,
+            "denominator": 0,
+            "fraction": None,
+            "status": STATUS_UNAVAILABLE,
+        }
+    return {
+        "numerator": numerator,
+        "denominator": denominator,
+        "fraction": numerator / denominator,
+        "status": STATUS_AVAILABLE,
+    }
+
+
+def outcome_counts(comparisons: Sequence[SiteComparison]) -> dict[str, dict[str, int]]:
+    """Plain outcome counts over every row given, flagged rows included."""
+
+    return {
+        "mapping_outcome": _counts(c.benchmark["mapping_outcome"] for c in comparisons),
+        "window_outcome": _counts(c.benchmark["window_outcome"] for c in comparisons),
+        "annotation_outcome": _counts(
+            c.benchmark["annotation_outcome"] for c in comparisons
+        ),
+    }
+
+
+def summarise_population(
+    *,
+    population: str,
+    description: str,
+    values_read_from: str,
+    counting_unit: str,
+    comparisons: Sequence[SiteComparison],
+) -> dict[str, Any]:
+    """Mapping, window and annotation summaries for one population of rows."""
+
+    compared = [
+        comparison
+        for comparison in comparisons
+        if comparison.benchmark["mapping_outcome"] != MAPPING_NOT_EVALUATED
+    ]
+    return {
+        "population": population,
+        "description": description,
+        "values_read_from": values_read_from,
+        "counting_unit": counting_unit,
+        "status": STATUS_AVAILABLE,
+        "rows": len(comparisons),
+        "rows_not_evaluated": len(comparisons) - len(compared),
+        "rows_compared": len(compared),
+        "distinct_site_identities_compared": len(
+            {comparison.observation.identity for comparison in compared}
+        ),
+        "mapping": _mapping_summary(compared),
+        "window": _window_summary(compared),
+        "annotation": _annotation_summary(compared),
+    }
+
+
+def unavailable_population(
+    *, population: str, description: str, reason: str
+) -> dict[str, Any]:
+    return {
+        "population": population,
+        "description": description,
+        "status": STATUS_UNAVAILABLE,
+        "reason": reason,
+    }
+
+
+def _mapping_summary(compared: Sequence[SiteComparison]) -> dict[str, Any]:
+    counts = Counter(c.benchmark["mapping_outcome"] for c in compared)
+    agreement = counts[MAPPING_AGREEMENT]
+    disagreement = counts[MAPPING_DISAGREEMENT]
+    unevaluable = counts[MAPPING_AMBIGUOUS] + counts[MAPPING_UNRESOLVED]
+    evaluable = agreement + disagreement
+    reasons: dict[str, dict[str, int]] = {}
+    for outcome in (MAPPING_DISAGREEMENT, MAPPING_AMBIGUOUS, MAPPING_UNRESOLVED):
+        reasons[outcome] = _counts(
+            c.benchmark["mapping_reason"]
+            for c in compared
+            if c.benchmark["mapping_outcome"] == outcome
+        )
+    return {
+        "owner": OWNER_BENCHMARK,
+        "counts": {
+            outcome: counts[outcome]
+            for outcome in _MAPPING_OUTCOMES
+            if outcome != MAPPING_NOT_EVALUATED
+        },
+        "reasons": reasons,
+        "accession_classes": _counts(c.reference["accession_class"] for c in compared),
+        "evaluable_rows": evaluable,
+        "evaluable_definition": (
+            "the carried accession resolves to one pinned sequence and the row "
+            "offers at most one sequence window: sequence_agreement plus "
+            "sequence_disagreement"
+        ),
+        "unevaluable_rows": unevaluable,
+        "unevaluable_definition": (
+            "ambiguous plus unresolved; never counted as disagreement"
+        ),
+        "exact_sequence_agreement": {
+            **ratio(agreement, evaluable),
+            "denominator_definition": "evaluable rows",
+        },
+        "sequence_disagreement": {
+            **ratio(disagreement, evaluable),
+            "denominator_definition": "evaluable rows",
+        },
+        "unevaluable": {
+            **ratio(unevaluable, len(compared)),
+            "denominator_definition": "rows compared",
+        },
+    }
+
+
+def _window_summary(compared: Sequence[SiteComparison]) -> dict[str, Any]:
+    counts = Counter(c.benchmark["window_outcome"] for c in compared)
+    agreement = counts[WINDOW_AGREEMENT]
+    disagreement = counts[WINDOW_DISAGREEMENT]
+    by_terminus: dict[str, dict[str, int]] = {}
+    for comparison in compared:
+        outcome = comparison.benchmark["window_outcome"]
+        if outcome == NOT_COMPARABLE:
+            continue
+        proximity = comparison.reference["near_terminus"] or INTERIOR
+        by_terminus.setdefault(
+            proximity, {WINDOW_AGREEMENT: 0, WINDOW_DISAGREEMENT: 0}
+        )[outcome] += 1
+    return {
+        "owner": OWNER_BENCHMARK,
+        "counts": {outcome: counts[outcome] for outcome in _WINDOW_OUTCOMES},
+        "not_comparable_reasons": _counts(
+            c.benchmark["window_reason"]
+            for c in compared
+            if c.benchmark["window_outcome"] == NOT_COMPARABLE
+        ),
+        "exact_window_agreement": {
+            **ratio(agreement, agreement + disagreement),
+            "denominator_definition": (
+                "rows with sequence agreement, exactly one supplied window and a "
+                "reference window derived independently from the pinned sequence"
+            ),
+        },
+        "by_terminus_proximity": {key: by_terminus[key] for key in sorted(by_terminus)},
+    }
+
+
+def _annotation_summary(compared: Sequence[SiteComparison]) -> dict[str, Any]:
+    counts = Counter(c.benchmark["annotation_outcome"] for c in compared)
+    qualifying = counts[ANNOTATION_QUALIFYING]
+    without = counts[ANNOTATION_NONE_QUALIFYING]
+    by_basis: dict[str, dict[str, int]] = {}
+    for comparison in compared:
+        outcome = comparison.benchmark["annotation_outcome"]
+        if outcome == NOT_COMPARABLE:
+            continue
+        basis = comparison.benchmark["annotation_basis"]
+        by_basis.setdefault(
+            basis, {ANNOTATION_QUALIFYING: 0, ANNOTATION_NONE_QUALIFYING: 0}
+        )[outcome] += 1
+    return {
+        "owner": OWNER_BENCHMARK,
+        "counts": {outcome: counts[outcome] for outcome in _ANNOTATION_OUTCOMES},
+        "coverage": {
+            **ratio(qualifying, qualifying + without),
+            "denominator_definition": (
+                "uniquely mapped, sequence-consistent rows that are comparable "
+                "with the pinned annotation set"
+            ),
+            "without_qualifying_annotation": without,
+            "phosphorylation_status_without_qualifying_annotation": (
+                "unknown in the reference"
+            ),
+        },
+        "no_qualifying_annotation_reasons": _counts(
+            c.benchmark["annotation_reason"]
+            for c in compared
+            if c.benchmark["annotation_outcome"] == ANNOTATION_NONE_QUALIFYING
+        ),
+        "not_comparable_rows": counts[NOT_COMPARABLE],
+        "not_comparable_reasons": _counts(
+            c.benchmark["annotation_reason"]
+            for c in compared
+            if c.benchmark["annotation_outcome"] == NOT_COMPARABLE
+        ),
+        "by_annotation_basis": {key: by_basis[key] for key in sorted(by_basis)},
+        "use": (
+            "coverage only; annotation status takes no part in sequence agreement "
+            "or in any workflow check"
+        ),
+    }
+
+
+def _counts(values: Any) -> dict[str, int]:
+    counted = Counter(str(value) for value in values)
+    return {key: counted[key] for key in sorted(counted)}

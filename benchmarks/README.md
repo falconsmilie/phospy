@@ -40,6 +40,10 @@ This directory contains rewrite-native benchmark scripts that track active code 
   - Provides deterministic small (1,000 x 20), representative (10,000 x 50), and explicitly selected stress (30,000 x 100) tiers across complete, actual-missing, upstream-imputed, and mixed inputs.
   - Writes machine-readable JSON when `--output` is supplied and emits the same payload as a `benchmark_result_json=<json>` metric.
   - Retained baseline/final measurements, decision-gate analysis, and the bounded peak-memory tradeoff are documented in [the 2026-09-22 evidence report](evidence/ruv-iii-missingness-preparation-2026-09-22.md).
+- `measure_uniprot_phosphosite_mapping.py`
+  - Measures scientific agreement, not runtime: phosphosite identity and sequence context at the staged table, the importer candidates and the built dataset, each compared with a pinned UniProtKB/Swiss-Prot reference directory.
+  - Reports mapping outcomes, sequence-window agreement, annotation coverage and row attrition with their counting units and denominators, and attributes every check to PhosPy or to the benchmark.
+  - Targets `MaxQuantPhosphositeImporter.run` and `AnalysisReadyDatasetBuilder.run`. `--fixture` runs the frozen fixture and asserts its expected outcomes. Details are in the [UniProtKB phosphosite mapping benchmark](#uniprotkb-phosphosite-mapping-benchmark) section.
 
 All benchmark scripts print plain `key=value` metrics for easy CI/log parsing.
 The optional release-scale builder+differential benchmark and repeated workflow
@@ -68,9 +72,32 @@ Do not commit ordinary local scratch reports from `benchmarks/reports/`.
 
 ## UniProtKB phosphosite mapping benchmark
 
-`uniprot_phosphosite_mapping/` holds the material for the benchmark that checks
-phosphosite identity and sequence context against a pinned UniProtKB/Swiss-Prot
-release. It is being built in stages and has no benchmark script yet.
+`measure_uniprot_phosphosite_mapping.py` checks phosphosite identity and
+sequence context against a pinned UniProtKB/Swiss-Prot release. It runs a staged
+MaxQuant site table through the public importer and dataset builder, offline,
+and compares each observable boundary with the reference. Its supporting
+modules and notes are in `uniprot_phosphosite_mapping/`.
+
+```bash
+# frozen fixture, with regression assertions (exit code 1 if any fails)
+python benchmarks/measure_uniprot_phosphosite_mapping.py --fixture
+# or: make benchmark-uniprot-phosphosite-mapping-fixture
+
+# a staged dataset against a prepared reference directory
+python benchmarks/measure_uniprot_phosphosite_mapping.py \
+  --input /path/to/Phospho_STY_Sites.txt \
+  --reference-dir /path/to/reference_human \
+  --expected-reference-manifest benchmarks/uniprot_phosphosite_mapping/human-reference-manifest.json
+```
+
+The fixture run is a regression assertion. A dataset run reports observations
+and sets no pass threshold. Neither is external parity evidence, and neither
+says anything about localisation confidence, quantification or whether a site
+is phosphorylated. The first real-data baseline is recorded separately.
+
+- [Mapping benchmark](uniprot_phosphosite_mapping/mapping-benchmark.md)
+  records the commands, the report schema, the counting rules, the fixture
+  assertions and the constraints the benchmark inherits from the workflow.
 
 - [Workflow audit and input selection](uniprot_phosphosite_mapping/workflow-audit-and-input-selection.md)
   records the public importer and builder behaviour, the selected release and
@@ -83,9 +110,11 @@ release. It is being built in stages and has no benchmark script yet.
   files and the prepared human reference by checksum. The reference files are
   staged locally and are not committed.
 
-The frozen fixture lives under `tests/fixtures/uniprot_phosphosite_mapping/`
-and is verified offline by
-`scripts/active/verify_uniprot_phosphosite_mapping_fixture.py`.
+The frozen fixture lives under `tests/fixtures/uniprot_phosphosite_mapping/`.
+`scripts/active/verify_uniprot_phosphosite_mapping_fixture.py` verifies its
+expected values offline without PhosPy. The benchmark does not import that
+script or the fixture generator, so the values it compares with the fixture are
+computed independently.
 
 ## Drift guard
 

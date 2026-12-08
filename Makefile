@@ -56,7 +56,7 @@ TWINE ?= $(PYTHON) -m twine
 	verify-installed-distributions verify-distribution-git-blobs repository-hygiene-check architecture-inventory-check architecture-release-source-check architecture-release-check \
 	fixtures fixtures-r-l6 traces-r \
 	fixtures-public-workflow-reference fixtures-provenance-goldens fixtures-release-validation-regression fixtures-large-differential-limma-trend fixtures-duplicate-correlation-limma fixtures-deqms-depth fixtures-all \
-	fixtures-uniprot-phosphosite-mapping verify-uniprot-phosphosite-mapping-fixture \
+	fixtures-uniprot-phosphosite-mapping verify-uniprot-phosphosite-mapping-fixture benchmark-uniprot-phosphosite-mapping-fixture \
 	dataset-builder-demo kinase-workflow-demo signalome-workflow-demo demo-all \
 	benchmark-ruv-iii-missingness
 
@@ -105,6 +105,7 @@ help:
 	@printf '%s\n' '  make fixtures-deqms-depth         Regenerate R/DEqMS depth-aware moderation parity fixture'
 	@printf '%s\n' '  make fixtures-uniprot-phosphosite-mapping Regenerate the UniProtKB phosphosite mapping fixture from its committed reference subset'
 	@printf '%s\n' '  make verify-uniprot-phosphosite-mapping-fixture Verify the UniProtKB phosphosite mapping fixture offline'
+	@printf '%s\n' '  make benchmark-uniprot-phosphosite-mapping-fixture Run the UniProtKB phosphosite mapping benchmark on its frozen fixture and assert the expected outcomes'
 	@printf '%s\n' '  make fixtures-all                  Bootstrap active maintainer fixture families from scratch'
 	@printf '%s\n' '  make fixtures                      Alias for fixtures-all'
 
@@ -236,6 +237,9 @@ fixtures-uniprot-phosphosite-mapping: check-tools fixtures-dirs
 
 verify-uniprot-phosphosite-mapping-fixture: check-tools
 	$(PYTHON) $(ACTIVE_SCRIPTS_DIR)/verify_uniprot_phosphosite_mapping_fixture.py --fixture-dir "$(UNIPROT_PHOSPHOSITE_MAPPING_OUTDIR)"
+
+benchmark-uniprot-phosphosite-mapping-fixture: check-tools
+	$(PYTHON) benchmarks/measure_uniprot_phosphosite_mapping.py --fixture --fixture-dir "$(UNIPROT_PHOSPHOSITE_MAPPING_OUTDIR)"
 
 test-seams: check-tools
 	$(PYTEST) -q \
