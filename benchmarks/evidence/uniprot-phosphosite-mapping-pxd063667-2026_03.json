@@ -16,22 +16,27 @@
       "--expected-reference-manifest",
       "benchmarks/uniprot_phosphosite_mapping/human-reference-manifest.json",
       "--report-path",
-      ".build/uniprot-baseline-corrected/a-dataset.json",
+      ".build/uniprot-baseline-replay/a-dataset.json",
       "--rows-table",
-      ".build/uniprot-baseline-corrected/a-dataset.tsv"
+      ".build/uniprot-baseline-replay/a-dataset.tsv"
     ],
     "environment": {
-      "numpy": "2.5.4",
-      "pandas": "3.1.1",
+      "numpy": "2.2.6",
+      "pandas": "2.2.3",
       "phospy": "1.8.1",
       "platform": "Windows-11-10.0.26300-SP0",
       "python": "3.12.10"
     },
-    "generated_at_utc": "2026-12-08T14:16:57+00:00",
+    "generated_at_utc": "2026-12-08T20:50:12+00:00",
     "network": "socket creation blocked for the whole run",
+    "paths": {
+      "expected_reference_manifest": "benchmarks/uniprot_phosphosite_mapping/human-reference-manifest.json",
+      "input": ".build/uniprot-baseline-replay/stage/PXD063667/Phospho_STY_Sites.txt",
+      "reference_directory": ".build/uniprot-baseline-replay/stage/reference_human"
+    },
     "source": {
-      "git_commit": "a41864afea860d2e32283c44166eb7222b70b6c5",
-      "working_tree_clean": false
+      "git_commit": "c37aa6dce8eea9cc8c7221fab2463920309737aa",
+      "working_tree_clean": true
     }
   },
   "scientific_output": {
@@ -79,6 +84,12 @@
         "reported_in": "attrition.counts"
       },
       {
+        "check": "protein-group composition",
+        "observed_through": "staged Proteins and Positions within proteins, joined by row lineage",
+        "owner": "benchmark",
+        "reported_in": "rows.benchmark.shared_group.composition and summaries.by_group_composition"
+      },
+      {
         "check": "accession class, bounds, residue agreement, reference window including termini, shared and ambiguous mapping, isoform projection, annotation coverage and evidence",
         "observed_through": "the pinned reference and the staged table",
         "owner": "benchmark",
@@ -87,7 +98,9 @@
     ],
     "conventions": {
       "annotation": "a sequence-consistent, comparable site without a qualifying annotation has unknown phosphorylation status in the reference and counts in the coverage denominator only",
+      "annotation_coverage_by_group_composition": "Headline coverage includes shared groups judged on the carried accession. For strictly uniquely mapped sites use single_member.",
       "comparison_population": "rows that are neither reverse nor contaminant, read from the staged table, including rows the benchmark excludes before import or build",
+      "group_composition": "After dropping blank list elements, paired accession and position lists yield single_member, shared_same_position or shared_differing_positions. Empty or unequal-length lists or invalid one-based positions yield unreadable. Importer candidates inherit their staged row's composition. Built site keys inherit their contributing rows' composition, with mixed_source_compositions when those values differ and unreadable when no source is linked.",
       "localisation": "the source table's probability; used to stratify and to exclude rows the builder would reject, never compared with the reference",
       "localisation_threshold": 0.75,
       "reference_scope": "with a subset reference an unknown accession is not_in_reference only when the manifest declares it absent; any other stops the run",
@@ -122,10 +135,10 @@
             "size_bytes": 6749620
           },
           {
-            "record_count": 41513,
+            "record_count": 41520,
             "relative_path": "phospho_annotations.tsv",
-            "sha256": "defe8b3ee26be0774e9bfeb92ed84783d6e8c1e173c321c63d0b3523d04a0a33",
-            "size_bytes": 4929712
+            "sha256": "e01d4ffafab7741998b2e4aa7aa44e6a187c19f495e4ee4866ccd02f70b69868",
+            "size_bytes": 4930654
           },
           {
             "record_count": 34263,
@@ -136,7 +149,7 @@
         ],
         "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
         "manifest_schema_version": "uniprot-phosphosite-reference-v1",
-        "manifest_sha256": "f85d0525bde3ce4e4d67b9d54c40c916e25f2175e829a339c4f87200877a3442",
+        "manifest_sha256": "2af041a58cec211361000660e410e6696e75802e137b85389ca70217fa01d233",
         "organism": {
           "scientific_name": "Homo sapiens",
           "taxonomy_id": 9606
@@ -874,7 +887,7 @@
         "per_row_records": {
           "count": 7793,
           "included": false,
-          "sha256": "3b3c30434ff92d283c36aee28618fe4623143447300b74f978685469a07cc669"
+          "sha256": "232bf1968cf9796d293daf88d369210f45709787551d965d3a34b292b22618a3"
         },
         "run": "with_benchmark_exclusions",
         "summaries": [
@@ -919,6 +932,132 @@
               "not_comparable_rows": 2928,
               "owner": "benchmark",
               "use": "coverage only; annotation status takes no part in sequence agreement or in any workflow check"
+            },
+            "by_group_composition": {
+              "shared_differing_positions": {
+                "annotation_coverage": {
+                  "denominator": 2509,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": 0.6273415703467516,
+                  "numerator": 1574,
+                  "status": "available"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 935,
+                  "not_comparable": 4,
+                  "qualifying_annotation": 1574
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 37,
+                  "not_evaluated": 0,
+                  "sequence_agreement": 2513,
+                  "sequence_disagreement": 21,
+                  "unresolved": 2290
+                },
+                "members": 4861,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 2534,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": 0.9917127071823204,
+                  "numerator": 2513,
+                  "status": "available"
+                },
+                "sequence_consistent": 2513
+              },
+              "shared_same_position": {
+                "annotation_coverage": {
+                  "denominator": 928,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": 0.6540948275862069,
+                  "numerator": 607,
+                  "status": "available"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 321,
+                  "not_comparable": 2,
+                  "qualifying_annotation": 607
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 0,
+                  "not_evaluated": 2,
+                  "sequence_agreement": 930,
+                  "sequence_disagreement": 0,
+                  "unresolved": 494
+                },
+                "members": 1426,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 930,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": 1.0,
+                  "numerator": 930,
+                  "status": "available"
+                },
+                "sequence_consistent": 930
+              },
+              "single_member": {
+                "annotation_coverage": {
+                  "denominator": 1337,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": 0.6417352281226627,
+                  "numerator": 858,
+                  "status": "available"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 479,
+                  "not_comparable": 18,
+                  "qualifying_annotation": 858
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 0,
+                  "not_evaluated": 13,
+                  "sequence_agreement": 1355,
+                  "sequence_disagreement": 3,
+                  "unresolved": 59
+                },
+                "members": 1430,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 1358,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": 0.9977908689248896,
+                  "numerator": 1355,
+                  "status": "available"
+                },
+                "sequence_consistent": 1355
+              },
+              "unreadable": {
+                "annotation_coverage": {
+                  "denominator": 0,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": null,
+                  "numerator": 0,
+                  "status": "unavailable"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 0,
+                  "not_comparable": 0,
+                  "qualifying_annotation": 0
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 0,
+                  "not_evaluated": 76,
+                  "sequence_agreement": 0,
+                  "sequence_disagreement": 0,
+                  "unresolved": 0
+                },
+                "members": 76,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 0,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": null,
+                  "numerator": 0,
+                  "status": "unavailable"
+                },
+                "sequence_consistent": 0
+              }
             },
             "counting_unit": "staged table row",
             "description": "every row of the staged table; reverse and contaminant rows are not evaluated, and the rows compared include those the benchmark excludes before import or build",
@@ -1334,6 +1473,132 @@
               "owner": "benchmark",
               "use": "coverage only; annotation status takes no part in sequence agreement or in any workflow check"
             },
+            "by_group_composition": {
+              "shared_differing_positions": {
+                "annotation_coverage": {
+                  "denominator": 2509,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": 0.6273415703467516,
+                  "numerator": 1574,
+                  "status": "available"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 935,
+                  "not_comparable": 4,
+                  "qualifying_annotation": 1574
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 37,
+                  "not_evaluated": 0,
+                  "sequence_agreement": 2513,
+                  "sequence_disagreement": 21,
+                  "unresolved": 2290
+                },
+                "members": 4861,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 2534,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": 0.9917127071823204,
+                  "numerator": 2513,
+                  "status": "available"
+                },
+                "sequence_consistent": 2513
+              },
+              "shared_same_position": {
+                "annotation_coverage": {
+                  "denominator": 926,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": 0.6544276457883369,
+                  "numerator": 606,
+                  "status": "available"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 320,
+                  "not_comparable": 2,
+                  "qualifying_annotation": 606
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 0,
+                  "not_evaluated": 0,
+                  "sequence_agreement": 928,
+                  "sequence_disagreement": 0,
+                  "unresolved": 494
+                },
+                "members": 1422,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 928,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": 1.0,
+                  "numerator": 928,
+                  "status": "available"
+                },
+                "sequence_consistent": 928
+              },
+              "single_member": {
+                "annotation_coverage": {
+                  "denominator": 1328,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": 0.6423192771084337,
+                  "numerator": 853,
+                  "status": "available"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 475,
+                  "not_comparable": 10,
+                  "qualifying_annotation": 853
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 0,
+                  "not_evaluated": 0,
+                  "sequence_agreement": 1338,
+                  "sequence_disagreement": 3,
+                  "unresolved": 56
+                },
+                "members": 1397,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 1341,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": 0.9977628635346756,
+                  "numerator": 1338,
+                  "status": "available"
+                },
+                "sequence_consistent": 1338
+              },
+              "unreadable": {
+                "annotation_coverage": {
+                  "denominator": 0,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": null,
+                  "numerator": 0,
+                  "status": "unavailable"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 0,
+                  "not_comparable": 0,
+                  "qualifying_annotation": 0
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 0,
+                  "not_evaluated": 0,
+                  "sequence_agreement": 0,
+                  "sequence_disagreement": 0,
+                  "unresolved": 0
+                },
+                "members": 0,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 0,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": null,
+                  "numerator": 0,
+                  "status": "unavailable"
+                },
+                "sequence_consistent": 0
+              }
+            },
             "counting_unit": "candidate row",
             "description": "candidate rows the importer returned, including those the benchmark excludes before the build",
             "distinct_site_identities_compared": 7680,
@@ -1472,6 +1737,163 @@
               "owner": "benchmark",
               "use": "coverage only; annotation status takes no part in sequence agreement or in any workflow check"
             },
+            "by_group_composition": {
+              "mixed_source_compositions": {
+                "annotation_coverage": {
+                  "denominator": 0,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": null,
+                  "numerator": 0,
+                  "status": "unavailable"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 0,
+                  "not_comparable": 0,
+                  "qualifying_annotation": 0
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 0,
+                  "not_evaluated": 0,
+                  "sequence_agreement": 0,
+                  "sequence_disagreement": 0,
+                  "unresolved": 0
+                },
+                "members": 0,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 0,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": null,
+                  "numerator": 0,
+                  "status": "unavailable"
+                },
+                "sequence_consistent": 0
+              },
+              "shared_differing_positions": {
+                "annotation_coverage": {
+                  "denominator": 1640,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": 0.7939024390243903,
+                  "numerator": 1302,
+                  "status": "available"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 338,
+                  "not_comparable": 2,
+                  "qualifying_annotation": 1302
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 0,
+                  "not_evaluated": 0,
+                  "sequence_agreement": 1642,
+                  "sequence_disagreement": 9,
+                  "unresolved": 1471
+                },
+                "members": 3122,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 1651,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": 0.9945487583282859,
+                  "numerator": 1642,
+                  "status": "available"
+                },
+                "sequence_consistent": 1642
+              },
+              "shared_same_position": {
+                "annotation_coverage": {
+                  "denominator": 643,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": 0.8009331259720062,
+                  "numerator": 515,
+                  "status": "available"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 128,
+                  "not_comparable": 1,
+                  "qualifying_annotation": 515
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 0,
+                  "not_evaluated": 0,
+                  "sequence_agreement": 644,
+                  "sequence_disagreement": 0,
+                  "unresolved": 334
+                },
+                "members": 978,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 644,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": 1.0,
+                  "numerator": 644,
+                  "status": "available"
+                },
+                "sequence_consistent": 644
+              },
+              "single_member": {
+                "annotation_coverage": {
+                  "denominator": 903,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": 0.8039867109634552,
+                  "numerator": 726,
+                  "status": "available"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 177,
+                  "not_comparable": 3,
+                  "qualifying_annotation": 726
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 0,
+                  "not_evaluated": 0,
+                  "sequence_agreement": 906,
+                  "sequence_disagreement": 3,
+                  "unresolved": 38
+                },
+                "members": 947,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 909,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": 0.9966996699669967,
+                  "numerator": 906,
+                  "status": "available"
+                },
+                "sequence_consistent": 906
+              },
+              "unreadable": {
+                "annotation_coverage": {
+                  "denominator": 0,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": null,
+                  "numerator": 0,
+                  "status": "unavailable"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 0,
+                  "not_comparable": 0,
+                  "qualifying_annotation": 0
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 0,
+                  "not_evaluated": 0,
+                  "sequence_agreement": 0,
+                  "sequence_disagreement": 0,
+                  "unresolved": 0
+                },
+                "members": 0,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 0,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": null,
+                  "numerator": 0,
+                  "status": "unavailable"
+                },
+                "sequence_consistent": 0
+              }
+            },
             "counting_unit": "site key",
             "description": "rows of the dataset built without fasta",
             "distinct_site_identities_compared": 5047,
@@ -1606,6 +2028,163 @@
               "not_comparable_rows": 1861,
               "owner": "benchmark",
               "use": "coverage only; annotation status takes no part in sequence agreement or in any workflow check"
+            },
+            "by_group_composition": {
+              "mixed_source_compositions": {
+                "annotation_coverage": {
+                  "denominator": 0,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": null,
+                  "numerator": 0,
+                  "status": "unavailable"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 0,
+                  "not_comparable": 0,
+                  "qualifying_annotation": 0
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 0,
+                  "not_evaluated": 0,
+                  "sequence_agreement": 0,
+                  "sequence_disagreement": 0,
+                  "unresolved": 0
+                },
+                "members": 0,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 0,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": null,
+                  "numerator": 0,
+                  "status": "unavailable"
+                },
+                "sequence_consistent": 0
+              },
+              "shared_differing_positions": {
+                "annotation_coverage": {
+                  "denominator": 1640,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": 0.7939024390243903,
+                  "numerator": 1302,
+                  "status": "available"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 338,
+                  "not_comparable": 2,
+                  "qualifying_annotation": 1302
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 0,
+                  "not_evaluated": 0,
+                  "sequence_agreement": 1642,
+                  "sequence_disagreement": 9,
+                  "unresolved": 1471
+                },
+                "members": 3122,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 1651,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": 0.9945487583282859,
+                  "numerator": 1642,
+                  "status": "available"
+                },
+                "sequence_consistent": 1642
+              },
+              "shared_same_position": {
+                "annotation_coverage": {
+                  "denominator": 643,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": 0.8009331259720062,
+                  "numerator": 515,
+                  "status": "available"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 128,
+                  "not_comparable": 1,
+                  "qualifying_annotation": 515
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 0,
+                  "not_evaluated": 0,
+                  "sequence_agreement": 644,
+                  "sequence_disagreement": 0,
+                  "unresolved": 334
+                },
+                "members": 978,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 644,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": 1.0,
+                  "numerator": 644,
+                  "status": "available"
+                },
+                "sequence_consistent": 644
+              },
+              "single_member": {
+                "annotation_coverage": {
+                  "denominator": 903,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": 0.8039867109634552,
+                  "numerator": 726,
+                  "status": "available"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 177,
+                  "not_comparable": 3,
+                  "qualifying_annotation": 726
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 0,
+                  "not_evaluated": 0,
+                  "sequence_agreement": 906,
+                  "sequence_disagreement": 3,
+                  "unresolved": 38
+                },
+                "members": 947,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 909,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": 0.9966996699669967,
+                  "numerator": 906,
+                  "status": "available"
+                },
+                "sequence_consistent": 906
+              },
+              "unreadable": {
+                "annotation_coverage": {
+                  "denominator": 0,
+                  "denominator_definition": "sequence-consistent members comparable with the pinned annotation set",
+                  "fraction": null,
+                  "numerator": 0,
+                  "status": "unavailable"
+                },
+                "annotation_outcomes_among_sequence_consistent": {
+                  "no_qualifying_annotation": 0,
+                  "not_comparable": 0,
+                  "qualifying_annotation": 0
+                },
+                "mapping_outcomes": {
+                  "ambiguous": 0,
+                  "not_evaluated": 0,
+                  "sequence_agreement": 0,
+                  "sequence_disagreement": 0,
+                  "unresolved": 0
+                },
+                "members": 0,
+                "members_without_comparison": 0,
+                "sequence_agreement": {
+                  "denominator": 0,
+                  "denominator_definition": "sequence agreement plus sequence disagreement",
+                  "fraction": null,
+                  "numerator": 0,
+                  "status": "unavailable"
+                },
+                "sequence_consistent": 0
+              }
             },
             "counting_unit": "site key",
             "description": "rows of the dataset built with fasta",
@@ -1981,6 +2560,8 @@
                 "reverse": 76
               },
               "gene_group_rows_collapsed_to_first_symbol": 222,
+              "gene_group_rows_selected_from_header": 201,
+              "gene_group_rows_unconfirmed": 21,
               "identity_source": "scalar_pair",
               "localisation_confidence": {
                 "invalid_count": 0,
@@ -1997,7 +2578,7 @@
               "rows_retained": 7680,
               "warnings": [
                 "duplicate site candidates were retained for builder-owned duplicate site handling",
-                "MaxQuant gene-name group rows were represented by the first listed gene symbol for display metadata"
+                "MaxQuant retained the first listed gene symbol for 21 row(s) with unconfirmed gene labels. The label may belong to another member of the protein group and is used in display_id."
               ]
             }
           },
@@ -2076,5 +2657,5 @@
     }
   },
   "scientific_output_digest_scope": "canonical JSON of the complete scientific output, per-row records included",
-  "scientific_output_sha256": "bfbb916e9947c99505b96d49a4b3ed6be5f78ccd056dc1c437816ed82e35054f"
+  "scientific_output_sha256": "e232270b483222473d9cccf148ecb1640b25c233c917a5c3591b5051a7ddd84c"
 }

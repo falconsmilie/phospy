@@ -7,7 +7,7 @@ the reference and fixture of
 [the reference note](reference-and-fixture.md) ("the reference note").
 
 This note describes the benchmark commands, report, counting rules and
-fixture assertions. The corrected PXD063667 evidence and offline replay
+fixture assertions. The published PXD063667 evidence and offline replay
 commands are in the baseline guide. [Baseline and rerun guide](baseline-and-rerun-guide.md)
 
 ## 1. What was added
@@ -217,9 +217,9 @@ line endings. A blank cell means no value. Columns: `table_id`, `row_id`,
 `value_handling_without_fasta`, `builder_outcome_with_fasta`,
 `value_handling_with_fasta`, `fasta_stage_status`.
 
-For PXD063667 the report without per-row records was 82 kB and the per-row
-table 1.9 MB. The report with full per-row records was 46 MB, which is why a
-dataset run omits them by default.
+For PXD063667 the republished report without per-row records is 106 kB and the
+uncompressed per-row table is 2.1 MB. A dataset run omits full per-row
+records by default. The previous full report was 46 MB.
 
 ## 5. Counting rules
 
@@ -476,20 +476,30 @@ Missing annotations and insufficient reference information are covered by
 status. The second is unevaluable, outside the denominator and never a
 disagreement.
 
-### Corrected baseline verification
+### Republished baseline verification
 
-PHOSPY-UNIPROT-08 ran the migrated frozen fixture and the pinned PXD063667
-table twice each through `phospy.api.import_maxquant_site_table`. The two
-scientific report objects, complete scientific digests and TSVs matched in
-each mode. The main fixture table produced 27 importer candidates and 24
-site keys in each build. The independent fixture verifier passed.
-[Frozen fixture configuration](../../tests/fixtures/uniprot_phosphosite_mapping/expected/expected_results.json)
+PHOSPY-UNIPROT-14 ran the frozen fixture and pinned PXD063667 table twice
+each offline at clean revision `c37aa6dce8eea9cc8c7221fab2463920309737aa`.
+The `constraints/ci.txt` installation used CPython 3.12.10 on Windows 11,
+PhosPy 1.8.1, NumPy 2.2.6, pandas 2.2.3, SciPy 1.15.2 and scikit-learn
+1.6.1. Each pair matched in scientific report objects, complete scientific
+digests and TSV bytes. The independent fixture verifier passed, and both
+fixture runs passed 474 checks across 35 cases. The main fixture table
+produced 27 importer candidates and 24 site keys in each build.
+[Run provenance](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json)
 
-The corrected PXD063667 replay compared 7,702 staged rows and 7,680
-importer candidates, each with 37 ambiguous rows. Each build retained
-5,047 site keys with zero unexplained attrition. The guide records
-the 13 corrected classifications, verified inputs and repeat-run digests.
-[Baseline results and comparison](baseline-and-rerun-guide.md#changes-from-the-original-publication)
+PXD063667 had 7,793 staged rows. Sequence agreement was 4,798, sequence
+disagreement was 24 (16 out of bounds and 8 residue mismatches), 37 were
+ambiguous, 2,843 unresolved and 91 unevaluated. All 4,798 comparable
+windows agreed, and annotation coverage was 3,039 of 4,774. The importer
+emitted 7,680 candidates. Each build retained 5,047 site keys with zero
+unexplained attrition. All prior per-row classifications matched.
+[Baseline results and comparison](baseline-and-rerun-guide.md#changes-from-the-previous-publication)
+
+| Mode | Republished scientific SHA-256 |
+| --- | --- |
+| Frozen fixture | `14ad6b73249b60d7e4cbb7a55831c3b7064bc041acd2c9e8577000b94b1724a3` |
+| PXD063667 | `e232270b483222473d9cccf148ecb1640b25c233c917a5c3591b5051a7ddd84c` |
 
 ## 9. Unavailable observations and inherited constraints
 

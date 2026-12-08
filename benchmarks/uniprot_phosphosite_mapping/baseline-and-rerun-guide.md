@@ -2,17 +2,17 @@
 
 The baseline uses the MaxQuant 2.6.7.0 site table from the human Ramos SILAC
 experiment PXD063667 (DOI `10.6019/PXD063667`). The reference is the whole
-human subset of UniProtKB/Swiss-Prot 2026_03 (taxon 9606). The corrected
-baseline was generated on 2026-12-08 with PhosPy 1.8.1 at revision
-`a41864afea860d2e32283c44166eb7222b70b6c5`. [PRIDE project](https://www.ebi.ac.uk/pride/archive/projects/PXD063667) · [UniProt release descriptor](uniprot-release-2026_03.json) · [Prepared reference manifest](human-reference-manifest.json)
+human subset of UniProtKB/Swiss-Prot 2026_03 (taxon 9606). PHOSPY-UNIPROT-14
+republished the baseline on 2026-12-08 with PhosPy 1.8.1 from a clean checkout
+of `c37aa6dce8eea9cc8c7221fab2463920309737aa`. [PRIDE project](https://www.ebi.ac.uk/pride/archive/projects/PXD063667) · [UniProt release descriptor](uniprot-release-2026_03.json) · [Prepared reference manifest](human-reference-manifest.json)
 
 - The report records the configuration, comparisons, attrition and digests. [Baseline JSON](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03.json)
 - The compressed TSV records one classification per staged row, including excluded rows. [Per-row classifications](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-rows.tsv.gz)
 - The provenance records file IDs, URLs, sizes, checksums, runtime dependency versions and both offline comparisons. [Provenance JSON](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json)
 
-Use the benchmark code at the recorded revision and the corrected evidence
+Use the benchmark code at the recorded revision and the published evidence
 linked above. When running from a separate checkout at that exact revision,
-set `uniprot_baseline` to the corrected evidence filename stem in the
+set `uniprot_baseline` to the evidence filename stem in the
 publication checkout.
 
 ## Results
@@ -26,6 +26,7 @@ the same scientific counts.
 | --- | ---: | ---: | ---: |
 | Total | 7,793 | 7,680 | 5,047 |
 | Rows compared | 7,702 | 7,680 | 5,047 |
+| Rows not evaluated | 91 | 0 | 0 |
 | Exact sequence agreement / evaluable | 4,798 / 4,822 | 4,779 / 4,803 | 3,192 / 3,204 |
 | Sequence disagreement / evaluable | 24 / 4,822 | 24 / 4,803 | 12 / 3,204 |
 | Ambiguous / compared | 37 / 7,702 | 37 / 7,680 | 0 / 5,047 |
@@ -66,8 +67,11 @@ the same scientific counts.
 
 ### Agreement and annotation coverage by protein-group composition
 
-The breakdown joins the published staged-row outcomes to the source
-`Proteins` and `Positions within proteins` cells by row ID. All 4,798
+The benchmark reports composition from the staged `Proteins` and `Positions
+within proteins` cells and follows source-row lineage into the candidate
+and built populations. Of 7,793 staged rows, 1,430 had a single member,
+1,426 had shared members at the same position, 4,861 had shared members at
+differing positions, and 76 flagged rows had unreadable lists. All 4,798
 sequence-agreement rows also agree on the sequence window. Coverage divides
 the qualifying annotation count by the qualifying plus no qualifying
 annotation counts. [Group composition rules](mapping-benchmark.md#55-protein-group-composition)
@@ -121,6 +125,24 @@ all annotation and ambiguity comparisons. Localisation comes from MaxQuant,
 and zero intensities are carried from the source table. These observations
 cover site identity and sequence context.
 
+### Changes from the previous publication
+
+The comparison used PHOSPY-UNIPROT-08 evidence from `b66acbf83a0462414f4e4287241e131f44daa54a`.
+All 7,793 source row IDs matched in order, and every pre-existing TSV field
+matched for each row. Adding the composition field to the previous full
+row records reproduced the new complete row-record digest. All staged-row
+counts and denominators above were confirmed, as were the importer and
+builder attrition totals and FASTA diagnostics. [Comparison provenance](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json)
+
+| Ticket | Observed difference |
+| --- | --- |
+| PHOSPY-UNIPROT-09 | Adds the `group_composition` TSV column, `shared_group.composition` to each full row record, population breakdowns and their conventions and check attribution. The fixture expectations and fixture manifest were updated for these fields. |
+| PHOSPY-MAXQUANT-04 | Adds two importer counters. For 201 of 222 grouped gene-label rows, the importer selected the label from the carried accession's FASTA header. The remaining 21 kept the first listed label and are counted in the revised warning. In the fixture, one row used the unconfirmed fallback. |
+| PHOSPY-MAXQUANT-05 | The explicit scalar site-table route, localisation diagnostics and benchmark outcomes matched the previous evidence. |
+| PHOSPY-UNIPROT-10 | Updates the human reference manifest and `phospho_annotations.tsv` identity. The table gained seven qualifying annotations, bringing the totals to 41,520 annotations and 31,132 qualifying annotations. The staged rows had no matches to the seven added coordinates. The fixture reference manifest also changed, while its reference data files matched. |
+| PHOSPY-UNIPROT-11 | Adds the explicit `reference_status=verified` result for the pinned reference check used in this replay. |
+| PHOSPY-UNIPROT-14 | Refreshes the run metadata and provenance with the clean revision, CI-constrained dependencies and repeat-run digests. |
+
 ### Changes from the original publication
 
 The original evidence was published in `e7ccf4d186cbe5f0b2fe45accdd0aa7c854ecf37`
@@ -148,7 +170,7 @@ baselines. The sequence, window and annotation counts and denominators
 in the results table, the full attrition ledger and the per-build
 preservation and FASTA diagnostics match the original evidence.
 
-The public site-table route replaces
+In PHOSPY-UNIPROT-08, the public site-table route replaced
 `phospy.io.readers.MaxQuantPhosphositeImporter` and removes the mapping of
 `Phospho (STY) Probabilities` as a peptide sequence and the extra
 `unique_feature_id` mapping. The source `row_id` still maps to `id`.
@@ -169,16 +191,16 @@ layout and public importer route in its independent expected configuration.
 
 Run the commands from the repository root in Bash (including Git Bash on
 Windows) with an installed checkout and its Python environment active.
-The recorded environment was Windows with CPython 3.12.10. To recreate it
-in a fresh environment, install the source revision above with the versions
-in the provenance JSON before disconnecting. For example, at that revision
-run the following command.
+The recorded environment was Windows 11 with CPython 3.12.10, PhosPy 1.8.1,
+NumPy 2.2.6, pandas 2.2.3, SciPy 1.15.2 and scikit-learn 1.6.1.
+Install the recorded source revision in a fresh environment using
+`constraints/ci.txt`. The command also pins the transitive versions observed
+in the replay. [Environment record](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json)
 
 ~~~bash
-python -m pip install -e . \
-  numpy==2.5.4 pandas==3.1.1 scipy==1.18.1 scikit-learn==1.9.1 \
-  python-dateutil==4.0.0 tzdata==2026.6 joblib==1.6.0 \
-  narwhals==2.28.0 threadpoolctl==3.8.0
+PIP_BUILD_CONSTRAINT="$PWD/constraints/ci.txt" \
+  python -m pip install -c constraints/ci.txt -e . \
+  joblib==1.5.3 python-dateutil==4.0.0 pytz==2026.6 threadpoolctl==3.8.0 tzdata==2026.6
 ~~~
 
 Set the staging and output directories. An existing staged copy can use a
@@ -241,7 +263,7 @@ file bytes and the generated reference bytes as staged.
 
 All three sizes, published MD5 values and SHA-256 digests matched. The
 prepared reference manifest SHA-256 was
-`f85d0525bde3ce4e4d67b9d54c40c916e25f2175e829a339c4f87200877a3442`.
+`2af041a58cec211361000660e410e6696e75802e137b85389ca70217fa01d233`.
 The staged manifest matched the complete pin, and all four prepared files
 matched the sizes and SHA-256 digests in that manifest. [Processed file IDs and MD5 values](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json) · [Prepared reference file checksums](human-reference-manifest.json)
 
@@ -358,10 +380,10 @@ Both dataset runs reproduced the totals above and all 7,793 row
 classifications. The comparison command matched the published report and
 decompressed TSV. [Repeat-run provenance](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json)
 
-| Mode | Scientific SHA-256 | Uncompressed row TSV SHA-256 |
-| --- | --- | --- |
-| Frozen fixture | `1feb3afc7f27801eab75a97a13fb047fb0739c19c9fff184d404f8b659b8606c` | `25415cf163004f1eeb3cc91c17cc03055fe483e31eb7a905c63685320da82aff` |
-| PXD063667 | `bfbb916e9947c99505b96d49a4b3ed6be5f78ccd056dc1c437816ed82e35054f` | `ada41cccd31e8f77c19357720d4eaa4ab5a1354ec9072c91fa204ab1fb5c119c` |
+| Mode | Previous scientific SHA-256 | Republished scientific SHA-256 | Republished uncompressed row TSV SHA-256 |
+| --- | --- | --- | --- |
+| Frozen fixture | `1feb3afc7f27801eab75a97a13fb047fb0739c19c9fff184d404f8b659b8606c` | `14ad6b73249b60d7e4cbb7a55831c3b7064bc041acd2c9e8577000b94b1724a3` | `cb20a6a678b66a0b8561a9aaeb79ecdd2e367abebec09cfaaf1c5b1d75c59fff` |
+| PXD063667 | `bfbb916e9947c99505b96d49a4b3ed6be5f78ccd056dc1c437816ed82e35054f` | `e232270b483222473d9cccf148ecb1640b25c233c917a5c3591b5051a7ddd84c` | `69e138960b6b11ff889d346f8ca65390c45966cce1d0f9ee901639ee2a85d5bf` |
 
 ## Refresh intentionally
 
