@@ -115,16 +115,37 @@ Common warnings mean:
 
 ## Import MaxQuant Phosphosites
 
-The IO implementation can recognise MaxQuant-style `Phospho (STY)Sites.txt`
-exports. MaxQuant column mappings and concrete reader classes are IO-owned
-implementation details; they are intentionally absent from the supported
-aggregate API. An integration that adapts MaxQuant data must expose the public
-`PhosphositeImporter` contract rather than depend on those owner-internal names.
+The MaxQuant reader recognises genuine `Phospho (STY)Sites.txt` exports from
+their identity headers. The default schema uses `Amino acid`, `Gene names`,
+`Localization prob` or `Phospho (STY) Probabilities`, and sample intensity
+columns such as `Intensity Control`. The reader uses `id` for source row
+identity when present and carries `Sequence window` into site metadata.
+The column mappings and concrete reader classes are IO-owned implementation
+details. Integrations expose the public `PhosphositeImporter` contract.
+
+The reader selects one identity rule for the table.
+
+| Site-table layout | Identity selection |
+| --- | --- |
+| `Protein` and `Position` with `Amino acid` | Use the scalar pair, even when it differs from the first group member. Each retained row must supply one accession, one positive one-based position, and one S, T, or Y residue. |
+| `Proteins`, `Positions within proteins`, `Leading proteins`, and `Amino acid` | Pair the group lists by index. Use the first leading accession and its matching position, preserving isoform suffixes. A blank leading field selects the first group member. |
+| Reduced or custom site table | Set `input_layout="site_table"`. Use `protein_accession` and `site_position` mappings for custom scalar headers or `group_proteins` and `group_positions` for custom group lists. An absent leading column selects the first group member. Use `leading_proteins` to map a custom leading column. |
+
+A partially supplied scalar pair, misaligned group lists, invalid identity
+values, and missing or conflicting coordinates for the selected leading
+accession fail at import. Distinct group members can share a coordinate. An
+explicit `modified_site` mapping must agree with the site derived from the
+selected identity and residue. Row errors include counts, source columns and
+example row IDs when available.
+
+Site tables yield site candidates without peptide evidence. The site-level
+handoff accepts valid site candidates. A peptide-evidence handoff reports
+missing evidence. Mapping `peptide_sequence`, `modified_peptide_sequence`,
+or `unique_feature_id` on this route is an input error.
 
 The localisation output column is `localisation_confidence`. It is numeric and
 normalised to a probability in `[0.0, 1.0]` by the shared importer helpers.
-MaxQuant probability strings such as `S(0.95)` are parsed by the MaxQuant
-adapter; raw score-difference columns are not converted into probabilities.
+The MaxQuant adapter parses probability strings such as `S(0.95)`.
 If you map a score-like column, it must already be threshold-ready on the
 configured scale.
 
@@ -145,18 +166,29 @@ the evidence is split across sites or has conflicting counts.
 
 Contaminant and reverse handling is explicit:
 
-- `contaminant_policy="remove"` and `reverse_policy="remove"` drop flagged rows.
+- `contaminant_policy="remove"` and `reverse_policy="remove"` drop flagged rows
+  by default.
 - `contaminant_policy="flag"` and `reverse_policy="flag"` retain rows and add
   `maxquant_potential_contaminant` / `maxquant_reverse` metadata columns.
 - `contaminant_policy="error"` and `reverse_policy="error"` fail if flagged rows
   are present.
 
-The importer generates protein/site-scoped source row IDs by default and stores
-protein context in `protein_accession` and `protein_id` where possible. It does
-not use display IDs such as `GENE;S123;` as row identity.
+After flag policies are applied, the importer rejects retained rows with blank
+gene names in a single counted error. It preserves supplied window cells and
+counts rows with more than one distinct nonblank window. The site-level builder
+rejects delimiter-separated windows. The UniProtKB benchmark counts and
+excludes blank-gene rows before import and excludes delimiter-separated windows
+and candidates below its localisation threshold before build.
 
-Multi-site MaxQuant rows are retained as peptide evidence. Hand them to the
-builder peptide-evidence lane when site-level resolution is required:
+Diagnostics and the quality report record the resolved columns, the identity
+rule, and retained protein-group and multiple-window counts. The importer
+generates protein/site-scoped row IDs when a source ID column is unavailable.
+
+Caller-shaped peptide tables can supply an actual peptide sequence and either
+explicit modified-site tokens or matched residue and position lists. Every
+position needs its own residue. Use `input_layout="peptide_evidence"` to
+select this route explicitly. The peptide-evidence lane can split a multi-site
+peptide when requested.
 
 ```python
 request = import_result.to_dataset_build_request(

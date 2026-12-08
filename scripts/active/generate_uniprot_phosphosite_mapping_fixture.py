@@ -8,7 +8,7 @@ under ``tests/fixtures/uniprot_phosphosite_mapping``.
 Reference expectations (accession class, residue, window, projection and
 annotation status) are computed here from the pinned sequences. Workflow
 expectations restate the importer and builder behaviour documented in
-``benchmarks/uniprot_phosphosite_mapping/workflow-audit-and-input-selection.md``.
+``benchmarks/uniprot_phosphosite_mapping/mapping-benchmark.md``.
 The script never imports or runs PhosPy and never contacts the network.
 """
 
@@ -203,21 +203,19 @@ VOCABULARY: Mapping[str, Any] = {
 
 WORKFLOW_CONFIGURATION: Mapping[str, Any] = {
     "source": (
-        "benchmarks/uniprot_phosphosite_mapping/"
-        "workflow-audit-and-input-selection.md, section 8"
+        "benchmarks/uniprot_phosphosite_mapping/mapping-benchmark.md, section 3"
     ),
     "phospy_version_audited": "1.8.1",
     "table_reading": (
         "every column as text, no missing-value inference, UTF-8 with a byte-order mark"
     ),
     "importer": "MaxQuantPhosphositeImporter with an explicit MaxQuantColumnMapping",
+    "input_layout": "site_table",
     "column_mapping": {
         "protein_accession": "Protein",
         "site_position": "Position",
         "amino_acid": "Amino acid",
-        "peptide_sequence": "Phospho (STY) Probabilities",
         "row_id": "id",
-        "unique_feature_id": "id",
         "gene_symbol": "Gene names",
         "localisation_confidence": "Localization prob",
         "site_sequence": "Sequence window",
@@ -1776,10 +1774,24 @@ def build_fixture(reference: Reference) -> dict[str, Any]:
     tables = []
     for table_id, relative_path in table_paths.items():
         table_cases = [case for case in payloads if case["table_id"] == table_id]
+        retained = [
+            case["input"]
+            for case in table_cases
+            if case["workflow_expectation"]["candidate"] is not None
+        ]
         entry: dict[str, Any] = {
             "table_id": table_id,
             "relative_path": relative_path,
             "row_count": len(table_cases),
+            "expected_importer_diagnostics": {
+                "identity_source": "scalar_pair",
+                "protein_group_rows": sum(len(row["proteins"]) > 1 for row in retained),
+                "multi_window_rows": sum(
+                    len(set(row["sequence_windows"])) > 1 for row in retained
+                ),
+                "multi_site_rows": 0,
+                "peptide_evidence_rows": 0,
+            },
         }
         if table_id == MAIN_TABLE_ID:
             entry["purpose"] = (

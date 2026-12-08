@@ -6,7 +6,7 @@ import math
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import cast
+from typing import Literal, cast
 
 import pandas as pd
 
@@ -37,6 +37,7 @@ from phospy.io.importers.maxquant_validation import (
 from phospy.io.readers._table_parsing import (
     build_row_ids,
     build_unique_feature_ids,
+    find_column,
     first_list_token,
     is_missing,
     multi_value_count,
@@ -134,7 +135,6 @@ _UNIQUE_FEATURE_CANDIDATES = (
     "Site IDs",
     "Evidence IDs",
 )
-_ROW_ID_CANDIDATES: tuple[str, ...] = ()
 _POTENTIAL_CONTAMINANT_CANDIDATES = (
     "Potential contaminant",
     "Potential contaminant?",
@@ -146,6 +146,11 @@ _REVERSE_CANDIDATES = (
 _LOCALISATION_PROBABILITY_TOKEN_PATTERN = re.compile(
     r"[STYsty]\s*\(\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*\)"
 )
+_ACCESSION_PATTERN = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.|:-]*")
+_SITE_POSITION_PATTERN = re.compile(r"[0-9]+(?:\.0+)?")
+_IDENTITY_LIST_SEPARATOR = re.compile(r"[;,]")
+_InputLayout = Literal["auto", "site_table", "peptide_evidence"]
+_IdentitySource = Literal["scalar_pair", "protein_group", "peptide_sites"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -168,6 +173,9 @@ class MaxQuantColumnMapping:
     site_sequence: str | None = None
     quantification_depth: str | None = None
     quantification_depth_kind: QuantificationDepthKind | None = None
+    group_proteins: str | None = None
+    group_positions: str | None = None
+    leading_proteins: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,6 +186,9 @@ class MaxQuantPhosphositeImportRequest:
     common importer result. Values are normalised by the shared importer to
     probabilities in ``[0.0, 1.0]`` according to
     ``localisation_confidence_scale``.
+
+    Set ``input_layout="site_table"`` for reduced site exports that lack the
+    full MaxQuant identity headers.
     """
 
     source: object
@@ -187,17 +198,26 @@ class MaxQuantPhosphositeImportRequest:
     localisation_confidence_scale: str = "probability"
     intensity_column_prefixes: Sequence[str] = _DEFAULT_INTENSITY_PREFIXES
     source_name: str = "maxquant"
+    input_layout: _InputLayout = "auto"
+
+
+@dataclass(frozen=True, slots=True)
+class _ResolvedMaxQuantIdentity:
+    source: _IdentitySource
+    protein_accession: str
+    site_position: str | None
+    group_proteins: str | None = None
+    leading_proteins: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class _ResolvedMaxQuantColumns:
-    protein_accession: str
+    identity: _ResolvedMaxQuantIdentity
     gene_symbol: str
     modified_site: str | None
     amino_acid: str | None
-    site_position: str | None
     localisation_confidence: str
-    peptide_sequence: str
+    peptide_sequence: str | None
     modified_peptide_sequence: str | None
     intensity_columns: dict[str, str]
     potential_contaminant: str | None
@@ -240,6 +260,7 @@ class MaxQuantPhosphositeImporter:
         resolved = _resolve_maxquant_columns(
             source,
             request.column_mapping,
+            input_layout=request.input_layout,
             intensity_column_prefixes=request.intensity_column_prefixes,
         )
         filtered, flags, filter_diagnostics, filter_warnings = _apply_flag_policies(
@@ -257,6 +278,7 @@ class MaxQuantPhosphositeImporter:
             filtered,
             resolved=resolved,
         )
+        has_peptide_evidence = resolved.peptide_sequence is not None
         mapped_result = self._mapped_importer.run(
             PhosphositeImportRequest(
                 source=adapted,
@@ -273,12 +295,22 @@ class MaxQuantPhosphositeImporter:
                 ),
                 localisation_confidence_column=_ADAPTED_LOCALISATION_COLUMN,
                 localisation_confidence_scale=request.localisation_confidence_scale,
-                unique_feature_id_column=_ADAPTED_UNIQUE_FEATURE_ID_COLUMN,
-                peptide_sequence_column=_ADAPTED_PEPTIDE_SEQUENCE_COLUMN,
+                unique_feature_id_column=(
+                    _ADAPTED_UNIQUE_FEATURE_ID_COLUMN if has_peptide_evidence else None
+                ),
+                peptide_sequence_column=(
+                    _ADAPTED_PEPTIDE_SEQUENCE_COLUMN if has_peptide_evidence else None
+                ),
                 modified_peptide_sequence_column=(
                     _ADAPTED_MODIFIED_PEPTIDE_SEQUENCE_COLUMN
+                    if has_peptide_evidence
+                    else None
                 ),
-                peptide_site_string_column=_ADAPTED_PEPTIDE_SITE_STRING_COLUMN,
+                peptide_site_string_column=(
+                    _ADAPTED_PEPTIDE_SITE_STRING_COLUMN
+                    if has_peptide_evidence
+                    else None
+                ),
                 source_name=request.source_name,
             )
         )
@@ -299,6 +331,7 @@ def _resolve_maxquant_columns(
     source: pd.DataFrame,
     mapping: MaxQuantColumnMapping,
     *,
+    input_layout: _InputLayout,
     intensity_column_prefixes: Sequence[str],
 ) -> _ResolvedMaxQuantColumns:
     if not isinstance(mapping, MaxQuantColumnMapping):
@@ -306,12 +339,7 @@ def _resolve_maxquant_columns(
             "maxquant import request column_mapping must be a MaxQuantColumnMapping"
         )
     columns = pd.Index(source.columns.astype(str).tolist())
-    protein_accession = _resolve_required_column(
-        columns,
-        explicit=mapping.protein_accession,
-        candidates=_PROTEIN_ACCESSION_CANDIDATES,
-        field_name="maxquant column_mapping.protein_accession",
-    )
+    identity = _resolve_identity_columns(columns, mapping, input_layout=input_layout)
     gene_symbol = _resolve_required_column(
         columns,
         explicit=mapping.gene_symbol,
@@ -321,7 +349,7 @@ def _resolve_maxquant_columns(
     modified_site = _resolve_column(
         columns,
         explicit=mapping.modified_site,
-        candidates=_SITE_CANDIDATES,
+        candidates=_SITE_CANDIDATES if identity.source == "peptide_sites" else (),
         field_name="maxquant column_mapping.modified_site",
         required=False,
     )
@@ -332,14 +360,11 @@ def _resolve_maxquant_columns(
         field_name="maxquant column_mapping.amino_acid",
         required=False,
     )
-    site_position = _resolve_column(
-        columns,
-        explicit=mapping.site_position,
-        candidates=_POSITION_CANDIDATES,
-        field_name="maxquant column_mapping.site_position",
-        required=False,
-    )
-    if modified_site is None and (amino_acid is None or site_position is None):
+    if identity.source != "peptide_sites" and amino_acid is None:
+        raise PhosPyInputError(
+            "MaxQuant site-table import requires an Amino acid column"
+        )
+    if modified_site is None and (amino_acid is None or identity.site_position is None):
         raise PhosPyInputError(
             "MaxQuant importer requires either a modified_site column containing "
             "tokens like 'S123' or both amino_acid and site_position columns"
@@ -350,19 +375,37 @@ def _resolve_maxquant_columns(
         candidates=_LOCALISATION_CANDIDATES,
         field_name="maxquant column_mapping.localisation_confidence",
     )
-    peptide_sequence = _resolve_required_column(
-        columns,
-        explicit=mapping.peptide_sequence,
-        candidates=_PEPTIDE_SEQUENCE_CANDIDATES,
-        field_name="maxquant column_mapping.peptide_sequence",
-    )
-    modified_peptide_sequence = _resolve_column(
-        columns,
-        explicit=mapping.modified_peptide_sequence,
-        candidates=_MODIFIED_PEPTIDE_SEQUENCE_CANDIDATES,
-        field_name="maxquant column_mapping.modified_peptide_sequence",
-        required=False,
-    )
+    unique_feature_id = peptide_sequence = modified_peptide_sequence = None
+    if identity.source == "peptide_sites":
+        peptide_sequence = _resolve_required_column(
+            columns,
+            explicit=mapping.peptide_sequence,
+            candidates=_PEPTIDE_SEQUENCE_CANDIDATES,
+            field_name="maxquant column_mapping.peptide_sequence",
+        )
+        modified_peptide_sequence = _resolve_column(
+            columns,
+            explicit=mapping.modified_peptide_sequence,
+            candidates=_MODIFIED_PEPTIDE_SEQUENCE_CANDIDATES,
+            field_name="maxquant column_mapping.modified_peptide_sequence",
+            required=False,
+        )
+        unique_feature_id = _resolve_column(
+            columns,
+            explicit=mapping.unique_feature_id,
+            candidates=_UNIQUE_FEATURE_CANDIDATES,
+            field_name="maxquant column_mapping.unique_feature_id",
+            required=False,
+        )
+    elif (
+        mapping.peptide_sequence is not None
+        or mapping.modified_peptide_sequence is not None
+        or mapping.unique_feature_id is not None
+    ):
+        raise PhosPyInputError(
+            "MaxQuant site-table import does not accept peptide-evidence column "
+            "mappings (peptide_sequence, modified_peptide_sequence, or unique_feature_id)"
+        )
     intensity_columns = _resolve_intensity_columns(
         source,
         mapping.intensity_columns,
@@ -380,11 +423,10 @@ def _resolve_maxquant_columns(
         source_column=quantification_depth,
     )
     return _ResolvedMaxQuantColumns(
-        protein_accession=protein_accession,
+        identity=identity,
         gene_symbol=gene_symbol,
         modified_site=modified_site,
         amino_acid=amino_acid,
-        site_position=site_position,
         localisation_confidence=localisation_confidence,
         peptide_sequence=peptide_sequence,
         modified_peptide_sequence=modified_peptide_sequence,
@@ -406,17 +448,11 @@ def _resolve_maxquant_columns(
         row_id=_resolve_column(
             columns,
             explicit=mapping.row_id,
-            candidates=_ROW_ID_CANDIDATES,
+            candidates=() if identity.source == "peptide_sites" else ("id", "ID"),
             field_name="maxquant column_mapping.row_id",
             required=False,
         ),
-        unique_feature_id=_resolve_column(
-            columns,
-            explicit=mapping.unique_feature_id,
-            candidates=_UNIQUE_FEATURE_CANDIDATES,
-            field_name="maxquant column_mapping.unique_feature_id",
-            required=False,
-        ),
+        unique_feature_id=unique_feature_id,
         site_sequence=_resolve_column(
             columns,
             explicit=mapping.site_sequence,
@@ -426,6 +462,155 @@ def _resolve_maxquant_columns(
         ),
         quantification_depth=quantification_depth,
         quantification_depth_kind=quantification_depth_kind,
+    )
+
+
+def _resolve_identity_columns(
+    columns: pd.Index,
+    mapping: MaxQuantColumnMapping,
+    *,
+    input_layout: _InputLayout,
+) -> _ResolvedMaxQuantIdentity:
+    if input_layout not in ("auto", "site_table", "peptide_evidence"):
+        raise PhosPyInputError(
+            "MaxQuant input_layout must be 'auto', 'site_table', or 'peptide_evidence'"
+        )
+    (
+        scalar_protein,
+        scalar_position,
+        group_proteins,
+        group_positions,
+        leading,
+        residue,
+    ) = (
+        find_column(columns, name, importer_label="MaxQuant")
+        for name in (
+            "Protein",
+            "Position",
+            "Proteins",
+            "Positions within proteins",
+            "Leading proteins",
+            "Amino acid",
+        )
+    )
+    mapped_group = (
+        mapping.group_proteins is not None or mapping.group_positions is not None
+    )
+    complete_site_headers = all((scalar_protein, scalar_position)) or all(
+        (group_proteins, group_positions, leading)
+    )
+    # A caller-shaped peptide table may name just its coordinate column Position.
+    partial_scalar_schema = any((scalar_protein, scalar_position)) and not (
+        mapping.peptide_sequence is not None
+        or any(
+            find_column(columns, name, importer_label="MaxQuant") is not None
+            for name in _PEPTIDE_SEQUENCE_CANDIDATES
+        )
+    )
+    site_table = input_layout == "site_table" or (
+        input_layout == "auto"
+        and (
+            mapped_group
+            or (
+                (residue is not None or mapping.amino_acid is not None)
+                and (complete_site_headers or partial_scalar_schema)
+            )
+        )
+    )
+    if not site_table:
+        return _ResolvedMaxQuantIdentity(
+            source="peptide_sites",
+            protein_accession=_resolve_required_column(
+                columns,
+                explicit=mapping.protein_accession,
+                candidates=_PROTEIN_ACCESSION_CANDIDATES,
+                field_name="maxquant column_mapping.protein_accession",
+            ),
+            site_position=_resolve_column(
+                columns,
+                explicit=mapping.site_position,
+                candidates=_POSITION_CANDIDATES,
+                field_name="maxquant column_mapping.site_position",
+                required=False,
+            ),
+        )
+
+    mapped_scalar = (
+        mapping.protein_accession is not None or mapping.site_position is not None
+    )
+    if mapped_group and mapped_scalar:
+        raise PhosPyInputError(
+            "MaxQuant site-table import requires one identity pair; "
+            "map either protein_accession and site_position or group_proteins and group_positions"
+        )
+    if not mapped_group and (
+        mapped_scalar or scalar_protein is not None or scalar_position is not None
+    ):
+        if (mapping.protein_accession is None and scalar_protein is None) or (
+            mapping.site_position is None and scalar_position is None
+        ):
+            raise PhosPyInputError(
+                "MaxQuant site-table import requires both scalar identity columns "
+                "'Protein' and 'Position' (or their mappings)"
+            )
+        protein = _resolve_required_column(
+            columns,
+            explicit=mapping.protein_accession,
+            candidates=("Protein",),
+            field_name="maxquant column_mapping.protein_accession",
+        )
+        position = _resolve_required_column(
+            columns,
+            explicit=mapping.site_position,
+            candidates=("Position",),
+            field_name="maxquant column_mapping.site_position",
+        )
+        if (
+            protein in (position, group_proteins, leading)
+            or position == group_positions
+        ):
+            raise PhosPyInputError(
+                f"MaxQuant scalar identity columns {protein!r} and {position!r} "
+                "must describe one protein and position; use group_proteins and "
+                "group_positions to select aligned group columns"
+            )
+        return _ResolvedMaxQuantIdentity(
+            "scalar_pair", protein, position, group_proteins
+        )
+
+    if (mapping.group_proteins is None and group_proteins is None) or (
+        mapping.group_positions is None and group_positions is None
+    ):
+        raise PhosPyInputError(
+            "MaxQuant site-table import requires both group identity columns "
+            "'Proteins' and 'Positions within proteins' (or their mappings)"
+        )
+    group_proteins = _resolve_required_column(
+        columns,
+        explicit=mapping.group_proteins,
+        candidates=("Proteins",),
+        field_name="maxquant column_mapping.group_proteins",
+    )
+    group_positions = _resolve_required_column(
+        columns,
+        explicit=mapping.group_positions,
+        candidates=("Positions within proteins",),
+        field_name="maxquant column_mapping.group_positions",
+    )
+    if group_proteins == group_positions:
+        raise PhosPyInputError(
+            "MaxQuant site-table import requires distinct group columns for "
+            f"accessions and positions; both resolve to {group_proteins!r}"
+        )
+    leading = _resolve_column(
+        columns,
+        explicit=mapping.leading_proteins,
+        candidates=("Leading proteins",),
+        field_name="maxquant column_mapping.leading_proteins",
+        required=False,
+    )
+    return _ResolvedMaxQuantIdentity(
+        "protein_group", group_proteins, group_positions, group_proteins, leading
     )
 
 
@@ -510,45 +695,32 @@ def _adapt_maxquant_source(
 ) -> tuple[pd.DataFrame, dict[str, object], tuple[str, ...]]:
     adapted = source.copy(deep=True)
     source_row_numbers = [position + 1 for position in range(int(source.shape[0]))]
-    protein_values = [
-        first_list_token(
-            value,
-            field_name=f"MaxQuant {resolved.protein_accession}",
-            row_position=position,
-        )
-        for position, value in enumerate(source.loc[:, resolved.protein_accession])
+    gene_groups = [
+        split_multi_value(value) for value in source.loc[:, resolved.gene_symbol]
     ]
-    gene_values = [
-        first_list_token(
-            value,
-            field_name=f"MaxQuant {resolved.gene_symbol}",
-            row_position=position,
+    blank_genes = [position for position, genes in enumerate(gene_groups) if not genes]
+    if blank_genes:
+        raise PhosPyInputError(
+            f"MaxQuant {resolved.gene_symbol} must contain non-empty values; "
+            f"{len(blank_genes)} retained row(s) have blank gene names "
+            f"in column {resolved.gene_symbol!r}; examples: "
+            f"{_format_row_examples(source, resolved.row_id, blank_genes)}"
         )
-        for position, value in enumerate(source.loc[:, resolved.gene_symbol])
-    ]
-    gene_group_rows = int(
+    gene_group_rows = sum(len(genes) > 1 for genes in gene_groups)
+    identities = _resolve_row_identities(source, resolved=resolved)
+    protein_values = [protein for protein, _ in identities]
+    site_values = [",".join(sites) for _, sites in identities]
+    protein_group_column = resolved.identity.group_proteins
+    if resolved.identity.source == "peptide_sites":
+        protein_group_column = resolved.identity.protein_accession
+    protein_group_rows = (
         sum(
-            1
-            for value in source.loc[:, resolved.gene_symbol]
-            if multi_value_count(value) > 1
+            multi_value_count(value) > 1
+            for value in source.loc[:, protein_group_column]
         )
+        if protein_group_column is not None
+        else 0
     )
-    site_values: list[str] = []
-    peptide_site_values: list[str] = []
-    protein_group_rows = 0
-    for position, row in enumerate(source.itertuples(index=False, name=None)):
-        row_lookup: dict[str, object] = dict(
-            zip(source.columns.astype(str).tolist(), row, strict=True)
-        )
-        if multi_value_count(row_lookup[resolved.protein_accession]) > 1:
-            protein_group_rows += 1
-        site_tokens = _resolve_row_site_tokens(
-            row_lookup,
-            resolved=resolved,
-            row_position=position,
-        )
-        site_values.append(",".join(site_tokens))
-        peptide_site_values.append(";".join(site_tokens))
 
     adapted[_ADAPTED_ROW_ID_COLUMN] = _build_row_ids(
         source=source,
@@ -559,7 +731,7 @@ def _adapt_maxquant_source(
     )
     adapted[_ADAPTED_PROTEIN_ACCESSION_COLUMN] = protein_values
     adapted[_ADAPTED_PROTEIN_ID_COLUMN] = protein_values
-    adapted[_ADAPTED_GENE_SYMBOL_COLUMN] = gene_values
+    adapted[_ADAPTED_GENE_SYMBOL_COLUMN] = [genes[0] for genes in gene_groups]
     adapted[_ADAPTED_SITE_COLUMN] = site_values
     adapted[_ADAPTED_LOCALISATION_COLUMN] = pd.Series(
         _normalise_localisation_source_values(
@@ -568,30 +740,34 @@ def _adapt_maxquant_source(
         index=adapted.index,
         dtype=object,
     )
-    adapted[_ADAPTED_UNIQUE_FEATURE_ID_COLUMN] = _build_unique_feature_ids(
-        source=source,
-        resolved=resolved,
-        source_row_numbers=source_row_numbers,
-    )
-    adapted[_ADAPTED_PEPTIDE_SEQUENCE_COLUMN] = [
-        required_text(
-            value,
-            field_name=f"MaxQuant {resolved.peptide_sequence}",
-            row_position=position,
+    if resolved.peptide_sequence is not None:
+        adapted[_ADAPTED_UNIQUE_FEATURE_ID_COLUMN] = _build_unique_feature_ids(
+            source=source,
+            resolved=resolved,
+            source_row_numbers=source_row_numbers,
         )
-        for position, value in enumerate(source.loc[:, resolved.peptide_sequence])
-    ]
-    adapted[_ADAPTED_MODIFIED_PEPTIDE_SEQUENCE_COLUMN] = pd.Series(
-        _resolve_modified_peptide_sequences(source, resolved=resolved),
-        index=adapted.index,
-        dtype=object,
-    )
-    adapted[_ADAPTED_PEPTIDE_SITE_STRING_COLUMN] = peptide_site_values
+        peptides = _required_peptide_sequences(source, resolved.peptide_sequence)
+        adapted[_ADAPTED_PEPTIDE_SEQUENCE_COLUMN] = peptides
+        adapted[_ADAPTED_MODIFIED_PEPTIDE_SEQUENCE_COLUMN] = (
+            peptides
+            if resolved.modified_peptide_sequence is None
+            else _required_peptide_sequences(source, resolved.modified_peptide_sequence)
+        )
+        adapted[_ADAPTED_PEPTIDE_SITE_STRING_COLUMN] = [
+            ";".join(sites) for _, sites in identities
+        ]
+    multi_window_rows = 0
     if resolved.site_sequence is not None:
-        adapted[_ADAPTED_SITE_SEQUENCE_COLUMN] = [
-            optional_text(value)
+        windows = [
+            str(value) if optional_text(value) is not None else None
             for value in source.loc[:, resolved.site_sequence].tolist()
         ]
+        adapted[_ADAPTED_SITE_SEQUENCE_COLUMN] = windows
+        multi_window_rows = sum(
+            len({part.strip() for part in window.split(";") if part.strip()}) > 1
+            for window in windows
+            if window is not None
+        )
     quantification_depth_diagnostics = _adapt_quantification_depth(
         adapted=adapted,
         source=source,
@@ -601,19 +777,26 @@ def _adapt_maxquant_source(
     diagnostics = {
         "resolved_columns": _resolved_columns_payload(resolved),
         "quantification_depth": quantification_depth_diagnostics,
-        "protein_group_rows_collapsed_to_first_accession": int(protein_group_rows),
-        "gene_group_rows_collapsed_to_first_symbol": int(gene_group_rows),
-        "multi_site_rows": int(
-            sum(1 for site_value in site_values if len(site_value.split(",")) > 1)
-        ),
+        "identity_source": resolved.identity.source,
+        "protein_group_rows": protein_group_rows,
+        "gene_group_rows_collapsed_to_first_symbol": gene_group_rows,
+        "multi_site_rows": sum(len(sites) > 1 for _, sites in identities),
+        "multi_window_rows": multi_window_rows,
     }
     warnings: list[str] = []
-    if resolved.modified_peptide_sequence is None:
+    if (
+        resolved.peptide_sequence is not None
+        and resolved.modified_peptide_sequence is None
+    ):
         warnings.append(
             "MaxQuant modified peptide sequence column was not found; peptide "
             "sequence was reused as modified_peptide_sequence"
         )
-    if protein_group_rows:
+    if resolved.identity.source == "peptide_sites":
+        diagnostics["protein_group_rows_collapsed_to_first_accession"] = (
+            protein_group_rows
+        )
+    if protein_group_rows and resolved.identity.source == "peptide_sites":
         warnings.append(
             "MaxQuant protein-group rows were represented by the first listed "
             "protein accession for protein-scoped identity"
@@ -624,6 +807,163 @@ def _adapt_maxquant_source(
             "gene symbol for display metadata"
         )
     return adapted, diagnostics, tuple(warnings)
+
+
+def _format_row_examples(
+    source: pd.DataFrame, row_id_column: str | None, positions: Sequence[int]
+) -> str:
+    examples = []
+    for position in positions[:5]:
+        row_id = (
+            optional_text(source[row_id_column].iloc[position])
+            if row_id_column is not None
+            else None
+        )
+        examples.append(
+            f"{row_id_column}={row_id!r}"
+            if row_id is not None
+            else f"row_index={source.index[position]!r}"
+        )
+    return ", ".join(examples)
+
+
+def _resolve_row_identities(
+    source: pd.DataFrame, *, resolved: _ResolvedMaxQuantColumns
+) -> list[tuple[str, tuple[str, ...]]]:
+    identity = resolved.identity
+    columns = tuple(
+        dict.fromkeys(
+            column
+            for column in (
+                identity.protein_accession,
+                identity.site_position,
+                identity.leading_proteins,
+                resolved.amino_acid,
+                resolved.modified_site,
+            )
+            if column is not None
+        )
+    )
+    identities = []
+    invalid_positions = []
+    reasons = []
+    for position, values in enumerate(
+        source.loc[:, list(columns)].itertuples(index=False, name=None)
+    ):
+        row: dict[str, object] = dict(zip(columns, values, strict=True))
+        try:
+            if identity.source == "peptide_sites":
+                protein = first_list_token(
+                    row[identity.protein_accession],
+                    field_name=f"MaxQuant {identity.protein_accession}",
+                    row_position=position,
+                )
+                sites = _resolve_row_site_tokens(
+                    row, resolved=resolved, row_position=position
+                )
+            else:
+                protein, sites = _resolve_site_table_row(
+                    row, resolved=resolved, row_position=position
+                )
+            identities.append((protein, sites))
+        except PhosPyInputError as error:
+            invalid_positions.append(position)
+            if len(reasons) < 5:
+                reasons.append(str(error))
+    if invalid_positions:
+        raise PhosPyInputError(
+            f"MaxQuant invalid identity in {len(invalid_positions)} retained row(s) "
+            f"using columns {', '.join(map(repr, columns))}; examples: "
+            f"{_format_row_examples(source, resolved.row_id, invalid_positions)}; "
+            + "; ".join(reasons)
+        )
+    return identities
+
+
+def _resolve_site_table_row(
+    row: Mapping[str, object],
+    *,
+    resolved: _ResolvedMaxQuantColumns,
+    row_position: int,
+) -> tuple[str, tuple[str, ...]]:
+    identity = resolved.identity
+    assert identity.site_position is not None and resolved.amino_acid is not None
+    protein_cell = row[identity.protein_accession]
+    position_cell = row[identity.site_position]
+    residue = _normalise_residue(row[resolved.amino_acid], row_position=row_position)
+    if identity.source == "scalar_pair":
+        protein = _site_accession(protein_cell)
+        position = _site_position(position_cell)
+    else:
+        proteins = [_site_accession(value) for value in _identity_list(protein_cell)]
+        if not proteins:
+            raise PhosPyInputError("protein group must contain a protein accession")
+        positions = [_site_position(value) for value in _identity_list(position_cell)]
+        if len(proteins) != len(positions):
+            raise PhosPyInputError("protein and position lists must have equal lengths")
+        leading = (
+            [
+                _site_accession(value)
+                for value in _identity_list(row[identity.leading_proteins])
+            ]
+            if identity.leading_proteins is not None
+            else []
+        )
+        protein = leading[0] if leading else proteins[0]
+        matches = {
+            coordinate
+            for member, coordinate in zip(proteins, positions, strict=True)
+            if member == protein
+        }
+        if not matches:
+            raise PhosPyInputError(
+                f"selected accession {protein!r} has no match in the protein group"
+            )
+        if len(matches) > 1:
+            raise PhosPyInputError(
+                f"selected accession {protein!r} has conflicting group positions"
+            )
+        position = matches.pop()
+    sites = (f"{residue}{position}",)
+    if (
+        resolved.modified_site is not None
+        and _parse_site_tokens(
+            row[resolved.modified_site],
+            field_name=f"MaxQuant {resolved.modified_site}",
+            row_position=row_position,
+        )
+        != sites
+    ):
+        raise PhosPyInputError(
+            f"mapped modified site in {resolved.modified_site!r} must agree with {sites[0]}"
+        )
+    return protein, sites
+
+
+def _identity_list(value: object) -> list[str]:
+    text = optional_text(value)
+    return [] if text is None else _IDENTITY_LIST_SEPARATOR.split(text)
+
+
+def _site_accession(value: object) -> str:
+    text = optional_text(value)
+    if text is None or _ACCESSION_PATTERN.fullmatch(text) is None:
+        raise PhosPyInputError(f"expected one protein accession, got {value!r}")
+    return text
+
+
+def _site_position(value: object) -> int:
+    text = optional_text(value)
+    if text is not None and _SITE_POSITION_PATTERN.fullmatch(text) is not None:
+        try:
+            position = int(text.partition(".")[0])
+        except ValueError as error:
+            raise PhosPyInputError(
+                f"invalid positive one-based position {value!r}"
+            ) from error
+        if position > 0:
+            return position
+    raise PhosPyInputError(f"expected a positive one-based position, got {value!r}")
 
 
 def _augment_mapped_result(
@@ -645,6 +985,11 @@ def _augment_mapped_result(
         adapted.loc[:, _ADAPTED_ROW_ID_COLUMN].astype(str).tolist(),
         name=_ADAPTED_ROW_ID_COLUMN,
     )
+    if resolved.site_sequence is not None and resolved.peptide_sequence is None:
+        # The shared importer trims optional text. Keep the original site window
+        # cell so callers can inspect the complete source representation.
+        windows = adapted[_ADAPTED_SITE_SEQUENCE_COLUMN].set_axis(flag_values.index)
+        site_metadata["site_sequence"] = windows.loc[site_metadata.index].tolist()
     if contaminant_policy == MAXQUANT_FLAG_POLICY_FLAG:
         site_metadata[_MAXQUANT_CONTAMINANT_OUTPUT_COLUMN] = (
             flag_values.loc[site_metadata.index, _MAXQUANT_CONTAMINANT_OUTPUT_COLUMN]
@@ -905,27 +1250,19 @@ def _resolve_row_site_tokens(
             field_name=f"MaxQuant {resolved.modified_site}",
             row_position=row_position,
         )
-    if resolved.amino_acid is None or resolved.site_position is None:
+    site_position = resolved.identity.site_position
+    if resolved.amino_acid is None or site_position is None:
         raise PhosPyInputError(
             "MaxQuant importer requires modified_site or amino_acid/site_position"
         )
-    residue_tokens = split_multi_value(row[resolved.amino_acid])
-    position_tokens = split_multi_value(row[resolved.site_position])
-    protein_tokens = split_multi_value(row[resolved.protein_accession])
-    if (
-        len(residue_tokens) == 1
-        and len(position_tokens) > 1
-        and len(protein_tokens) > 1
-    ):
-        position_tokens = position_tokens[:1]
-    if len(residue_tokens) == 1 and len(position_tokens) > 1:
-        residue_tokens = residue_tokens * len(position_tokens)
-    if len(residue_tokens) != len(position_tokens):
+    residue_tokens = _identity_list(row[resolved.amino_acid])
+    position_tokens = _identity_list(row[site_position])
+    if not residue_tokens or len(residue_tokens) != len(position_tokens):
         raise PhosPyInputError(
             "MaxQuant amino_acid and site_position columns must describe the same "
             f"number of site tokens; row_position={row_position}, "
             f"amino_acid={row[resolved.amino_acid]!r}, "
-            f"site_position={row[resolved.site_position]!r}"
+            f"site_position={row[site_position]!r}"
         )
     raw_site = ";".join(
         f"{_normalise_residue(residue, row_position=row_position)}"
@@ -1025,29 +1362,14 @@ def _parse_maxquant_probability_tokens(value: object) -> float | None:
     return float(min(probabilities))
 
 
-def _resolve_modified_peptide_sequences(
-    source: pd.DataFrame,
-    *,
-    resolved: _ResolvedMaxQuantColumns,
-) -> list[str]:
-    if resolved.modified_peptide_sequence is None:
-        return [
-            required_text(
-                value,
-                field_name=f"MaxQuant {resolved.peptide_sequence}",
-                row_position=position,
-            )
-            for position, value in enumerate(source.loc[:, resolved.peptide_sequence])
-        ]
+def _required_peptide_sequences(source: pd.DataFrame, column: str) -> list[str]:
     return [
         required_text(
             value,
-            field_name=f"MaxQuant {resolved.modified_peptide_sequence}",
+            field_name=f"MaxQuant {column}",
             row_position=position,
         )
-        for position, value in enumerate(
-            source.loc[:, resolved.modified_peptide_sequence]
-        )
+        for position, value in enumerate(source.loc[:, column])
     ]
 
 
@@ -1192,11 +1514,13 @@ def _build_unique_feature_ids(
 
 def _resolved_columns_payload(resolved: _ResolvedMaxQuantColumns) -> dict[str, object]:
     return {
-        "protein_accession": resolved.protein_accession,
+        "protein_accession": resolved.identity.protein_accession,
         "gene_symbol": resolved.gene_symbol,
         "modified_site": resolved.modified_site,
         "amino_acid": resolved.amino_acid,
-        "site_position": resolved.site_position,
+        "site_position": resolved.identity.site_position,
+        "group_proteins": resolved.identity.group_proteins,
+        "leading_proteins": resolved.identity.leading_proteins,
         "localisation_confidence": resolved.localisation_confidence,
         "peptide_sequence": resolved.peptide_sequence,
         "modified_peptide_sequence": resolved.modified_peptide_sequence,

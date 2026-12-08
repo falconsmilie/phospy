@@ -4,6 +4,18 @@
   "external_reference": null,
   "referenced_fixture_files": [
     {
+      "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_scalar.txt",
+      "sha256": "d52acab56721f80e9ec3508c7c53305043119a00d1b0ed0cf24f44c7515d4345"
+    },
+    {
+      "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_group.txt",
+      "sha256": "726176a57a259057ce2e063f1fa9fa55515c7c6c82d314ca28c239700be1583a"
+    },
+    {
+      "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_group_invalid.txt",
+      "sha256": "c0fca37eda6ecbd6e0bcdb5369c3f2897c24ed5c7b6568638edd6d772d08ea6c"
+    },
+    {
       "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_standard.txt",
       "sha256": "dd731a80c0e94908d4e680d35201a27f07dc996431163c78f990c24509292c52"
     },
@@ -42,12 +54,15 @@
   ],
   "edge_case_coverage": {
     "maxquant": [
-      "standard phospho STY columns",
+      "genuine phospho STY scalar identity and site-level handoff",
+      "exact leading isoform lookup in aligned group lists",
+      "shared group positions and malformed group pairings",
+      "retained blank gene counts and multiple sequence windows",
+      "caller-shaped peptide sequence columns and multi-site evidence",
       "contaminant and reverse filtering or flagging",
       "raw/LFQ intensity ambiguity",
       "LFQ-only intensity detection",
-      "protein/gene group collapse diagnostics",
-      "multi-site candidates",
+      "protein group and gene symbol diagnostics",
       "localisation probability normalization"
     ],
     "fragpipe_ptmprophet": [

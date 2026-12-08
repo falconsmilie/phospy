@@ -63,6 +63,8 @@ _CORRUPTION_COVERS = frozenset({"residue_error", "coordinate_error"})
 _COVER_REJECTED = "rejected_by_phospy"
 _COVER_CARRIED = "carried_through"
 _CONFIGURATION_KEYS = (
+    "source",
+    "input_layout",
     "column_mapping",
     "contaminant_policy",
     "reverse_policy",
@@ -315,6 +317,16 @@ def _table_checks(
 ) -> list[FixtureCheck]:
     checks: list[FixtureCheck] = []
     attrition = run["attrition"]
+    checks.append(
+        _check(
+            "site_table_import_diagnostics",
+            subject,
+            OWNER_IMPORTER,
+            declared["expected_importer_diagnostics"],
+            run["workflow"]["import"]["reported_by_importer"],
+            subset=True,
+        )
+    )
     if "expected_counts" in declared:
         checks.append(
             _check(

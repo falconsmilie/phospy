@@ -974,6 +974,19 @@ def scenarios_of(case: Mapping[str, Any]) -> list[str]:
 
 def check_cases(fixture_dir: Path, reference: PinnedReference, report: Report) -> None:
     expected = _json(fixture_dir / "expected" / "expected_results.json")
+    configuration = expected["workflow_configuration"]
+    column_mapping = configuration["column_mapping"]
+    if (
+        configuration.get("input_layout") != "site_table"
+        or column_mapping.get("protein_accession") != "Protein"
+        or column_mapping.get("site_position") != "Position"
+        or column_mapping.get("amino_acid") != "Amino acid"
+        or {"peptide_sequence", "modified_peptide_sequence", "unique_feature_id"}
+        & column_mapping.keys()
+    ):
+        report.problem(
+            "workflow_configuration: expected the MaxQuant scalar site-table route"
+        )
     tables: dict[str, list[dict[str, str]]] = {}
     for table in expected["input_tables"]:
         rows = read_table(fixture_dir / table["relative_path"], report)
@@ -1046,6 +1059,37 @@ def check_cases(fixture_dir: Path, reference: PinnedReference, report: Report) -
         if len([key for key in used if key[0] == table_id]) != len(rows):
             report.problem(f"{table_id}: some rows have no case")
     for table in expected["input_tables"]:
+        rows = tables[table["table_id"]]
+        retained = [
+            row
+            for row in rows
+            if row["Reverse"] != "+"
+            and row["Potential contaminant"] != "+"
+            and (table["table_id"] != "main" or row["Gene names"].strip())
+        ]
+        derived_diagnostics = {
+            "identity_source": "scalar_pair",
+            "protein_group_rows": sum(";" in row["Proteins"] for row in retained),
+            "multi_window_rows": sum(
+                len(
+                    {
+                        window.strip()
+                        for window in row["Sequence window"].split(";")
+                        if window.strip()
+                    }
+                )
+                > 1
+                for row in retained
+            ),
+            "multi_site_rows": 0,
+            "peptide_evidence_rows": 0,
+        }
+        for difference in _differences(
+            table["expected_importer_diagnostics"], derived_diagnostics
+        ):
+            report.problem(
+                f"{table['table_id']}: expected_importer_diagnostics: {difference}"
+            )
         table_cases = [
             case for case in expected["cases"] if case["table_id"] == table["table_id"]
         ]

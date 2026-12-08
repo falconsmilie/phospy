@@ -4,6 +4,15 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- Read MaxQuant `Phospho (STY)Sites.txt` as site-level input without peptide
+  sequence columns. Each retained row carries the scalar `Protein` and
+  `Position` pair or the selected leading accession's own group position.
+  The importer reports malformed identities, blank gene counts and multiple
+  sequence windows. Caller-shaped tables still support explicit multi-site
+  peptide evidence.
+
 ## [1.8.1] - 2026-10-31
 
 ### Added

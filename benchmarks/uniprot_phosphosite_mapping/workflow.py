@@ -1,7 +1,7 @@
 """Run the selected public PhosPy workflow and record what it exposes.
 
-The request objects are those of ``workflow-audit-and-input-selection.md``,
-section 8. The importer class is reached through the owner-internal module
+The request objects are described in ``mapping-benchmark.md``, section 3.
+The importer class is reached through the owner-internal module
 ``phospy.io.readers``, because no supported aggregate exports a concrete
 importer. The request handoff, the result object, the builder and its
 configuration are public.
@@ -49,9 +49,7 @@ COLUMN_MAPPING: Mapping[str, str] = {
     "protein_accession": "Protein",
     "site_position": "Position",
     "amino_acid": "Amino acid",
-    "peptide_sequence": "Phospho (STY) Probabilities",
     "row_id": "id",
-    "unique_feature_id": "id",
     "gene_symbol": "Gene names",
     "localisation_confidence": "Localization prob",
     "site_sequence": "Sequence window",
@@ -71,6 +69,7 @@ INTENSITY_COLUMNS = (
 CONTAMINANT_POLICY = "remove"
 REVERSE_POLICY = "remove"
 LOCALISATION_SCALE = "probability"
+INPUT_LAYOUT = "site_table"
 LOCALISATION_MODE = "require_threshold"
 LOCALISATION_THRESHOLD = 0.75
 LOCALISATION_COLUMN = "localisation_confidence"
@@ -221,11 +220,11 @@ def describe_configuration(*, flank: int) -> dict[str, Any]:
 
     return {
         "source": (
-            "benchmarks/uniprot_phosphosite_mapping/"
-            "workflow-audit-and-input-selection.md, section 8"
+            "benchmarks/uniprot_phosphosite_mapping/mapping-benchmark.md, section 3"
         ),
         "table_reading": TABLE_READING,
         "importer": "MaxQuantPhosphositeImporter with an explicit MaxQuantColumnMapping",
+        "input_layout": INPUT_LAYOUT,
         "import_routes": {
             "importer_class": (
                 "phospy.io.readers (owner-internal module; no supported aggregate "
@@ -269,7 +268,7 @@ def describe_configuration(*, flank: int) -> dict[str, Any]:
 
 
 def run_import(table: pd.DataFrame) -> ImportObservation:
-    """Run the public importer on the rows handed to it."""
+    """Run the site-table importer on the rows handed to it."""
 
     request = MaxQuantPhosphositeImportRequest(
         source=table,
@@ -277,9 +276,7 @@ def run_import(table: pd.DataFrame) -> ImportObservation:
             protein_accession=COLUMN_MAPPING["protein_accession"],
             site_position=COLUMN_MAPPING["site_position"],
             amino_acid=COLUMN_MAPPING["amino_acid"],
-            peptide_sequence=COLUMN_MAPPING["peptide_sequence"],
             row_id=COLUMN_MAPPING["row_id"],
-            unique_feature_id=COLUMN_MAPPING["unique_feature_id"],
             gene_symbol=COLUMN_MAPPING["gene_symbol"],
             localisation_confidence=COLUMN_MAPPING["localisation_confidence"],
             site_sequence=COLUMN_MAPPING["site_sequence"],
@@ -290,6 +287,7 @@ def run_import(table: pd.DataFrame) -> ImportObservation:
         contaminant_policy=CONTAMINANT_POLICY,
         reverse_policy=REVERSE_POLICY,
         localisation_confidence_scale=LOCALISATION_SCALE,
+        input_layout=INPUT_LAYOUT,
     )
     try:
         result = MaxQuantPhosphositeImporter().run(request)
@@ -323,9 +321,10 @@ def run_import(table: pd.DataFrame) -> ImportObservation:
             "invalid_count": quality.localisation_confidence.invalid_count,
         },
         "missing_intensity_values": quality.missing_intensity.total_missing_values,
-        "protein_group_rows_collapsed_to_first_accession": adaptation.get(
-            "protein_group_rows_collapsed_to_first_accession"
-        ),
+        "identity_source": adaptation.get("identity_source"),
+        "protein_group_rows": adaptation.get("protein_group_rows"),
+        "multi_window_rows": adaptation.get("multi_window_rows"),
+        "peptide_evidence_rows": result.diagnostics["peptide_evidence_rows"],
         "gene_group_rows_collapsed_to_first_symbol": adaptation.get(
             "gene_group_rows_collapsed_to_first_symbol"
         ),

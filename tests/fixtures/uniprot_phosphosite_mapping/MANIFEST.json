@@ -4,7 +4,7 @@
   "classification": "regression",
   "evidence_category": "regression",
   "generator": "scripts/active/generate_uniprot_phosphosite_mapping_fixture.py",
-  "generator_sha256": "95d360f96674d343a72ff793c1889175403b9543fe7a0f3ea5a94cecf1e93d54",
+  "generator_sha256": "f09b203aac9244334ac6aa781e3ad21aa8fdf5cae205c5134dc4934c5e30d21f",
   "command": "python scripts/active/generate_uniprot_phosphosite_mapping_fixture.py --outdir tests/fixtures/uniprot_phosphosite_mapping",
   "seed": null,
   "generation_timestamp_utc": "2026-12-08T00:00:00Z",
@@ -49,7 +49,7 @@
     {
       "relative_path": "expected/expected_results.json",
       "role": "expected results for every case",
-      "sha256": "6d7210b94ef1c56244b533e50820693218b5d85563618fc96a5322f20be494ee"
+      "sha256": "cf27789c92afeb9e33ecc59bfacb50f5b1ce544b2fb94d7a12be21745ecbef74"
     },
     {
       "relative_path": "inputs/isolated/duplicate_site.txt",

@@ -364,6 +364,11 @@ original order: `Proteins`, `Positions within proteins`, `Leading proteins`,
 tab-separated UTF-8 with a byte-order mark and LF line endings, and have no
 `Sequence` or `Modified sequence` column.
 
+The workflow requests the MaxQuant site-table route and uses `Protein` and
+`Position` for the carried identity. `id` supplies source row lineage and
+`Localization prob` supplies localisation confidence. The import emits site
+candidates without peptide evidence. [Current benchmark workflow](mapping-benchmark.md#3-what-a-run-does)
+
 The rows are constructed, not copied from a dataset. Windows and peptides are
 taken from the pinned sequences. Three kinds of value come from PXD063667
 (CC0): the contaminant row, the window of the TrEMBL accession, and the
@@ -390,11 +395,12 @@ stable `case_id`, its `table_id` and `row_id`, and four blocks.
 | `input` | The row as the benchmark should read it. | The input table. |
 | `reference_expectation` | Accession class, sequence and isoform ID, sequence length, position, reference residue, 31-residue reference window, terminus flag, canonical projection, and the annotations found. | The pinned reference only. |
 | `benchmark_expectation` | `mapping_outcome`, `window_outcome` and `annotation_outcome` with reasons, the annotation basis, the shared-group summary, and which supplied window equals the reference window. | The audit's classification rules applied to the block above. |
-| `workflow_expectation` | Benchmark exclusion, importer outcome, importer candidate, builder outcome with and without the FASTA, FASTA-stage status, expected output values, and what PhosPy does if an excluded row is passed anyway. | The audit's documented importer and builder behaviour. |
+| `workflow_expectation` | Benchmark exclusion, importer outcome, importer candidate, builder outcome with and without the FASTA, FASTA-stage status, expected output values, and what PhosPy does if an excluded row is passed anyway. | The documented benchmark workflow and builder behaviour. |
 
 The file also defines every outcome value under `vocabulary`, records the
 request settings the workflow expectations assume under
-`workflow_configuration`, and gives per-table row ledgers.
+`workflow_configuration`, and gives per-table row ledgers and expected
+site-table importer diagnostics.
 
 Outcome values:
 

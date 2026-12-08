@@ -1189,6 +1189,9 @@ def generate_signalome_planted_module_fixtures(
 
 def _importer_fixture_index() -> dict[str, object]:
     referenced_paths = (
+        "tests/fixtures/maxquant/phospho_sty_sites_scalar.txt",
+        "tests/fixtures/maxquant/phospho_sty_sites_group.txt",
+        "tests/fixtures/maxquant/phospho_sty_sites_group_invalid.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_standard.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_realistic_variants.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_raw_and_lfq.txt",
@@ -1212,12 +1215,15 @@ def _importer_fixture_index() -> dict[str, object]:
         ],
         "edge_case_coverage": {
             "maxquant": [
-                "standard phospho STY columns",
+                "genuine phospho STY scalar identity and site-level handoff",
+                "exact leading isoform lookup in aligned group lists",
+                "shared group positions and malformed group pairings",
+                "retained blank gene counts and multiple sequence windows",
+                "caller-shaped peptide sequence columns and multi-site evidence",
                 "contaminant and reverse filtering or flagging",
                 "raw/LFQ intensity ambiguity",
                 "LFQ-only intensity detection",
-                "protein/gene group collapse diagnostics",
-                "multi-site candidates",
+                "protein group and gene symbol diagnostics",
                 "localisation probability normalization",
             ],
             "fragpipe_ptmprophet": [

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 
 import pandas as pd
@@ -169,7 +170,7 @@ def _depth_design() -> ExperimentalDesign:
     )
 
 
-def test_maxquant_importer_reads_standard_phospho_sty_sites_columns() -> None:
+def test_maxquant_importer_reads_caller_shaped_peptide_columns() -> None:
     result = MaxQuantPhosphositeImporter().run(
         MaxQuantPhosphositeImportRequest(
             source=FIXTURES / "phospho_sty_sites_standard.txt"
@@ -195,7 +196,7 @@ def test_maxquant_importer_reads_standard_phospho_sty_sites_columns() -> None:
     assert result.diagnostics["maxquant"]["filtering"]["removed_rows"] == 2
 
 
-def test_maxquant_realistic_grouped_multisite_rows_remain_candidates() -> None:
+def test_maxquant_caller_shaped_grouped_multisite_rows_remain_candidates() -> None:
     result = MaxQuantPhosphositeImporter().run(
         MaxQuantPhosphositeImportRequest(
             source=FIXTURES / "phospho_sty_sites_realistic_variants.txt"
@@ -239,6 +240,244 @@ def test_maxquant_realistic_grouped_multisite_rows_remain_candidates() -> None:
     assert any("gene-name group rows" in warning for warning in result.warnings)
     assert any("multi-site candidates" in warning for warning in result.warnings)
     assert result.quality_report.warnings == result.warnings
+
+
+def _site_fixture(name: str) -> pd.DataFrame:
+    table = pd.read_csv(
+        FIXTURES / f"phospho_sty_sites_{name}.txt",
+        sep="\t",
+        dtype=str,
+        keep_default_na=False,
+    )
+    assert isinstance(table, pd.DataFrame)
+    return table
+
+
+def test_maxquant_group_route_matches_exact_accession_to_its_position() -> None:
+    result = MaxQuantPhosphositeImporter().run(
+        MaxQuantPhosphositeImportRequest(
+            source=FIXTURES / "phospho_sty_sites_group.txt"
+        )
+    )
+
+    metadata = result.site_metadata_candidate
+    assert metadata.index.tolist() == ["20", "21", "22"]
+    assert metadata["protein_accession"].tolist() == ["P22222-2", "P11111", "P33333"]
+    assert metadata["site"].tolist() == ["S25", "S31", "S32"]
+    assert metadata["localisation_confidence"].tolist() == pytest.approx(
+        [0.97, 0.92, 0.94]
+    )
+    assert metadata["site_sequence"].tolist() == (
+        _site_fixture("group")["Sequence window"].iloc[:3].tolist()
+    )
+    assert result.peptide_evidence is None
+    assert result.phospho_matrix_candidate.to_numpy().tolist() == [
+        [100.0, 101.0],
+        [200.0, 202.0],
+        [300.0, 303.0],
+    ]
+    diagnostics = result.quality_report.format_specific["maxquant"]
+    assert isinstance(diagnostics, Mapping)
+    columns = diagnostics["resolved_columns"]
+    assert isinstance(columns, Mapping)
+    assert columns["protein_accession"] == "Proteins"
+    assert columns["site_position"] == "Positions within proteins"
+    assert columns["leading_proteins"] == "Leading proteins"
+    adaptation = diagnostics["adaptation"]
+    assert isinstance(adaptation, Mapping)
+    assert adaptation["identity_source"] == "protein_group"
+    assert adaptation["protein_group_rows"] == 3
+    assert adaptation["multi_window_rows"] == 1
+    assert adaptation["multi_site_rows"] == 0
+
+
+def test_maxquant_explicit_group_route_accepts_reduced_and_custom_headers() -> None:
+    source = _site_fixture("group").iloc[:1].drop(columns="Leading proteins")
+    for table, mapping in (
+        (source, MaxQuantColumnMapping()),
+        (
+            source.rename(
+                columns={"Proteins": "Members", "Positions within proteins": "Offsets"}
+            ),
+            MaxQuantColumnMapping(group_proteins="Members", group_positions="Offsets"),
+        ),
+    ):
+        result = MaxQuantPhosphositeImporter().run(
+            MaxQuantPhosphositeImportRequest(
+                source=table, column_mapping=mapping, input_layout="site_table"
+            )
+        )
+        assert result.site_metadata_candidate["protein_accession"].tolist() == [
+            "P11111"
+        ]
+        assert result.site_metadata_candidate["site"].tolist() == ["S10"]
+
+
+def test_maxquant_rejects_malformed_group_pairings_with_source_rows() -> None:
+    with pytest.raises(PhosPyInputError, match=r"5 retained row\(s\)") as caught:
+        MaxQuantPhosphositeImporter().run(
+            MaxQuantPhosphositeImportRequest(
+                source=FIXTURES / "phospho_sty_sites_group_invalid.txt"
+            )
+        )
+    message = str(caught.value)
+    for fragment in (
+        "'Proteins'",
+        "'Positions within proteins'",
+        "'Leading proteins'",
+        "id='30'",
+        "id='31'",
+        "id='32'",
+        "id='33'",
+        "id='34'",
+        "has no match",
+        "conflicting group positions",
+        "equal lengths",
+        "expected one protein accession",
+        "expected a positive one-based position",
+    ):
+        assert fragment in message
+    assert "id='35'" not in message
+
+
+@pytest.mark.parametrize("column", ["Protein", "Position"])
+def test_maxquant_rejects_partial_scalar_schema(column: str) -> None:
+    source = _site_fixture("scalar").drop(columns=column)
+    with pytest.raises(
+        PhosPyInputError, match="both scalar identity columns 'Protein' and 'Position'"
+    ):
+        MaxQuantPhosphositeImporter().run(
+            MaxQuantPhosphositeImportRequest(source=source)
+        )
+
+
+def test_maxquant_rejects_invalid_scalar_rows_without_group_fallback() -> None:
+    source = _site_fixture("scalar")
+    malformed = pd.concat(
+        [
+            source.iloc[:1].assign(id="40", Protein=""),
+            source.iloc[:1].assign(id="41", Protein="P11111;P22222-2"),
+            source.iloc[:1].assign(id="42", Position=""),
+            source.iloc[:1].assign(id="43", Position="10.5"),
+            source.iloc[:1].assign(id="44", **{"Amino acid": "S;T"}),
+        ],
+        ignore_index=True,
+    )
+    with pytest.raises(
+        PhosPyInputError,
+        match=r"5 retained row\(s\).*'Protein'.*'Position'.*'Amino acid'",
+    ) as caught:
+        MaxQuantPhosphositeImporter().run(
+            MaxQuantPhosphositeImportRequest(source=malformed)
+        )
+    for row_id in ("40", "41", "42", "43", "44"):
+        assert f"id={row_id!r}" in str(caught.value)
+
+
+def test_maxquant_scalar_identity_can_differ_from_first_group_pair() -> None:
+    source = _site_fixture("scalar").iloc[:1].assign(Protein="P22222-2", Position="25")
+    result = MaxQuantPhosphositeImporter().run(
+        MaxQuantPhosphositeImportRequest(source=source)
+    )
+    assert result.site_metadata_candidate["protein_accession"].tolist() == ["P22222-2"]
+    assert result.site_metadata_candidate["site"].tolist() == ["S25"]
+
+
+def test_maxquant_caller_shaped_peptide_can_use_position_header() -> None:
+    source = _depth_source([7]).rename(
+        columns={"Positions within proteins": "Position"}
+    )
+    result = MaxQuantPhosphositeImporter().run(
+        MaxQuantPhosphositeImportRequest(source=source)
+    )
+    assert result.peptide_evidence is not None
+    assert result.site_metadata_candidate["site"].tolist() == ["S10"]
+
+
+def test_maxquant_site_table_honours_explicit_site_columns() -> None:
+    source = (
+        _site_fixture("scalar")
+        .iloc[:1]
+        .rename(
+            columns={
+                "Protein": "Accession",
+                "Position": "Offset",
+                "Amino acid": "Residue",
+            }
+        )
+        .assign(Reported="S25", Accession="P22222-2", Offset="25")
+    )
+    request = MaxQuantPhosphositeImportRequest(
+        source=source,
+        input_layout="site_table",
+        column_mapping=MaxQuantColumnMapping(
+            protein_accession="Accession",
+            site_position="Offset",
+            amino_acid="Residue",
+            modified_site="Reported",
+        ),
+    )
+    result = MaxQuantPhosphositeImporter().run(request)
+    assert result.site_metadata_candidate["protein_accession"].tolist() == ["P22222-2"]
+    assert result.site_metadata_candidate["site"].tolist() == ["S25"]
+    source["Reported"] = "S10"
+    with pytest.raises(PhosPyInputError, match="'Reported' must agree with S25"):
+        MaxQuantPhosphositeImporter().run(request)
+
+
+@pytest.mark.parametrize(
+    "field", ["peptide_sequence", "modified_peptide_sequence", "unique_feature_id"]
+)
+def test_maxquant_site_table_rejects_explicit_peptide_column_mappings(
+    field: str,
+) -> None:
+    with pytest.raises(
+        PhosPyInputError, match="site-table import does not accept peptide-evidence"
+    ):
+        MaxQuantPhosphositeImporter().run(
+            MaxQuantPhosphositeImportRequest(
+                source=FIXTURES / "phospho_sty_sites_scalar.txt",
+                column_mapping=MaxQuantColumnMapping(
+                    **{field: "Phospho (STY) Probabilities"}
+                ),
+            )
+        )
+
+
+def test_maxquant_counts_blank_genes_after_requested_flag_policies() -> None:
+    source = _site_fixture("scalar")
+    source = pd.concat(
+        [
+            source,
+            source.iloc[:1].assign(id="50", **{"Gene names": ""}),
+            source.iloc[:1].assign(id="51", **{"Gene names": "  "}),
+        ],
+        ignore_index=True,
+    )
+    with pytest.raises(
+        PhosPyInputError,
+        match=r"2 retained row\(s\).*blank gene names.*'Gene names'.*id='50'.*id='51'",
+    ):
+        MaxQuantPhosphositeImporter().run(
+            MaxQuantPhosphositeImportRequest(source=source)
+        )
+    with pytest.raises(
+        PhosPyInputError, match=r"3 retained row\(s\).*blank gene names.*id='11'"
+    ):
+        MaxQuantPhosphositeImporter().run(
+            MaxQuantPhosphositeImportRequest(source=source, reverse_policy="flag")
+        )
+
+
+@pytest.mark.parametrize("accessions", ["P28482", "P28482;P31749"])
+def test_maxquant_requires_one_residue_per_peptide_position(accessions: str) -> None:
+    source = _depth_source(
+        [7], proteins=[accessions], residues=["S"], positions=["10;12"]
+    )
+    with pytest.raises(PhosPyInputError, match="same number of site tokens"):
+        MaxQuantPhosphositeImporter().run(
+            MaxQuantPhosphositeImportRequest(source=source)
+        )
 
 
 def test_maxquant_importer_supports_custom_column_mapping() -> None:
@@ -712,7 +951,13 @@ def test_maxquant_split_multisite_depth_is_unavailable_without_count_multiplicat
                 proteins=["P28482"],
                 genes=["MAPK1"],
                 residues=["S"],
-                positions=["10;12"],
+                positions=[10],
+            ).assign(
+                Sequence="AAAAASASAAAA",
+                **{
+                    "Modified sequence": "AAAAAS(ph)AS(ph)AAAA",
+                    "Modified site": "S10;S12",
+                },
             ),
             column_mapping=_depth_mapping(),
         )

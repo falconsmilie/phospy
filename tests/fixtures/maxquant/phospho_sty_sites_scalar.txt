@@ -1,0 +1,4 @@
+Proteins	Positions within proteins	Leading proteins	Protein	Gene names	Localization prob	Amino acid	Sequence window	Phospho (STY) Probabilities	Intensity Control	Intensity Stim	Reverse	Potential contaminant	id	Position
+P11111;P22222-2	10;25	P11111	P11111	GENE1	0.95	S	AAAAAAAAAAAAAAASAAAAAAAAAAAAAAA	AAAS(0.95)AAA	1000	2000			10	10
+P11111;P22222-2	10;25	P11111							7	8	+		11	
+P11111;P22222-2	10;25	P11111	P11111;P22222-2		0.8	S	A;B	S(0.8)	9	8		+	12	bogus

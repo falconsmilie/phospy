@@ -26,10 +26,9 @@ The first real-data baseline and the rerun guide belong to PHOSPY-UNIPROT-04.
 | `tests/unit/test_uniprot_phosphosite_mapping_benchmark_logic.py` | Unit tests of the benchmark logic on a synthetic reference. |
 | `tests/release/test_uniprot_phosphosite_mapping_benchmark.py` | The frozen fixture through the public workflow, as release-gate regression tests. |
 
-No file under `src/` changed. The benchmark imports neither the fixture
-generator nor the fixture verifier under `scripts/active`, and a test asserts
-it. Expected values and the values compared with them are computed by separate
-code.
+The benchmark runs independently of the fixture generator and verifier under
+`scripts/active`. Expected values and the values compared with them are
+computed by separate code.
 
 ## 2. Commands
 
@@ -90,22 +89,31 @@ match the checksums in the fixture's `MANIFEST.json`.
 The same function, `table_run.run_table`, serves the fixture and a real
 dataset. For one table it:
 
-1. reads the staged table as text and compares every row with the reference;
-2. excludes, when exclusions apply, rows with a blank gene name that are
-   neither reverse nor contaminant;
-3. runs `MaxQuantPhosphositeImporter` with the column mapping of audit
-   section 8;
-4. excludes, when exclusions apply, candidates whose window contains `;` and
-   candidates with localisation below 0.75;
-5. runs `AnalysisReadyDatasetBuilder` twice on the same rows, without and with
-   the reference FASTA, with `flank_size=15`;
-6. compares the identity each boundary carries with the reference, rebuilds
+1. Reads the staged table as text and compares every row with the reference.
+2. Excludes, when exclusions apply, unflagged rows with a blank gene name.
+3. Runs `MaxQuantPhosphositeImporter` with `input_layout="site_table"` and
+   explicit `Protein`, `Position`, `Amino acid`, and source `id` mappings.
+   The importer removes reverse and contaminant hits and carries the sample
+   intensities, `Sequence window`, and `Localization prob` into site candidates.
+4. Excludes, when exclusions apply, candidates whose window contains `;` and
+   candidates with localisation below 0.75.
+5. Runs `AnalysisReadyDatasetBuilder` twice on the same rows, once without the
+   reference FASTA and once with it at `flank_size=15`.
+6. Compares the identity each boundary carries with the reference, rebuilds
    lineage, and writes the ledger and the summaries.
 
 When nothing is excluded before the build the request comes from
 `PhosphositeImportResult.to_dataset_build_request`. Otherwise the same fields
 are set on the filtered candidate tables. The report says which route was
 used.
+
+The site-table import produces zero peptide-evidence rows. It retains the full
+supplied window cell and reports the number of retained protein-group rows and
+rows with multiple distinct nonblank windows. A malformed scalar identity in
+a retained row fails import. The benchmark excludes every candidate whose
+window contains a semicolon because the builder requires a single window.
+The independent reference comparison records distinct supplied windows for
+ambiguity classification.
 
 A dataset run applies the three benchmark-owned exclusions. In fixture mode the
 main table is run once with them, and each isolated table is run alone without

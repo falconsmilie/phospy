@@ -182,7 +182,7 @@ validated PhosPy implementations:
 | Signalome | Public workflow reference and backend parity lanes (`tests/fixtures/public_workflow_reference/`) plus safety regression fixtures under `tests/fixtures/release_validation_regression/signalome_safety/` |
 | Activity parity | Activity-stage parity fixtures and threshold-bearing checks in `tests/parity/test_activity_stage_parity.py` |
 | Synthetic scientific validation | Planted unwanted-factor/protected-signal, peptide-to-site bias regimes, known-membership kinase activity, and planted signalome modules under `tests/fixtures/release_validation_regression/` |
-| Importer edge-case regression | Targeted MaxQuant and FragPipe/PTMProphet fixture index under `tests/fixtures/release_validation_regression/importer_edge_cases/`, referencing checked-in importer fixture bytes |
+| Importer edge-case regression | The index under `tests/fixtures/release_validation_regression/importer_edge_cases/` pins genuine-layout MaxQuant scalar and group-list cases, caller-shaped MaxQuant peptide cases, and FragPipe/PTMProphet fixtures |
 
 Run the blocking parity suite with:
 

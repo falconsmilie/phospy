@@ -77,17 +77,16 @@
     "fasta_stage_status": "per-row status of PhosPy's FASTA site-sequence stage, in the order PhosPy applies them: accession_not_found, site_out_of_bounds, residue_mismatch, insufficient_flanking_sequence, then resolved or existing_sequence_conflict when the supplied window differs"
   },
   "workflow_configuration": {
-    "source": "benchmarks/uniprot_phosphosite_mapping/workflow-audit-and-input-selection.md, section 8",
+    "source": "benchmarks/uniprot_phosphosite_mapping/mapping-benchmark.md, section 3",
     "phospy_version_audited": "1.8.1",
     "table_reading": "every column as text, no missing-value inference, UTF-8 with a byte-order mark",
     "importer": "MaxQuantPhosphositeImporter with an explicit MaxQuantColumnMapping",
+    "input_layout": "site_table",
     "column_mapping": {
       "protein_accession": "Protein",
       "site_position": "Position",
       "amino_acid": "Amino acid",
-      "peptide_sequence": "Phospho (STY) Probabilities",
       "row_id": "id",
-      "unique_feature_id": "id",
       "gene_symbol": "Gene names",
       "localisation_confidence": "Localization prob",
       "site_sequence": "Sequence window",
@@ -130,6 +129,13 @@
       "table_id": "main",
       "relative_path": "inputs/phospho_sty_sites.txt",
       "row_count": 30,
+      "expected_importer_diagnostics": {
+        "identity_source": "scalar_pair",
+        "protein_group_rows": 4,
+        "multi_window_rows": 2,
+        "multi_site_rows": 0,
+        "peptide_evidence_rows": 0
+      },
       "purpose": "One table for a single import and build after the documented benchmark exclusions. Rows PhosPy carries through unchanged, including deliberate errors, stay in this table.",
       "run": "with_benchmark_exclusions",
       "expected_counts": {
@@ -165,6 +171,13 @@
       "table_id": "isolated-residue-error-unpadded-window",
       "relative_path": "inputs/isolated/residue_error_unpadded_window.txt",
       "row_count": 1,
+      "expected_importer_diagnostics": {
+        "identity_source": "scalar_pair",
+        "protein_group_rows": 0,
+        "multi_window_rows": 0,
+        "multi_site_rows": 0,
+        "peptide_evidence_rows": 0
+      },
       "purpose": "A wrong residue with an unpadded window whose centre shows the true residue. PhosPy rejects it at the window-centre check.",
       "run": "alone_without_benchmark_exclusions",
       "expected_run_outcome": {
@@ -184,6 +197,13 @@
       "table_id": "isolated-interior-site-without-window",
       "relative_path": "inputs/isolated/interior_site_without_window.txt",
       "row_count": 1,
+      "expected_importer_diagnostics": {
+        "identity_source": "scalar_pair",
+        "protein_group_rows": 0,
+        "multi_window_rows": 0,
+        "multi_site_rows": 0,
+        "peptide_evidence_rows": 0
+      },
       "purpose": "A valid interior site with a blank window. With the reference FASTA PhosPy derives the window; without it the build fails.",
       "run": "alone_without_benchmark_exclusions",
       "expected_run_outcome": {
@@ -203,6 +223,13 @@
       "table_id": "isolated-terminal-site-without-window",
       "relative_path": "inputs/isolated/terminal_site_without_window.txt",
       "row_count": 1,
+      "expected_importer_diagnostics": {
+        "identity_source": "scalar_pair",
+        "protein_group_rows": 0,
+        "multi_window_rows": 0,
+        "multi_site_rows": 0,
+        "peptide_evidence_rows": 0
+      },
       "purpose": "A valid site within 15 residues of the C-terminus with a blank window. PhosPy cannot derive a terminal window, so the build fails with and without the FASTA.",
       "run": "alone_without_benchmark_exclusions",
       "expected_run_outcome": {
@@ -222,6 +249,13 @@
       "table_id": "isolated-duplicate-site",
       "relative_path": "inputs/isolated/duplicate_site.txt",
       "row_count": 2,
+      "expected_importer_diagnostics": {
+        "identity_source": "scalar_pair",
+        "protein_group_rows": 0,
+        "multi_window_rows": 0,
+        "multi_site_rows": 0,
+        "peptide_evidence_rows": 0
+      },
       "purpose": "Two rows with the same accession and site. Under the as_input site-matrix policy the build fails on the duplicate site key.",
       "run": "alone_without_benchmark_exclusions",
       "expected_run_outcome": {

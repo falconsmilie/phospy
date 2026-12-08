@@ -10,6 +10,10 @@ generated on 2026-12-08 with PhosPy 1.8.1 at revision
 - The compressed TSV records one classification per staged row, including excluded rows. [Per-row classifications](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-rows.tsv.gz)
 - The provenance records file IDs, URLs, sizes, checksums, runtime dependency versions and both offline comparisons. [Provenance JSON](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json)
 
+Use the recorded revision to reproduce the published baseline digests. The
+current benchmark uses the MaxQuant site-table route with explicit scalar
+identity and emits site candidates without peptide evidence. [Current benchmark workflow](mapping-benchmark.md#3-what-a-run-does)
+
 ## Results
 
 The staged unit is a MaxQuant row for a modified residue within a protein

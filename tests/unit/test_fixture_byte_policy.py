@@ -26,10 +26,13 @@ def test_importer_fixture_index_references_canonical_raw_bytes() -> None:
         "tests/fixtures/fragpipe/ptmprophet_missing_required_start.tsv",
         "tests/fixtures/fragpipe/ptmprophet_peptide_position_edge_cases.tsv",
         "tests/fixtures/fragpipe/ptmprophet_sites.tsv",
+        "tests/fixtures/maxquant/phospho_sty_sites_group.txt",
+        "tests/fixtures/maxquant/phospho_sty_sites_group_invalid.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_lfq_only.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_multisite.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_raw_and_lfq.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_realistic_variants.txt",
+        "tests/fixtures/maxquant/phospho_sty_sites_scalar.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_standard.txt",
     }
     for reference in references:
