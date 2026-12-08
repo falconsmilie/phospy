@@ -74,8 +74,9 @@ Do not commit ordinary local scratch reports from `benchmarks/reports/`.
 
 `measure_uniprot_phosphosite_mapping.py` checks phosphosite identity and
 sequence context against a pinned UniProtKB/Swiss-Prot release. It runs a staged
-MaxQuant site table through the public importer and dataset builder, offline,
-and compares each observable boundary with the reference. Its supporting
+MaxQuant site table through `phospy.api.import_maxquant_site_table` and the
+public dataset builder, offline, and compares each observable boundary with
+the reference. Its supporting
 modules and notes are in `uniprot_phosphosite_mapping/`.
 
 ```bash
@@ -93,8 +94,9 @@ python benchmarks/measure_uniprot_phosphosite_mapping.py \
 The fixture run is a regression assertion. A dataset run reports site identity,
 sequence context and annotation coverage. It sets no scientific pass threshold.
 
-- The recorded PXD063667 baseline includes the report, per-row classifications,
-  exact input provenance and offline replay commands. [Baseline and rerun guide](uniprot_phosphosite_mapping/baseline-and-rerun-guide.md)
+- The corrected PXD063667 baseline includes the report, per-row
+  classifications, verified input provenance and offline replay commands.
+  [Baseline and rerun guide](uniprot_phosphosite_mapping/baseline-and-rerun-guide.md)
 - [Mapping benchmark](uniprot_phosphosite_mapping/mapping-benchmark.md)
   records the commands, the report schema, the counting rules, the fixture
   assertions and the constraints the benchmark inherits from the workflow.

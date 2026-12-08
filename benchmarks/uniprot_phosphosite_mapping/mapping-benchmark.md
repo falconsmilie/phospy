@@ -6,9 +6,9 @@ Python 3.11.15 and pandas 2.2.3, on the workflow selected in
 the reference and fixture of
 [the reference note](reference-and-fixture.md) ("the reference note").
 
-This note records the benchmark command, what a run does, the report it
-writes, the counting rules, and the fixture assertions. It records no baseline.
-The first real-data baseline and the rerun guide belong to PHOSPY-UNIPROT-04.
+This note describes the benchmark commands, report, counting rules and
+fixture assertions. The corrected PXD063667 evidence and offline replay
+commands are in the baseline guide. [Baseline and rerun guide](baseline-and-rerun-guide.md)
 
 ## 1. What was added
 
@@ -43,7 +43,7 @@ A staged dataset against a prepared reference directory:
 
 ```bash
 python benchmarks/measure_uniprot_phosphosite_mapping.py \
-  --input "$STAGE/pxd063667/Phospho_STY_Sites.txt" \
+  --input "$STAGE/PXD063667/Phospho_STY_Sites.txt" \
   --reference-dir "$STAGE/reference_human" \
   --table-id PXD063667 \
   --expected-input-sha256 71b9f2d82babf0ac31ee82c05d8cc00755c6b46ebefb76b10bfd01e617ac47b4 \
@@ -93,8 +93,9 @@ dataset. For one table it:
 2. Excludes, when exclusions apply, unflagged rows with a blank gene name.
 3. Calls `phospy.api.import_maxquant_site_table` with explicit `Protein`,
    `Position`, `Amino acid`, and source `id` mappings.
-   The importer removes reverse and contaminant hits and carries the sample
-   intensities, `Sequence window`, and `Localization prob` into site candidates.
+   The importer validates retained identities and gene names, removes reverse
+   and contaminant hits, and carries the eight explicitly mapped sample
+   intensities, `Sequence window` and `Localization prob` into site candidates.
 4. Excludes, when exclusions apply, candidates whose window contains `;` and
    candidates with localisation below 0.75.
 5. Runs `phospy.api.AnalysisReadyDatasetBuilder` twice on the same rows, once without the
@@ -364,10 +365,11 @@ assertion, not as a silent misattribution.
 
 ## 7. Fixture assertions
 
-`fixture_verification` lists every assertion with its subject and owner. On the
-committed fixture 465 assertions run and all pass: 172 on values the benchmark
-computes, 76 on the importer boundary, 178 on the builder boundary and 39 on
-the FASTA stage.
+`fixture_verification` lists every assertion with its subject and owner. The
+migrated fixture passed all 474 assertions in each baseline replay. The
+benchmark owns 176 assertions, the importer 81, the builder 178 and the
+FASTA stage 39. The independent configuration pins the site-table layout
+and public importer route.
 
 | Assertion | Per | Compared with |
 | --- | --- | --- |
@@ -416,7 +418,8 @@ assertion fails.
 
 ## 8. Completion evidence
 
-Recorded on 2026-12-08, on Windows 11 with the interpreter above.
+The initial PHOSPY-UNIPROT-03 checks below were recorded on 2026-12-08
+on Windows 11 with the interpreter above.
 
 | Check | Result |
 | --- | --- |
@@ -440,30 +443,20 @@ Missing annotations and insufficient reference information are covered by
 status. The second is unevaluable, outside the denominator and never a
 disagreement.
 
-### Supported MaxQuant route verification
+### Corrected baseline verification
 
-PHOSPY-UNIPROT-07 ran the frozen fixture offline through
-`phospy.api.import_maxquant_site_table`. All 474 checks passed across 35 cases
-in five tables. The main table produced 27 importer candidates and 24 sites
-in each build, with zero unexplained attrition. The independent fixture
-verifier also passed. [Frozen fixture configuration](../../tests/fixtures/uniprot_phosphosite_mapping/expected/expected_results.json)
+PHOSPY-UNIPROT-08 ran the migrated frozen fixture and the pinned PXD063667
+table twice each through `phospy.api.import_maxquant_site_table`. The two
+scientific report objects, complete scientific digests and TSVs matched in
+each mode. The main fixture table produced 27 importer candidates and 24
+site keys in each build. The independent fixture verifier passed.
+[Frozen fixture configuration](../../tests/fixtures/uniprot_phosphosite_mapping/expected/expected_results.json)
 
-### Readiness check on the real dataset
-
-To confirm that the command is ready for PHOSPY-UNIPROT-04, it was run on the
-staged `Phospho_STY_Sites.txt` of PXD063667 against the prepared human
-reference, with both checksum options. This is an observation that the code
-runs and reconciles. It is not the recorded baseline.
-
-| Observation | Value |
-| --- | --- |
-| Run time | About 45 seconds |
-| Ledger | 7,793 rows, 22 excluded before import, 91 removed by the importer, 7,680 candidates, 2,633 excluded before build, 5,047 built in both modes |
-| Residuals | No unexplained attrition, no site key without lineage |
-| Agreement with the audit and the reference note | Every count audit sections 7.3 and 7.4 and reference note section 6 quote for this table was reproduced from the report and its per-row records: the accession classes, the 4,822, 16 and 8 residue outcomes, the 396 terminal rows, the annotation and projection counts, the FASTA-stage statuses and the 17 gene symbols changed in case only |
-| One difference in presentation | The audit counts 4,822 residue-agreeing rows. The benchmark reports 4,798 as `sequence_agreement`; the 24 residue-agreeing rows with several windows plus 13 rows with absent accessions and several windows are `ambiguous` (37 total). Its evaluable-row count is also 4,822, but that is a coincidence: 4,798 agreeing plus 24 disagreeing rows; ambiguous rows are outside that denominator |
-| Preservation | Accession, site, window and localisation equal on all 5,047 built rows |
-| Two runs on the same inputs | Identical scientific-output digest and identical per-row table |
+The corrected PXD063667 replay compared 7,702 staged rows and 7,680
+importer candidates, each with 37 ambiguous rows. Each build retained
+5,047 site keys with zero unexplained attrition. The guide records
+the 13 corrected classifications, verified inputs and repeat-run digests.
+[Baseline results and comparison](baseline-and-rerun-guide.md#changes-from-the-original-publication)
 
 ## 9. Unavailable observations and inherited constraints
 
@@ -471,9 +464,9 @@ From the workflow:
 
 - The built dataset keeps no source row ID. Lineage is rebuilt as section 5.3
   describes and is reported with its routes.
-- Protein-group membership, the positions of the other members and the full
-  list of windows are not observable after import. They are read from the
-  staged table.
+- The staged table supplies protein-group membership and member positions.
+  Importer diagnostics count retained protein-group rows, and candidates
+  carry the full supplied window cell.
 - A row PhosPy rejects never reaches an observable output, and a rejection is
   table-wide. Every row passed to a failed build carries the table's failure.
   `row_named_in_error` is the only per-row evidence.

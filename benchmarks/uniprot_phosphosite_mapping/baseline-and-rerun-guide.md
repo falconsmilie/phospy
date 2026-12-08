@@ -2,17 +2,18 @@
 
 The baseline uses the MaxQuant 2.6.7.0 site table from the human Ramos SILAC
 experiment PXD063667 (DOI `10.6019/PXD063667`). The reference is the whole
-human subset of UniProtKB/Swiss-Prot 2026_03 (taxon 9606). The baseline was
-generated on 2026-12-08 with PhosPy 1.8.1 at revision
-`0c9ce2665e6964c1b8c412200070fe9b0dffc0fb`. [PRIDE project](https://www.ebi.ac.uk/pride/archive/projects/PXD063667) · [UniProt release descriptor](uniprot-release-2026_03.json) · [Prepared reference manifest](human-reference-manifest.json)
+human subset of UniProtKB/Swiss-Prot 2026_03 (taxon 9606). The corrected
+baseline was generated on 2026-12-08 with PhosPy 1.8.1 at revision
+`a41864afea860d2e32283c44166eb7222b70b6c5`. [PRIDE project](https://www.ebi.ac.uk/pride/archive/projects/PXD063667) · [UniProt release descriptor](uniprot-release-2026_03.json) · [Prepared reference manifest](human-reference-manifest.json)
 
 - The report records the configuration, comparisons, attrition and digests. [Baseline JSON](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03.json)
 - The compressed TSV records one classification per staged row, including excluded rows. [Per-row classifications](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-rows.tsv.gz)
 - The provenance records file IDs, URLs, sizes, checksums, runtime dependency versions and both offline comparisons. [Provenance JSON](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json)
 
-Use the recorded revision to reproduce the published baseline digests. The
-current benchmark calls `phospy.api.import_maxquant_site_table` with explicit scalar
-identity and emits site candidates without peptide evidence. [Current benchmark workflow](mapping-benchmark.md#3-what-a-run-does)
+Use the benchmark code at the recorded revision and the corrected evidence
+linked above. When running from a separate checkout at that exact revision,
+set `uniprot_baseline` to the corrected evidence filename stem in the
+publication checkout.
 
 ## Results
 
@@ -27,8 +28,8 @@ the same scientific counts.
 | Rows compared | 7,702 | 7,680 | 5,047 |
 | Exact sequence agreement / evaluable | 4,798 / 4,822 | 4,779 / 4,803 | 3,192 / 3,204 |
 | Sequence disagreement / evaluable | 24 / 4,822 | 24 / 4,803 | 12 / 3,204 |
-| Ambiguous / compared | 24 / 7,702 | 24 / 7,680 | 0 / 5,047 |
-| Unresolved / compared | 2,856 / 7,702 | 2,853 / 7,680 | 1,843 / 5,047 |
+| Ambiguous / compared | 37 / 7,702 | 37 / 7,680 | 0 / 5,047 |
+| Unresolved / compared | 2,843 / 7,702 | 2,840 / 7,680 | 1,843 / 5,047 |
 | Exact window agreement / window-comparable | 4,798 / 4,798 | 4,779 / 4,779 | 3,192 / 3,192 |
 | Qualifying annotation / annotation-comparable | 3,039 / 4,774 | 3,033 / 4,763 | 2,543 / 3,186 |
 | Unknown phosphorylation status in the reference / annotation-comparable | 1,735 / 4,774 | 1,730 / 4,763 | 643 / 3,186 |
@@ -39,9 +40,10 @@ the same scientific counts.
   source window in this dataset. Disagreement means the one-based position is
   out of bounds (16 staged, 7 retained) or the pinned residue differs
   (8 staged, 5 retained). The comparison excludes 91 flagged rows.
-- **Unavailable mappings.** All 24 staged ambiguous rows had several windows
-  on otherwise evaluable accessions. The 2,856 unresolved rows carried
-  accessions absent from the human Swiss-Prot subset (2,852) or secondary
+- **Unavailable mappings.** All 37 staged ambiguous rows had several
+  distinct windows. Of those, 24 had otherwise evaluable accessions and 13
+  had accessions absent from the pinned reference. The 2,843 unresolved
+  rows carried accessions absent from the reference (2,839) or secondary
   accessions outside the benchmark's evaluation policy (4). The benchmark
   evaluates the carried accession and position, so an alternate member of
   a shared protein group cannot rescue that mapping. The experiment searched
@@ -70,15 +72,23 @@ the same scientific counts.
 | Passed to builder | 5,047 | The benchmark excluded 2,633 distinct candidates, 2,602 below 0.75 localisation and 37 with several windows, with 6 in both groups |
 | Built with and without FASTA | 5,047 each | 5,047 distinct accession and site pairs mapped to 5,047 site keys in each build, with zero merges, zero unexplained attrition and zero keys without source lineage |
 
-The published baseline supplied an explicit MaxQuant column mapping to
-`MaxQuantPhosphositeImporter` via `phospy.io.readers` and used the public
-`AnalysisReadyDatasetBuilder` in the human site-level lane with linear
-intensities, a localisation threshold of 0.75 and `site_matrix=as_input`.
-The importer constructs the site token from the supplied residue and
-coordinate. The builder derives the site key from the carried identity and
-rejects duplicate keys in this configuration. The benchmark recovered every
-source link by accession and site, and cross-checked it by row order because
-the builder has no source row ID. Both builds preserved the accession,
+The benchmark calls `phospy.api.import_maxquant_site_table` with
+`input_layout=site_table` recorded in the report. The explicit mappings use
+scalar `Protein` and `Position`, `Amino acid`, source `id`, `Gene names`,
+`Sequence window`, `Localization prob`, `Reverse` and `Potential contaminant`.
+The intensity override uses `Intensity A1.1`, `Intensity A1.2`, `Intensity B1.1`,
+`Intensity B1.2`, `Intensity C1.1`, `Intensity C1.2`, `Intensity D1.1` and
+`Intensity D1.2`. The importer selects and validates the retained scalar
+identities and gene names, constructs site tokens and removes flagged rows.
+The benchmark owns the blank-gene, multi-window and low-localisation exclusions
+in the ledger above.
+
+The public `AnalysisReadyDatasetBuilder` uses the human site-level lane with
+linear intensities, a localisation threshold of 0.75 and
+`site_matrix=as_input`. The builder derives the site key from the carried
+identity and rejects duplicate keys in this configuration. The benchmark
+recovered every source link by accession and site, and cross-checked it by
+row order because the builder has no source row ID. Both builds preserved the accession,
 site, localisation score and supplied window on all 5,047 matched rows.
 Gene symbol case changed on 17 rows. [Workflow settings and check attribution](mapping-benchmark.md#6-who-performs-each-check)
 
@@ -93,6 +103,50 @@ the 290 retained terminal windows using underscore padding, and performs
 all annotation and ambiguity comparisons. Localisation comes from MaxQuant,
 and zero intensities are carried from the source table. These observations
 cover site identity and sequence context.
+
+### Changes from the original publication
+
+The original evidence was published in `e7ccf4d186cbe5f0b2fe45accdd0aa7c854ecf37`
+from benchmark revision `0c9ce2665e6964c1b8c412200070fe9b0dffc0fb`.
+An offline run at that revision reproduced the original complete scientific
+digest and TSV. Comparing the complete row records and TSVs by source `id`
+accounted for all 7,793 rows.
+
+| Population | Compared in each baseline | Ambiguous, original → corrected | Unresolved, original → corrected |
+| --- | ---: | ---: | ---: |
+| Staged rows | 7,702 | 24 → 37 | 2,856 → 2,843 |
+| Importer candidates | 7,680 | 24 → 37 | 2,853 → 2,840 |
+| Site keys in each build | 5,047 | 0 → 0 | 1,843 → 1,843 |
+
+The changed IDs were `396`, `397`, `1028`, `1031`, `1108`, `1109`,
+`1282`, `1283`, `2063`, `6778`, `6936`, `7073` and `7760`. All 13
+were importer candidates with two distinct windows and an accession still
+classified as `not_in_reference`. The corrected window rule changes their
+mapping from `unresolved` with reason `accession_not_in_reference` to
+`ambiguous` with reason `multiple_sequence_windows`. Their window
+comparison stays unavailable with the new reason
+`multiple_sequence_windows`. Twelve had localisation at or above 0.75
+and one fell below it. All 13 were excluded before both builds in both
+baselines. The sequence, window and annotation counts and denominators
+in the results table, the full attrition ledger and the per-build
+preservation and FASTA diagnostics match the original evidence.
+
+The public site-table route replaces
+`phospy.io.readers.MaxQuantPhosphositeImporter` and removes the mapping of
+`Phospho (STY) Probabilities` as a peptide sequence and the extra
+`unique_feature_id` mapping. The source `row_id` still maps to `id`.
+The importer reports `scalar_pair` identity, 6,283 retained protein-group
+rows, 37 rows with multiple windows and zero peptide-evidence rows. The
+former protein-group collapse counter and modified-peptide fallback warning
+are absent. The duplicate-candidate and gene-group warnings still apply.
+The report credits the importer with identity selection and retained-row
+validation under `workflow.import.reported_by_importer` and
+`workflow.import.failure`. These settings and attribution, the revised
+diagnostics and the window classifications are covered by the scientific
+digest. Full reference manifest verification confirmed the same input
+identities in both publications. The frozen fixture pins the site-table
+layout and public importer route in its independent expected configuration.
+[Comparison provenance](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json)
 
 ## Stage and verify the pinned inputs
 
@@ -161,6 +215,18 @@ python scripts/active/prepare_uniprot_phosphosite_reference.py \
 With a prepared reference, the following offline checks need only the staged
 PRIDE files, the prepared directory and this checkout. Keep the downloaded
 file bytes and the generated reference bytes as staged.
+
+| Processed file | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `Phospho_STY_Sites.txt` | 31,329,954 | `71b9f2d82babf0ac31ee82c05d8cc00755c6b46ebefb76b10bfd01e617ac47b4` |
+| `parameters.txt` | 4,413 | `38933b5e193094d9d80477d93c223d4bff27501e88c95a8fc12c4fabacf3d8bc` |
+| `summary.txt` | 20,490 | `d192f00d8c34ebb2c730608aa60d47ddd9564b8a67224b3578f5dd0412a560ae` |
+
+All three sizes, published MD5 values and SHA-256 digests matched. The
+prepared reference manifest SHA-256 was
+`f85d0525bde3ce4e4d67b9d54c40c916e25f2175e829a339c4f87200877a3442`.
+The staged manifest matched the complete pin, and all four prepared files
+matched the sizes and SHA-256 digests in that manifest. [Processed file IDs and MD5 values](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json) · [Prepared reference file checksums](human-reference-manifest.json)
 
 ~~~bash
 python - "$uniprot_stage/PXD063667" "$uniprot_baseline-provenance.json" <<'PY'
@@ -253,6 +319,7 @@ for mode in ("fixture", "dataset"):
             raise SystemExit(f"{mode}: replay differs from the published evidence")
         if mode == "dataset" and (
             first["scientific_output"] != published["scientific_output"]
+            or first["scientific_output_sha256"] != published["scientific_output_sha256"]
             or rows != gzip.decompress(Path(f"{baseline}-rows.tsv.gz").read_bytes())
         ):
             raise SystemExit("dataset: report or classifications differ from the baseline")
@@ -261,11 +328,17 @@ PY
 ~~~
 
 The published pairs matched in their complete scientific digests, report
-objects and per-row TSV bytes. Both fixture runs verified 465 assertions
-across 35 cases in five tables. The independent comparison found all six
-corrupted fixture inputs. PhosPy rejected one and flagged the other five in
-FASTA diagnostics. Both dataset runs reproduced the totals above and all
-7,793 row classifications. [Repeat-run digests](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json)
+objects and per-row TSV bytes. Both fixture runs passed 474 assertions
+across 35 cases in five tables. The benchmark found all six corrupted fixture
+inputs. PhosPy rejected one and flagged the other five in FASTA diagnostics.
+Both dataset runs reproduced the totals above and all 7,793 row
+classifications. The comparison command matched the published report and
+decompressed TSV. [Repeat-run provenance](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json)
+
+| Mode | Scientific SHA-256 | Uncompressed row TSV SHA-256 |
+| --- | --- | --- |
+| Frozen fixture | `1feb3afc7f27801eab75a97a13fb047fb0739c19c9fff184d404f8b659b8606c` | `25415cf163004f1eeb3cc91c17cc03055fe483e31eb7a905c63685320da82aff` |
+| PXD063667 | `bfbb916e9947c99505b96d49a4b3ed6be5f78ccd056dc1c437816ed82e35054f` | `ada41cccd31e8f77c19357720d4eaa4ab5a1354ec9072c91fa204ab1fb5c119c` |
 
 ## Refresh intentionally
 

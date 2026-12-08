@@ -16,9 +16,9 @@
       "--expected-reference-manifest",
       "benchmarks/uniprot_phosphosite_mapping/human-reference-manifest.json",
       "--report-path",
-      ".build/uniprot-baseline-replay/a-dataset.json",
+      ".build/uniprot-baseline-corrected/a-dataset.json",
       "--rows-table",
-      ".build/uniprot-baseline-replay/a-dataset.tsv"
+      ".build/uniprot-baseline-corrected/a-dataset.tsv"
     ],
     "environment": {
       "numpy": "2.5.4",
@@ -27,15 +27,21 @@
       "platform": "Windows-11-10.0.26300-SP0",
       "python": "3.12.10"
     },
-    "generated_at_utc": "2026-12-08T12:30:50+00:00",
+    "generated_at_utc": "2026-12-08T14:16:57+00:00",
     "network": "socket creation blocked for the whole run",
     "source": {
-      "git_commit": "0c9ce2665e6964c1b8c412200070fe9b0dffc0fb",
+      "git_commit": "a41864afea860d2e32283c44166eb7222b70b6c5",
       "working_tree_clean": false
     }
   },
   "scientific_output": {
     "check_attribution": [
+      {
+        "check": "site-table identity selection and retained-row identity and gene validation",
+        "observed_through": "import diagnostics or the public exception class and message",
+        "owner": "phospy_importer",
+        "reported_in": "workflow.import.reported_by_importer and workflow.import.failure"
+      },
       {
         "check": "reverse and contaminant rows removed",
         "observed_through": "quality_report of the import result",
@@ -854,11 +860,11 @@
             "qualifying_annotation": 3039
           },
           "mapping_outcome": {
-            "ambiguous": 24,
+            "ambiguous": 37,
             "not_evaluated": 91,
             "sequence_agreement": 4798,
             "sequence_disagreement": 24,
-            "unresolved": 2856
+            "unresolved": 2843
           },
           "window_outcome": {
             "not_comparable": 2995,
@@ -868,7 +874,7 @@
         "per_row_records": {
           "count": 7793,
           "included": false,
-          "sha256": "51059111b93cd9c70eed4db2e9589d1dcb8fb1a6df875c8f208dd7598ba8e040"
+          "sha256": "3b3c30434ff92d283c36aee28618fe4623143447300b74f978685469a07cc669"
         },
         "run": "with_benchmark_exclusions",
         "summaries": [
@@ -925,10 +931,10 @@
                 "secondary": 4
               },
               "counts": {
-                "ambiguous": 24,
+                "ambiguous": 37,
                 "sequence_agreement": 4798,
                 "sequence_disagreement": 24,
-                "unresolved": 2856
+                "unresolved": 2843
               },
               "evaluable_definition": "the carried accession resolves to one pinned sequence and the row offers at most one sequence window: sequence_agreement plus sequence_disagreement",
               "evaluable_rows": 4822,
@@ -942,14 +948,14 @@
               "owner": "benchmark",
               "reasons": {
                 "ambiguous": {
-                  "multiple_sequence_windows": 24
+                  "multiple_sequence_windows": 37
                 },
                 "sequence_disagreement": {
                   "position_out_of_bounds": 16,
                   "residue_mismatch": 8
                 },
                 "unresolved": {
-                  "accession_not_in_reference": 2852,
+                  "accession_not_in_reference": 2839,
                   "secondary_accession": 4
                 }
               },
@@ -1004,8 +1010,8 @@
                 "status": "available"
               },
               "not_comparable_reasons": {
-                "mapping_not_sequence_agreement": 2880,
-                "multiple_sequence_windows": 24
+                "mapping_not_sequence_agreement": 2867,
+                "multiple_sequence_windows": 37
               },
               "owner": "benchmark"
             }
@@ -1063,10 +1069,10 @@
                 "secondary": 1
               },
               "counts": {
-                "ambiguous": 19,
+                "ambiguous": 31,
                 "sequence_agreement": 3199,
                 "sequence_disagreement": 12,
-                "unresolved": 1857
+                "unresolved": 1845
               },
               "evaluable_definition": "the carried accession resolves to one pinned sequence and the row offers at most one sequence window: sequence_agreement plus sequence_disagreement",
               "evaluable_rows": 3211,
@@ -1080,14 +1086,14 @@
               "owner": "benchmark",
               "reasons": {
                 "ambiguous": {
-                  "multiple_sequence_windows": 19
+                  "multiple_sequence_windows": 31
                 },
                 "sequence_disagreement": {
                   "position_out_of_bounds": 7,
                   "residue_mismatch": 5
                 },
                 "unresolved": {
-                  "accession_not_in_reference": 1856,
+                  "accession_not_in_reference": 1844,
                   "secondary_accession": 1
                 }
               },
@@ -1142,8 +1148,8 @@
                 "status": "available"
               },
               "not_comparable_reasons": {
-                "mapping_not_sequence_agreement": 1869,
-                "multiple_sequence_windows": 19
+                "mapping_not_sequence_agreement": 1857,
+                "multiple_sequence_windows": 31
               },
               "owner": "benchmark"
             }
@@ -1201,10 +1207,10 @@
                 "secondary": 3
               },
               "counts": {
-                "ambiguous": 5,
+                "ambiguous": 6,
                 "sequence_agreement": 1599,
                 "sequence_disagreement": 12,
-                "unresolved": 999
+                "unresolved": 998
               },
               "evaluable_definition": "the carried accession resolves to one pinned sequence and the row offers at most one sequence window: sequence_agreement plus sequence_disagreement",
               "evaluable_rows": 1611,
@@ -1218,14 +1224,14 @@
               "owner": "benchmark",
               "reasons": {
                 "ambiguous": {
-                  "multiple_sequence_windows": 5
+                  "multiple_sequence_windows": 6
                 },
                 "sequence_disagreement": {
                   "position_out_of_bounds": 9,
                   "residue_mismatch": 3
                 },
                 "unresolved": {
-                  "accession_not_in_reference": 996,
+                  "accession_not_in_reference": 995,
                   "secondary_accession": 3
                 }
               },
@@ -1280,8 +1286,8 @@
                 "status": "available"
               },
               "not_comparable_reasons": {
-                "mapping_not_sequence_agreement": 1011,
-                "multiple_sequence_windows": 5
+                "mapping_not_sequence_agreement": 1010,
+                "multiple_sequence_windows": 6
               },
               "owner": "benchmark"
             }
@@ -1339,10 +1345,10 @@
                 "secondary": 4
               },
               "counts": {
-                "ambiguous": 24,
+                "ambiguous": 37,
                 "sequence_agreement": 4779,
                 "sequence_disagreement": 24,
-                "unresolved": 2853
+                "unresolved": 2840
               },
               "evaluable_definition": "the carried accession resolves to one pinned sequence and the row offers at most one sequence window: sequence_agreement plus sequence_disagreement",
               "evaluable_rows": 4803,
@@ -1356,14 +1362,14 @@
               "owner": "benchmark",
               "reasons": {
                 "ambiguous": {
-                  "multiple_sequence_windows": 24
+                  "multiple_sequence_windows": 37
                 },
                 "sequence_disagreement": {
                   "position_out_of_bounds": 16,
                   "residue_mismatch": 8
                 },
                 "unresolved": {
-                  "accession_not_in_reference": 2849,
+                  "accession_not_in_reference": 2836,
                   "secondary_accession": 4
                 }
               },
@@ -1418,8 +1424,8 @@
                 "status": "available"
               },
               "not_comparable_reasons": {
-                "mapping_not_sequence_agreement": 2877,
-                "multiple_sequence_windows": 24
+                "mapping_not_sequence_agreement": 2864,
+                "multiple_sequence_windows": 37
               },
               "owner": "benchmark"
             }
@@ -1975,6 +1981,7 @@
                 "reverse": 76
               },
               "gene_group_rows_collapsed_to_first_symbol": 222,
+              "identity_source": "scalar_pair",
               "localisation_confidence": {
                 "invalid_count": 0,
                 "missing_count": 0,
@@ -1982,13 +1989,14 @@
               },
               "missing_intensity_values": 0,
               "multi_site_rows": 0,
-              "protein_group_rows_collapsed_to_first_accession": 0,
+              "multi_window_rows": 37,
+              "peptide_evidence_rows": 0,
+              "protein_group_rows": 6283,
               "rows_dropped": 91,
               "rows_read": 7771,
               "rows_retained": 7680,
               "warnings": [
                 "duplicate site candidates were retained for builder-owned duplicate site handling",
-                "MaxQuant modified peptide sequence column was not found; peptide sequence was reused as modified_peptide_sequence",
                 "MaxQuant gene-name group rows were represented by the first listed gene symbol for display metadata"
               ]
             }
@@ -2029,14 +2037,12 @@
           "Intensity D1.2"
         ],
         "localisation_confidence": "Localization prob",
-        "peptide_sequence": "Phospho (STY) Probabilities",
         "potential_contaminant": "Potential contaminant",
         "protein_accession": "Protein",
         "reverse": "Reverse",
         "row_id": "id",
         "site_position": "Position",
-        "site_sequence": "Sequence window",
-        "unique_feature_id": "id"
+        "site_sequence": "Sequence window"
       },
       "contaminant_policy": "remove",
       "fasta_modes": [
@@ -2052,10 +2058,11 @@
         "builder": "phospy.api.AnalysisReadyDatasetBuilder (public)",
         "fasta_stage_configuration": "phospy.api.advanced.DatasetSiteSequenceResolutionConfig (supported advanced)",
         "import_result": "phospy.api.PhosphositeImportResult (public)",
-        "importer_class": "phospy.io.readers (owner-internal module; no supported aggregate exports a concrete importer)"
+        "importer": "phospy.api.import_maxquant_site_table"
       },
-      "importer": "MaxQuantPhosphositeImporter with an explicit MaxQuantColumnMapping",
+      "importer": "import_maxquant_site_table with explicit column and intensity mappings",
       "input_intensity_scale": "linear",
+      "input_layout": "site_table",
       "localisation": {
         "min_confidence": 0.75,
         "mode": "require_threshold"
@@ -2064,10 +2071,10 @@
       "organism": "human",
       "reverse_policy": "remove",
       "site_matrix": "as_input",
-      "source": "benchmarks/uniprot_phosphosite_mapping/workflow-audit-and-input-selection.md, section 8",
+      "source": "benchmarks/uniprot_phosphosite_mapping/mapping-benchmark.md, section 3",
       "table_reading": "every column as text, no missing-value inference, UTF-8 with a byte-order mark"
     }
   },
   "scientific_output_digest_scope": "canonical JSON of the complete scientific output, per-row records included",
-  "scientific_output_sha256": "c05c0e966e700c756a9946ab76af3a772877439dffa674ece046ce06f25e2a36"
+  "scientific_output_sha256": "bfbb916e9947c99505b96d49a4b3ed6be5f78ccd056dc1c437816ed82e35054f"
 }

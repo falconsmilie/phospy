@@ -1,5 +1,6 @@
 {
   "baseline_report_path": "benchmarks/evidence/uniprot-phosphosite-mapping-pxd063667-2026_03.json",
+  "benchmark_revision": "a41864afea860d2e32283c44166eb7222b70b6c5",
   "dataset": {
     "accession": "PXD063667",
     "article_doi": "10.1038/s44318-026-00781-5",
@@ -43,38 +44,74 @@
         "url": "https://ftp.pride.ebi.ac.uk/pride/data/archive/2026/04/PXD063667/summary.txt"
       }
     ],
+    "staged_files_verified": [
+      "size_bytes",
+      "md5_published",
+      "sha256"
+    ],
     "taxonomy_id": 9606,
     "title": "Microtubule anchoring and coupling of CD20 to the RhoA/Rock1 pathway (PKCdelta KO SILAC phosphoproteomics)"
   },
   "dataset_per_row_tsv_gzip_path": "benchmarks/evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-rows.tsv.gz",
+  "fixture": {
+    "expected_results_path": "tests/fixtures/uniprot_phosphosite_mapping/expected/expected_results.json",
+    "expected_results_sha256": "785d5849f2993615fe85338010c01d63c3c7e2fbb38ef4c89640a248cf555a4c",
+    "independent_verifier_status": "verified",
+    "manifest_path": "tests/fixtures/uniprot_phosphosite_mapping/MANIFEST.json",
+    "manifest_sha256": "0f425d6bb061d753dfd3332913ee0566fdac825e06f8e4fdb59bebe2eeb7d758"
+  },
   "offline_reproduction": {
-    "comparison": "Compared the reported scientific_output objects, complete scientific-output digests and raw per-row TSV bytes. Run metadata was excluded.",
+    "comparison": "Each pair ran in separate offline processes launched in parallel. Compared the reported scientific_output objects, complete scientific-output digests and raw per-row TSV bytes. Run metadata was excluded.",
     "dataset": {
       "per_row_tsv_bytes_identical": true,
       "per_row_tsv_rows": 7793,
-      "per_row_tsv_sha256": "61a6d0d69538f5de79466f246a9071f4ed3d51466e1006072789ee417342eccc",
+      "per_row_tsv_sha256": "ada41cccd31e8f77c19357720d4eaa4ab5a1354ec9072c91fa204ab1fb5c119c",
       "run_timestamps_utc": [
-        "2026-12-08T12:30:50+00:00",
-        "2026-12-08T12:31:39+00:00"
+        "2026-12-08T14:16:57+00:00",
+        "2026-12-08T14:16:57+00:00"
       ],
       "scientific_output_identical": true,
-      "scientific_output_sha256": "c05c0e966e700c756a9946ab76af3a772877439dffa674ece046ce06f25e2a36"
+      "scientific_output_sha256": "bfbb916e9947c99505b96d49a4b3ed6be5f78ccd056dc1c437816ed82e35054f"
     },
     "fixture": {
-      "fixture_checks_per_run": 465,
+      "fixture_checks_per_run": 474,
       "per_row_tsv_bytes_identical": true,
       "per_row_tsv_rows": 35,
       "per_row_tsv_sha256": "25415cf163004f1eeb3cc91c17cc03055fe483e31eb7a905c63685320da82aff",
       "run_timestamps_utc": [
-        "2026-12-08T12:28:45+00:00",
-        "2026-12-08T12:29:51+00:00"
+        "2026-12-08T14:16:36+00:00",
+        "2026-12-08T14:16:36+00:00"
       ],
       "scientific_output_identical": true,
-      "scientific_output_sha256": "3d778911536e006a7675d505673148b1c9bf57f547185b719597670c04e5c33e"
+      "scientific_output_sha256": "1feb3afc7f27801eab75a97a13fb047fb0739c19c9fff184d404f8b659b8606c"
     }
   },
+  "previous_baseline_comparison": {
+    "comparison": "Matched all 7,793 source row IDs. The multi-window rule changed 13 staged rows and the same 13 importer candidates. Both builds, attrition, and all exact sequence, window and annotation metrics agreed with the original publication.",
+    "original_benchmark_revision": "0c9ce2665e6964c1b8c412200070fe9b0dffc0fb",
+    "original_full_output_reproduced": true,
+    "original_per_row_tsv_sha256": "61a6d0d69538f5de79466f246a9071f4ed3d51466e1006072789ee417342eccc",
+    "original_publication_commit": "e7ccf4d186cbe5f0b2fe45accdd0aa7c854ecf37",
+    "original_scientific_output_sha256": "c05c0e966e700c756a9946ab76af3a772877439dffa674ece046ce06f25e2a36",
+    "reclassified_source_row_ids": [
+      "396",
+      "397",
+      "1028",
+      "1031",
+      "1108",
+      "1109",
+      "1282",
+      "1283",
+      "2063",
+      "6778",
+      "6936",
+      "7073",
+      "7760"
+    ],
+    "rows_reclassified_from_unresolved_to_ambiguous": 13
+  },
   "reference": {
-    "archive_and_members_verified": [
+    "archive_and_members_verified_for_original_baseline": [
       "size_bytes",
       "md5",
       "sha256"
@@ -85,9 +122,10 @@
     ],
     "prepared_manifest_path": "benchmarks/uniprot_phosphosite_mapping/human-reference-manifest.json",
     "prepared_manifest_sha256": "f85d0525bde3ce4e4d67b9d54c40c916e25f2175e829a339c4f87200877a3442",
+    "prepared_manifest_verification": "The complete staged manifest matched the repository pin. All four prepared files matched their recorded sizes and SHA-256 digests.",
     "release_descriptor_path": "benchmarks/uniprot_phosphosite_mapping/uniprot-release-2026_03.json"
   },
-  "run_metadata_note": "The baseline report preserves the repository-relative command and omits machine-local absolute paths. The working tree had an untracked uv.lock; the tracked benchmark and PhosPy source matched the recorded revision.",
+  "run_metadata_note": "The baseline report preserves the repository-relative command and omits machine-local absolute paths. The working tree had an untracked uv.lock. The tracked benchmark and PhosPy source matched the recorded revision.",
   "runtime_dependency_versions": {
     "joblib": "1.6.0",
     "narwhals": "2.28.0",
