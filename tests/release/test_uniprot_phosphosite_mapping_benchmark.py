@@ -656,6 +656,8 @@ def test_dataset_mode_uses_the_same_logic_as_the_fixture(
         ("terminal-padding", "in conventions"),
         ("declared-absent", "in scope"),
         ("sequence-bytes", "sequences.fasta does not match the reference manifest"),
+        ("self-pin", "--expected-reference-manifest must be a distinct file"),
+        ("hardlinked-pin", "--expected-reference-manifest must be a distinct file"),
     ],
 )
 def test_dataset_cli_rejects_changed_reference_before_workflow(
@@ -669,7 +671,15 @@ def test_dataset_cli_rejects_changed_reference_before_workflow(
     original = FIXTURE_DIR / "reference"
     reference = Path(shutil.copytree(original, tmp_path / "reference"))
     expected_manifest = original / "reference_manifest.json"
-    if change == "sequence-bytes":
+    if change == "self-pin":
+        expected_manifest = reference / expected_manifest.name
+    elif change == "hardlinked-pin":
+        expected_manifest = tmp_path / "pin.json"
+        try:
+            expected_manifest.hardlink_to(reference / "reference_manifest.json")
+        except OSError as error:
+            pytest.skip(f"hard links unavailable: {error}")
+    elif change == "sequence-bytes":
         fasta = reference / "sequences.fasta"
         fasta.write_bytes(fasta.read_bytes().replace(b"sp|", b"xx|", 1))
     else:

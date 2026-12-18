@@ -744,7 +744,12 @@ FT                   /evidence="ECO:0000269|PubMed:5"
         assert len(payload) == entry["size_bytes"]
 
     pinned = tmp_path / "pinned.json"
-    pinned.write_bytes((outdir / "reference_manifest.json").read_bytes())
+    pinned.write_text(json.dumps(manifest), encoding="utf-8")
+    verified = [
+        "reference_status=verified",
+        f"expected_manifest_path={pinned.resolve()}",
+        f"expected_manifest_sha256={hashlib.sha256(pinned.read_bytes()).hexdigest()}",
+    ]
     check = ["--check-only", "--outdir", str(outdir)]
     assert prepare_script.main(check) == 0
     assert capsys.readouterr().out.splitlines()[:2] == [
@@ -755,18 +760,53 @@ FT                   /evidence="ECO:0000269|PubMed:5"
     check += ["--expect-manifest", str(pinned)]
     assert prepare_script.main([*check, "--release-dir", str(release_dir)]) == 0
     lines = capsys.readouterr().out.splitlines()
-    assert lines[0] == "reference_status=verified"
+    assert lines[:3] == verified
     assert "excluded_phospho_like_features=1" in lines
     assert "Reference was not compared with a pin." not in lines
 
     # A second build from the same inputs reproduces the pinned manifest.
     rebuilt = [*common, "--selection", str(selection_path)]
     assert prepare_script.main([*rebuilt, "--expect-manifest", str(pinned)]) == 0
-    capsys.readouterr()
+    assert capsys.readouterr().out.splitlines()[:3] == verified
 
     (outdir / "accessions.tsv").write_bytes(b"accession\n")
     assert prepare_script.main(check) == 1
     _assert_failure(capsys, "accessions.tsv:", "differs from manifest")
+
+
+@pytest.mark.parametrize("alias", ["direct", "hardlink", "symlink", "local-copy"])
+@pytest.mark.parametrize("mode", [[], ["--check-only"]], ids=["prepare", "check"])
+def test_prepare_script_refuses_local_manifest_as_pin(
+    prepare_script: ModuleType,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    alias: str,
+    mode: list[str],
+) -> None:
+    directory = tmp_path / "reference"
+    directory.mkdir()
+    staged = directory / "reference_manifest.json"
+    staged.write_text("{}", encoding="utf-8")
+    pin = staged
+    if alias == "local-copy":
+        pin = directory / "copy.json"
+        pin.write_bytes(staged.read_bytes())
+    elif alias != "direct":
+        pin = tmp_path / "link.json"
+        try:
+            if alias == "hardlink":
+                pin.hardlink_to(staged)
+            else:
+                pin.symlink_to(staged)
+        except OSError as error:
+            pytest.skip(f"{alias} unavailable: {error}")
+    assert (
+        prepare_script.main(
+            [*mode, "--outdir", str(directory), "--expect-manifest", str(pin)]
+        )
+        == 1
+    )
+    _assert_failure(capsys, "--expect-manifest", "distinct file outside --outdir")
 
 
 def test_prepare_script_rejects_unpinned_inputs(

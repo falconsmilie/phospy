@@ -296,8 +296,12 @@ python scripts/active/prepare_uniprot_phosphosite_reference.py --check-only \
 python scripts/active/verify_uniprot_phosphosite_mapping_fixture.py
 ~~~
 
-With the expected manifest above, a successful `--check-only` prints
-`reference_status=verified`. When run without `--expect-manifest`, the command
+With the repository pin above, successful preparation and `--check-only` runs print
+`reference_status=verified`, then `expected_manifest_path` and `expected_manifest_sha256`.
+Both the preparation command and the dataset benchmark require the expected manifest
+to be a distinct file outside the staged directory and refuse links to the staged manifest.
+A separate copy compares equal too. Use the committed pin for this replay and check
+its resolved path and digest in the preparation log. Without `--expect-manifest`, `--check-only`
 checks the prepared files against their local manifest and prints
 `reference_status=self_consistent` followed by
 `Reference was not compared with a pin.`.

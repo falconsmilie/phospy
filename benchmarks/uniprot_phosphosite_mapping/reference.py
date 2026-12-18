@@ -277,7 +277,23 @@ def load_reference(
         raise PinnedReferenceError(f"reference manifest not found: {manifest_path}")
     manifest, manifest_bytes = _read_manifest(manifest_path)
     if expected_manifest_path is not None:
-        _require_matching_manifest(manifest, expected_manifest_path)
+        try:
+            expected = expected_manifest_path.resolve()
+            same_manifest = (
+                expected.is_relative_to(directory.resolve())
+                or expected == manifest_path.resolve()
+                or (expected.exists() and manifest_path.samefile(expected))
+            )
+        except (OSError, RuntimeError) as error:
+            raise PinnedReferenceError(
+                f"cannot resolve reference manifest {expected_manifest_path}: {error}"
+            ) from error
+        if same_manifest:
+            raise PinnedReferenceError(
+                "--expected-reference-manifest must be a distinct file outside "
+                f"the reference directory: {expected}"
+            )
+        _require_matching_manifest(manifest, expected)
     if manifest.get("manifest_schema_version") != MANIFEST_SCHEMA_VERSION:
         raise PinnedReferenceError(
             "unsupported reference manifest schema: "

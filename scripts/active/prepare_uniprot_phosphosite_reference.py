@@ -293,8 +293,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         type=Path,
         default=None,
         help=(
-            "Pinned reference manifest. The prepared or checked reference must "
-            "reproduce it exactly. The whole-organism reference is pinned in "
+            "Compare against a distinct manifest outside --outdir and report its "
+            "path and SHA-256 on success. A copy also matches. For an authoritative "
+            "whole-organism check, use the repository pin in "
             f"{_repository_path(ORGANISM_REFERENCE_MANIFEST)}."
         ),
     )
@@ -342,8 +343,13 @@ def file_digest(path: Path, algorithm: str = "sha256") -> str:
 
 
 def read_json(path: Path) -> dict[str, Any]:
+    return read_json_bytes(path)[0]
+
+
+def read_json_bytes(path: Path) -> tuple[dict[str, Any], bytes]:
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
+        data = path.read_bytes()
+        payload = json.loads(data.decode("utf-8"))
     except OSError as error:
         raise PreparationFailure(
             f"{path}: cannot read JSON: {error.strerror}"
@@ -354,7 +360,7 @@ def read_json(path: Path) -> dict[str, Any]:
         raise PreparationFailure(f"{path}: malformed JSON: {error}") from error
     if not isinstance(payload, dict):
         raise PreparationFailure(f"{path}: expected a JSON object")
-    return payload
+    return payload, data
 
 
 def required_field(
@@ -723,10 +729,10 @@ def check_reference_directory(manifest_path: Path) -> dict[str, Any]:
     return manifest
 
 
-def compare_with_expected(manifest: Mapping[str, Any], expected_path: Path) -> None:
-    expected = read_json(expected_path)
+def compare_with_expected(manifest: Mapping[str, Any], expected_path: Path) -> str:
+    expected, data = read_json_bytes(expected_path)
     if manifest == expected:
-        return
+        return hashlib.sha256(data).hexdigest()
     differing = sorted(
         key
         for key in set(manifest) | set(expected)
@@ -737,7 +743,7 @@ def compare_with_expected(manifest: Mapping[str, Any], expected_path: Path) -> N
     )
 
 
-def prepare(args: argparse.Namespace) -> dict[str, Any]:
+def prepare(args: argparse.Namespace) -> tuple[dict[str, Any], str | None]:
     support = load_support_module()
     descriptor = read_json(args.release_descriptor)
     if args.release_dir is None:
@@ -799,18 +805,19 @@ def prepare(args: argparse.Namespace) -> dict[str, Any]:
         watched_in_release=release["watched_accessions_in_release"],
         rendered=rendered,
     )
+    pin_digest = None
     if args.expect_manifest is not None:
-        compare_with_expected(manifest, args.expect_manifest)
+        pin_digest = compare_with_expected(manifest, args.expect_manifest)
     args.outdir.mkdir(parents=True, exist_ok=True)
     for name, payload in rendered.items():
         (args.outdir / name).write_bytes(payload)
     (args.outdir / support.REFERENCE_MANIFEST_FILENAME).write_bytes(
         json_bytes(manifest)
     )
-    return manifest
+    return manifest, pin_digest
 
 
-def check(args: argparse.Namespace) -> dict[str, Any]:
+def check(args: argparse.Namespace) -> tuple[dict[str, Any], str | None]:
     manifest_path = args.outdir / load_support_module().REFERENCE_MANIFEST_FILENAME
     manifest = check_reference_directory(manifest_path)
     source_location = f"{manifest_path} (source)"
@@ -818,24 +825,49 @@ def check(args: argparse.Namespace) -> dict[str, Any]:
         verify_release_members(args.release_dir, manifest["source"], source_location)
     if args.archive is not None:
         verify_archive(args.archive, manifest["source"], source_location)
+    pin_digest = None
     if args.expect_manifest is not None:
-        compare_with_expected(manifest, args.expect_manifest)
-    return manifest
+        pin_digest = compare_with_expected(manifest, args.expect_manifest)
+    return manifest, pin_digest
+
+
+def distinct_pin_path(path: Path, outdir: Path) -> Path:
+    staged = outdir / load_support_module().REFERENCE_MANIFEST_FILENAME
+    try:
+        expected = path.resolve()
+        if (
+            expected.is_relative_to(outdir.resolve())
+            or expected == staged.resolve()
+            or (staged.exists() and expected.exists() and staged.samefile(expected))
+        ):
+            raise PreparationFailure(
+                f"--expect-manifest must be a distinct file outside --outdir: {expected}"
+            )
+    except RuntimeError as error:
+        raise PreparationFailure(
+            f"cannot resolve reference manifest {path}: {error}"
+        ) from error
+    return expected
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
     try:
-        manifest = check(args) if args.check_only else prepare(args)
+        if args.expect_manifest is not None:
+            args.expect_manifest = distinct_pin_path(args.expect_manifest, args.outdir)
+        manifest, pin_digest = check(args) if args.check_only else prepare(args)
     except (PreparationFailure, OSError) as error:
         reason = " ".join(str(error).splitlines())
         print(f"reference_status=failed reason={reason}", file=sys.stderr)
         return 1
     coverage = manifest["coverage"]
-    status = "prepared"
-    if args.check_only:
-        status = "self_consistent" if args.expect_manifest is None else "verified"
+    status = "self_consistent" if args.check_only else "prepared"
+    if pin_digest is not None:
+        status = "verified"
     print(f"reference_status={status}")
+    if pin_digest is not None:
+        print(f"expected_manifest_path={args.expect_manifest}")
+        print(f"expected_manifest_sha256={pin_digest}")
     if status == "self_consistent":
         print("Reference was not compared with a pin.")
     print(f"reference_id={manifest['reference_id']}")

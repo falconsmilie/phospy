@@ -270,8 +270,9 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         "--expected-reference-manifest",
         type=Path,
         help=(
-            "require the complete parsed staged reference manifest to match this "
-            "JSON manifest (reference files are also checked by size and SHA-256)"
+            "require the complete parsed staged reference manifest to match a distinct "
+            "JSON manifest outside the reference directory before import. A copy also "
+            "matches, so use the committed repository pin for an authoritative check"
         ),
     )
     parser.add_argument(

@@ -297,8 +297,13 @@ python scripts/active/prepare_uniprot_phosphosite_reference.py --check-only \
 manifest. Adding `--release-dir` checks the staged release members as well.
 Without `--expect-manifest`, a successful run prints
 `reference_status=self_consistent` followed by
-`Reference was not compared with a pin.`. A successful check with a matching
-`--expect-manifest` prints `reference_status=verified`.
+`Reference was not compared with a pin.`. In both preparation and check-only mode,
+a matching `--expect-manifest` prints `reference_status=verified`, followed by
+`expected_manifest_path` (the resolved path) and `expected_manifest_sha256`
+(the digest of that file's bytes). The pin must be a distinct file outside the
+staged directory. Links to the staged manifest are refused. A separate copy of
+the staged manifest also compares equal, so use the committed repository pin
+to establish agreement with the reviewed reference.
 
 ### 3.4 Check or recut the fixture subset
 
