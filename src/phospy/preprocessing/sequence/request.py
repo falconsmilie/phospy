@@ -63,6 +63,7 @@ class SiteSequenceResolutionRequestBuilder:
                     accession=site_metadata.at[row_id, context.accession_column],
                     site_token=site_metadata.at[row_id, context.site_column],
                     flank_size=context.flank_size,
+                    pad_terminal_flanks=has_existing,
                 )
             requests.append(
                 SiteSequenceResolutionRowRequest(

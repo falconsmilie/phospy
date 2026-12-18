@@ -1012,11 +1012,17 @@ else:
     print(validation.status)
 ```
 
+FASTA validation checks a supplied window at the carried accession and one-based
+site position. Its width is `2 * flank_size + 1`. Every in-bounds position
+must match the protein residue and every position beyond either terminus must
+be an underscore. For example, with flank size 2, S2 in `ASA` has the window
+`_ASA_`. A differing window follows the configured conflict policy. Deriving
+a missing window requires the full flank on both sides.
+
 The UniProt benchmark fixture supplies windows for all 24 rows in its main
-build. With FASTA enabled, 9 windows agree, 1 has conflicting flanks, 3 have a
+build. With FASTA enabled, 13 windows agree (including 4 padded windows), 1 has conflicting flanks, 3 have a
 residue mismatch, and 1 position is outside the protein. Comparison is
-unavailable for the other 10 rows (6 accession lookup failures and 4 windows
-with insufficient flanking sequence). The build retains the supplied windows,
+unavailable for the other 6 rows because their accessions could not be found. The build retains the supplied windows,
 so both `provided_by_input` and `final_sequence_complete_sites` are 24.
 
 The denominator counts rows entering FASTA resolution. Each row contributes to

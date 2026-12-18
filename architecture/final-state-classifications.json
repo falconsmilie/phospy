@@ -257,7 +257,7 @@
     ],
     "src/phospy/preprocessing/stages/sequence.py": [
       "phospy.science.sequences",
-      "phospy.science.sequences.resolver.v1"
+      "phospy.science.sequences.resolver.v2"
     ],
     "src/phospy/core/quantitative/authority.py": [
       "phospy.science.batch_correction.sps_discovery",

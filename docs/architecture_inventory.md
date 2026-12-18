@@ -455,7 +455,7 @@ identifiers from live compatibility routes. Their exact sets are enforced.
   - `phospy.science.transformations.transformers.identity.IdentityTransformer`
 - `src/phospy/preprocessing/stages/sequence.py`
   - `phospy.science.sequences`
-  - `phospy.science.sequences.resolver.v1`
+  - `phospy.science.sequences.resolver.v2`
 
 ### Legacy behavior markers
 

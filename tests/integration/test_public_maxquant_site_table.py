@@ -14,6 +14,7 @@ from phospy.api import (
     PhosphositeImportResult,
     import_maxquant_site_table,
 )
+from phospy.api.advanced import DatasetSiteSequenceResolutionConfig
 from phospy.core.errors import PhosPyInputError
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
@@ -282,3 +283,75 @@ def test_default_prefix_filter_allows_row_7035_table_to_build() -> None:
     )
     assert dataset.site_metadata["protein_accession"].tolist() == ["P55555"]
     assert dataset.site_metadata["site"].tolist() == ["Y50"]
+
+
+@pytest.mark.parametrize(
+    ("protein", "position", "supplied", "expected", "policy", "action"),
+    [
+        ("SACDE", 1, "__SAC", "__SAC", "preserve_existing", "validate_existing"),
+        ("ACDES", 5, "DES__", "DES__", "preserve_existing", "validate_existing"),
+        ("ASA", 2, "_ASA_", "_ASA_", "preserve_existing", "validate_existing"),
+        ("SACDE", 1, "_SAC", "__SAC", "preserve_existing", "preserve_existing"),
+        ("SACDE", 1, "_AS_C", "__SAC", "preserve_existing", "preserve_existing"),
+        ("SACDE", 1, "__S_C", "__SAC", "preserve_existing", "preserve_existing"),
+        ("SACDE", 1, "__SAT", "__SAC", "replace_existing", "replace_existing"),
+        ("SACDE", 1, "__SAT", "__SAC", "error", "error"),
+    ],
+)
+def test_maxquant_terminal_windows_against_fasta(
+    tmp_path: Path,
+    protein: str,
+    position: int,
+    supplied: str,
+    expected: str,
+    policy: str,
+    action: str,
+) -> None:
+    source = (
+        pd.read_csv(
+            FIXTURES / "maxquant" / "phospho_sty_sites_scalar.txt",
+            sep="\t",
+            dtype=str,
+            keep_default_na=False,
+        )
+        .iloc[:1]
+        .copy()
+    )
+    source.loc[0, ["Position", "Sequence window"]] = [str(position), supplied]
+    path = tmp_path / "sites.txt"
+    source.to_csv(path, sep="\t", index=False)
+    fasta = tmp_path / "proteins.fasta"
+    fasta.write_text(f">P11111\n{protein}\n", encoding="utf-8")
+    request = import_maxquant_site_table(path).to_dataset_build_request(
+        organism=Organism.HUMAN,
+        input_intensity_scale="linear",
+        preprocessing_config=DatasetPreprocessingConfig(
+            site_sequence_resolution=DatasetSiteSequenceResolutionConfig(
+                fasta_path=str(fasta),
+                flank_size=2,
+                conflict_policy=policy,
+            )
+        ),
+    )
+    if policy == "error":
+        with pytest.raises(PhosPyInputError, match="conflict_policy='error'") as error:
+            AnalysisReadyDatasetBuilder().run(request)
+        (row,) = error.value.diagnostics["row_diagnostics"]
+        assert (row["status"], row["action"], row["fasta_site_sequence"]) == (
+            "existing_sequence_conflict",
+            action,
+            expected,
+        )
+        return
+
+    dataset = AnalysisReadyDatasetBuilder().run(request)
+    (diagnostic,) = dataset.processing_state.site_sequence_resolution.row_diagnostics
+    assert diagnostic.status == (
+        "resolved" if supplied == expected else "existing_sequence_conflict"
+    )
+    assert diagnostic.action == action
+    assert diagnostic.existing_site_sequence == supplied
+    assert diagnostic.fasta_site_sequence == expected
+    final = expected if policy == "replace_existing" else supplied
+    assert diagnostic.resolved_site_sequence == final
+    assert dataset.site_metadata["site_sequence"].tolist() == [final]

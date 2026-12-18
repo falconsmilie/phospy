@@ -44,7 +44,7 @@ class SiteSequenceResolutionStage:
 
     stage_key = DATASET_PREPROCESSING_STAGE_SITE_SEQUENCE_RESOLUTION
     # Stable wire identifier: implementation ownership and module paths may move.
-    _RESOLVER_VERSION = "phospy.science.sequences.resolver.v1"
+    _RESOLVER_VERSION = "phospy.science.sequences.resolver.v2"
 
     def validate_before_quantitative_contract(
         self,

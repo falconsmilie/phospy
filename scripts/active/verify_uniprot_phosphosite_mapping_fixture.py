@@ -665,7 +665,7 @@ def fasta_status(
         return "site_out_of_bounds"
     if sequence[position - 1] != residue:
         return "residue_mismatch"
-    if position <= FLANK or position > len(sequence) - FLANK:
+    if not supplied and (position <= FLANK or position > len(sequence) - FLANK):
         return "insufficient_flanking_sequence"
     if supplied and supplied != window_at(sequence, position):
         return "existing_sequence_conflict"

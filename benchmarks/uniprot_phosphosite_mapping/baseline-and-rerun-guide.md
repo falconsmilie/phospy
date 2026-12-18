@@ -121,11 +121,29 @@ and 7 out-of-bounds coordinates. The benchmark independently reproduced all
 5,047 diagnostic statuses. PhosPy retained all 12 discordant rows passed to
 the builder under the preserve-existing policy. The other 12 discordances
 were observed only by the benchmark on rows excluded before building.
-PhosPy's FASTA stage needs full flanks. The independent benchmark compares
+At the published revision the FASTA stage required full flanks. The independent benchmark compares
 the 290 retained terminal windows using underscore padding, and performs
 all annotation and ambiguity comparisons. Localisation comes from MaxQuant,
 and zero intensities are carried from the source table. These observations
 cover site identity and sequence context.
+
+### Terminal-window replay
+
+The PHOSPY-UNIPROT-22 replay used the pinned Ramos site table and prepared
+2026_03 reference. Joining the replay to the published classifications by
+MaxQuant `id` accounted for all 7,793 source rows. Exactly 290 FASTA statuses
+changed from `insufficient_flanking_sequence` to `resolved` (121 N-terminal,
+169 C-terminal). For each of these rows the built accession, site token and
+window matched the source, and the supplied window matched the independently
+computed padded reference. All other TSV fields matched the publication.
+[Verified rows and supplied windows](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-terminal-windows.tsv)
+
+The replay confirmed 3,192 of 5,047 supplied windows. The remaining rows had
+1,843 accession lookup failures, five residue mismatches and seven out-of-bounds
+positions. To reproduce the row check, run the dataset command below with
+`--per-row-records include`. Join the old TSV rows with
+`fasta_stage_status=insufficient_flanking_sequence` to the new report by
+`row_id` and compare `workflow.output.with_fasta` with the staged input.
 
 ### Changes from the previous publication
 

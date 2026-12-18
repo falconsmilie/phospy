@@ -466,10 +466,10 @@ expected per-row status of PhosPy's FASTA stage.
 | `canonical-phosphoserine` | Q00341 S31 | agreement | agreement | qualifying | built, `resolved` |
 | `canonical-phosphothreonine` | P28482 T185 | agreement | agreement | qualifying | built, `resolved` |
 | `canonical-phosphotyrosine` | P28482 Y187 | agreement | agreement | qualifying | built, `resolved` |
-| `n-terminal-site-without-annotation` | P30566 S9 | agreement | agreement | none: unknown status | built, `insufficient_flanking_sequence` |
-| `n-terminal-isoform-site-annotated-in-isoform-coordinates` | Q16851-2 S2 | agreement | agreement | qualifying, isoform coordinates | built, `insufficient_flanking_sequence` |
-| `c-terminal-phosphotyrosine` | P20963 Y153 | agreement | agreement | qualifying | built, `insufficient_flanking_sequence` |
-| `c-terminal-last-residue-without-annotation` | P28482 S360 | agreement | agreement | none: unknown status | built, `insufficient_flanking_sequence` |
+| `n-terminal-site-without-annotation` | P30566 S9 | agreement | agreement | none: unknown status | built, `resolved` |
+| `n-terminal-isoform-site-annotated-in-isoform-coordinates` | Q16851-2 S2 | agreement | agreement | qualifying, isoform coordinates | built, `resolved` |
+| `c-terminal-phosphotyrosine` | P20963 Y153 | agreement | agreement | qualifying | built, `resolved` |
+| `c-terminal-last-residue-without-annotation` | P28482 S360 | agreement | agreement | none: unknown status | built, `resolved` |
 | `isoform-coordinate-differs-from-canonical` | P46379-3 S994 | agreement | agreement | qualifying, projected to P46379 S964 | built, `resolved` |
 | `isoform-specific-sequence` | Q00341-2 S21 | agreement | agreement | not comparable: no projection | built, `resolved` |
 | `isoform-site-projected-without-annotation` | P20963-3 S123 | agreement | agreement | none at projected P20963 S124 | built, `resolved` |
@@ -517,8 +517,8 @@ Row ledger the main table should produce:
 | Passed to the builder | 24 | |
 | Built | 24 | PhosPy builder, no change |
 
-Expected FASTA-stage statuses of the 24 built rows: 9 `resolved`, 6
-`accession_not_found`, 4 `insufficient_flanking_sequence`, 3
+Expected FASTA-stage statuses of the 24 built rows: 13 `resolved`, 6
+`accession_not_found`, 3
 `residue_mismatch`, 1 `site_out_of_bounds`, 1 `existing_sequence_conflict`.
 
 Expected outcomes over the 31 main rows: 17 sequence agreement, 4 sequence

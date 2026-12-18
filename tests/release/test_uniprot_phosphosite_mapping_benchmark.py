@@ -326,9 +326,8 @@ def test_fasta_stage_statuses_are_read_per_row_and_recomputed(
     assert stage["status_counts"] == {
         "accession_not_found": 6,
         "existing_sequence_conflict": 1,
-        "insufficient_flanking_sequence": 4,
         "residue_mismatch": 3,
-        "resolved": 9,
+        "resolved": 13,
         "site_out_of_bounds": 1,
     }
     builds = main["workflow"]["builds"]
@@ -348,8 +347,7 @@ def test_fasta_stage_statuses_are_read_per_row_and_recomputed(
         "conflicting_window": statuses["existing_sequence_conflict"],
         "residue_mismatch": statuses["residue_mismatch"],
         "site_out_of_bounds": statuses["site_out_of_bounds"],
-        "comparison_unavailable": statuses["accession_not_found"]
-        + statuses["insufficient_flanking_sequence"],
+        "comparison_unavailable": statuses["accession_not_found"],
         "skipped": 0,
         "filled_from_fasta": 0,
     }

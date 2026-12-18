@@ -76,7 +76,7 @@
       "build_fails": "the build raises and no dataset is returned",
       "not_passed": "the row never reaches the builder"
     },
-    "fasta_stage_status": "per-row status of PhosPy's FASTA site-sequence stage, in the order PhosPy applies them: accession_not_found, site_out_of_bounds, residue_mismatch, insufficient_flanking_sequence, then resolved or existing_sequence_conflict when the supplied window differs"
+    "fasta_stage_status": "per-row status of PhosPy's FASTA site-sequence stage, in the order PhosPy applies them: accession_not_found, site_out_of_bounds, residue_mismatch, insufficient_flanking_sequence for missing windows, then resolved or existing_sequence_conflict when the supplied window differs"
   },
   "workflow_configuration": {
     "source": "benchmarks/uniprot_phosphosite_mapping/mapping-benchmark.md, section 3",
@@ -174,9 +174,8 @@
         "fasta_stage_status_of_built_rows": {
           "accession_not_found": 6,
           "existing_sequence_conflict": 1,
-          "insufficient_flanking_sequence": 4,
           "residue_mismatch": 3,
-          "resolved": 9,
+          "resolved": 13,
           "site_out_of_bounds": 1
         }
       }
@@ -744,7 +743,7 @@
           "with_fasta": "built"
         },
         "build_failure": null,
-        "fasta_stage_status": "insufficient_flanking_sequence",
+        "fasta_stage_status": "resolved",
         "expected_output": {
           "protein_accession": "P30566",
           "site": "S9",
@@ -873,7 +872,7 @@
           "with_fasta": "built"
         },
         "build_failure": null,
-        "fasta_stage_status": "insufficient_flanking_sequence",
+        "fasta_stage_status": "resolved",
         "expected_output": {
           "protein_accession": "Q16851-2",
           "site": "S2",
@@ -983,7 +982,7 @@
           "with_fasta": "built"
         },
         "build_failure": null,
-        "fasta_stage_status": "insufficient_flanking_sequence",
+        "fasta_stage_status": "resolved",
         "expected_output": {
           "protein_accession": "P20963",
           "site": "Y153",
@@ -1073,7 +1072,7 @@
           "with_fasta": "built"
         },
         "build_failure": null,
-        "fasta_stage_status": "insufficient_flanking_sequence",
+        "fasta_stage_status": "resolved",
         "expected_output": {
           "protein_accession": "P28482",
           "site": "S360",

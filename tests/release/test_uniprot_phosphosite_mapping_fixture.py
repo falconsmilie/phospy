@@ -377,9 +377,8 @@ def test_invalid_cases_separate_benchmark_and_workflow_outcomes(
         "fasta_stage_status_of_built_rows": {
             "accession_not_found": 6,
             "existing_sequence_conflict": 1,
-            "insufficient_flanking_sequence": 4,
             "residue_mismatch": 3,
-            "resolved": 9,
+            "resolved": 13,
             "site_out_of_bounds": 1,
         },
     }

@@ -324,7 +324,7 @@ def test_error_conflict_policy_raises_with_structured_row_diagnostics(
     assert row_diagnostics[0]["action"] == "error"
     assert row_diagnostics[0]["conflict_policy"] == "error"
     assert (
-        row_diagnostics[0]["resolver_version"] == "phospy.science.sequences.resolver.v1"
+        row_diagnostics[0]["resolver_version"] == "phospy.science.sequences.resolver.v2"
     )
     assert row_diagnostics[0]["fasta_source_path"] == diagnostics.get(
         "fasta_source_path"
@@ -421,7 +421,7 @@ def test_site_sequence_resolution_processing_state_populates_fasta_provenance(
     assert resolution.fasta_source_label == diagnostics.get("fasta_source_label")
     assert resolution.fasta_sha256 == diagnostics.get("fasta_sha256")
     assert resolution.resolver_version == diagnostics.get("resolver_version")
-    assert resolution.resolver_version == "phospy.science.sequences.resolver.v1"
+    assert resolution.resolver_version == "phospy.science.sequences.resolver.v2"
     assert resolution.resolved_site_count == diagnostics.get("resolved_site_count")
     assert resolution.unresolved_site_count == diagnostics.get("unresolved_site_count")
     assert resolution.unresolved_counts_by_reason == diagnostics.get(
@@ -473,12 +473,12 @@ def test_site_sequence_resolution_processing_state_populates_fasta_provenance(
         "row_diagnostics",
     )
     assert (
-        resolution_payload["resolver_version"] == "phospy.science.sequences.resolver.v1"
+        resolution_payload["resolver_version"] == "phospy.science.sequences.resolver.v2"
     )
     row_payloads = resolution_payload["row_diagnostics"]
     assert isinstance(row_payloads, list)
     assert all(
-        row["resolver_version"] == "phospy.science.sequences.resolver.v1"
+        row["resolver_version"] == "phospy.science.sequences.resolver.v2"
         for row in row_payloads
     )
 

@@ -54,6 +54,7 @@ class PhosphositeSequenceResolutionRequest:
     accession: object
     site_token: object
     flank_size: int
+    pad_terminal_flanks: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -195,7 +196,9 @@ class PhosphositeSequenceResolver:
 
         n_terminal_position = site_position - flank_size
         c_terminal_position = site_position + flank_size
-        if n_terminal_position < 1 or c_terminal_position > protein_length:
+        left_padding = max(0, 1 - n_terminal_position)
+        right_padding = max(0, c_terminal_position - protein_length)
+        if (left_padding or right_padding) and not request.pad_terminal_flanks:
             return PhosphositeSequenceResolutionResult(
                 accession=normalized_accession,
                 site_token=site_token,
@@ -212,9 +215,12 @@ class PhosphositeSequenceResolver:
                 observed_residue=observed_residue,
             )
 
-        start_index = n_terminal_position - 1
-        stop_index = c_terminal_position
-        site_sequence = sequence[start_index:stop_index]
+        start_index = max(0, n_terminal_position - 1)
+        site_sequence = (
+            "_" * left_padding
+            + sequence[start_index:c_terminal_position]
+            + "_" * right_padding
+        )
         return PhosphositeSequenceResolutionResult(
             accession=normalized_accession,
             site_token=site_token,

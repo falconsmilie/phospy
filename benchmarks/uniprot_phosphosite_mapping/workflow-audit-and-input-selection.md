@@ -14,6 +14,9 @@ PHOSPY-UNIPROT-07 subsequently moved both benchmark modes to
 mapping. Sections 1 and 3 record the entry points and behaviour observed at
 the audited revision. [Current benchmark workflow](mapping-benchmark.md#3-what-a-run-does)
 
+PHOSPY-UNIPROT-22 subsequently added FASTA validation of supplied terminal
+windows. Sections 4 and 7 describe the original resolver. [Ramos replay](baseline-and-rerun-guide.md#terminal-window-replay)
+
 The counts quoted here are audit observations. They were produced with
 throwaway scripts that are not part of the repository, and they show that the
 selected inputs are usable. They are not the recorded baseline, which

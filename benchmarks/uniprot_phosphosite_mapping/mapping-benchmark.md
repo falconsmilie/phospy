@@ -520,9 +520,10 @@ From the workflow:
 - The layout of the FASTA-stage `row_diagnostics` is not documented. It is
   read defensively. If it is missing or different, `fasta_stage.available` is
   false and the fixture assertions on it fail.
-- PhosPy cannot validate or derive a window within 15 residues of a terminus,
-  and it looks the accession up by exact text. Terminal sites, displayed
-  isoform IDs and secondary accessions are evaluable by the benchmark only.
+- PhosPy validates supplied terminal windows using underscore padding. Deriving
+  a missing window requires 15 real residues on both sides in this benchmark.
+  FASTA lookup uses the exact accession text. The benchmark separately
+  classifies displayed isoform IDs and secondary accessions.
 - Missing intensities arrive as zero. The built dataset is fit for identity
   comparison only.
 

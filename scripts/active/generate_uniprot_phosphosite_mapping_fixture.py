@@ -198,7 +198,7 @@ VOCABULARY: Mapping[str, Any] = {
     "fasta_stage_status": (
         "per-row status of PhosPy's FASTA site-sequence stage, in the order "
         "PhosPy applies them: accession_not_found, site_out_of_bounds, "
-        "residue_mismatch, insufficient_flanking_sequence, then resolved or "
+        "residue_mismatch, insufficient_flanking_sequence for missing windows, then resolved or "
         "existing_sequence_conflict when the supplied window differs"
     ),
 }
@@ -1400,9 +1400,11 @@ def fasta_stage_status(
         return "site_out_of_bounds"
     if sequence[case.position - 1] != case.amino_acid:
         return "residue_mismatch"
-    if case.position - WINDOW_FLANK < 1 or case.position + WINDOW_FLANK > len(sequence):
+    if not supplied_window and (
+        case.position - WINDOW_FLANK < 1 or case.position + WINDOW_FLANK > len(sequence)
+    ):
         return "insufficient_flanking_sequence"
-    derived = sequence[case.position - 1 - WINDOW_FLANK : case.position + WINDOW_FLANK]
+    derived = reference_window(sequence, case.position)
     if supplied_window and supplied_window != derived:
         return "existing_sequence_conflict"
     return "resolved"

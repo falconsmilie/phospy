@@ -315,9 +315,11 @@ def expected_fasta_stage_status(
     if sequence[position - 1] != residue:
         return FASTA_STATUS_RESIDUE_MISMATCH
     flank = reference.window.flank
-    if position - flank < 1 or position + flank > len(sequence):
+    if supplied_window is None and (
+        position - flank < 1 or position + flank > len(sequence)
+    ):
         return FASTA_STATUS_INSUFFICIENT_FLANK
-    derived = sequence[position - flank - 1 : position + flank]
+    derived = reference_window(sequence, position, reference.window)
     if supplied_window is None or supplied_window == derived:
         return FASTA_STATUS_RESOLVED
     return FASTA_STATUS_CONFLICT
