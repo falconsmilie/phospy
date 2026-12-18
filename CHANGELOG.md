@@ -21,6 +21,9 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- MaxQuant site-table imports keep the first listed gene name and warn when the
+  matching header's `GN=` value ends the cell and may be truncated. Diagnostics
+  now count how many labels changed from the first listed name.
 - Match multi-gene MaxQuant site-table labels to the selected accession's
   FASTA header when it supplies a listed gene name. Report unconfirmed
   labels that may belong to another protein group member and feed `display_id`.

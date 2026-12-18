@@ -224,9 +224,11 @@ For either site-table identity route, a single distinct gene name supplies
 the gene symbol directly. When a row lists several gene names, the importer
 looks for a UniProt-style entry in `Fasta headers` with the exact selected
 accession, including any isoform suffix. It uses that entry's `GN=` value
-when the symbol also appears in the row's gene names. Otherwise, including
-when the column is absent, it keeps the first listed name. This unconfirmed
-label may belong to another member of the protein group. The dataset builder
+when the symbol appears in the row's gene names and is followed by another
+field or a semicolon separating headers. A `GN=` value at the end of the
+cell may be truncated, even when it matches a listed name. If the column
+is absent or no header confirms a symbol, the importer keeps the first listed
+name. This unconfirmed label may belong to another member of the protein group. The dataset builder
 uses the label in `display_id`, which kinase scoring uses to look up reference
 substrate sequences.
 
@@ -237,6 +239,7 @@ for retained site-table rows.
 | --- | --- |
 | `gene_group_rows_collapsed_to_first_symbol` | All rows with several distinct gene names. The existing key retains this meaning. |
 | `gene_group_rows_selected_from_header` | Multi-gene rows whose matching header supplies a listed name, including when it confirms the first name. |
+| `gene_group_rows_changed_from_first_symbol` | Rows selected from the header whose symbol differs from the first listed name. |
 | `gene_group_rows_unconfirmed` | Multi-gene rows that keep the first name without header confirmation. A warning reports this count when it is positive. |
 
 The localisation output column is `localisation_confidence`. It is numeric and

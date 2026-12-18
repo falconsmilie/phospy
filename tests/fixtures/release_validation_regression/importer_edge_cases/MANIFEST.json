@@ -16,7 +16,7 @@
   "files": [
     {
       "relative_path": "fixture_index.json",
-      "sha256": "228acccd4ee4be9dc2e6162faa0ad38d909cb3514cceecef4b319619e761c8b9"
+      "sha256": "ff3217c36f155a2a77ef93d5bf465e6cbcf3dead9198f1e48b7fcd8faf603011"
     }
   ],
   "evidence_category": "regression"

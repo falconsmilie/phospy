@@ -240,7 +240,10 @@ def test_maxquant_caller_shaped_grouped_multisite_rows_remain_candidates() -> No
     assert "gene_group_rows_unconfirmed" not in adaptation
     assert adaptation["multi_site_rows"] == 1
     assert any("protein-group rows" in warning for warning in result.warnings)
-    assert any("gene-name group rows" in warning for warning in result.warnings)
+    assert any(
+        "gene-name group rows" in warning and "display_id" in warning
+        for warning in result.warnings
+    )
     assert any("multi-site candidates" in warning for warning in result.warnings)
     assert result.quality_report.warnings == result.warnings
 
@@ -275,7 +278,7 @@ def test_maxquant_site_table_selects_gene_for_carried_accession(
     result = import_maxquant_site_table(source)
 
     metadata = result.site_metadata_candidate
-    assert metadata.index.tolist() == ["4184", "709", "42", "43", "44"]
+    assert metadata.index.tolist() == ["4184", "709", "42", "43", "44", "45"]
     assert metadata["protein_accession"].iloc[:2].tolist() == ["Q15424-2", "P49840"]
     assert metadata["gene_symbol"].tolist() == [
         "SAFB",
@@ -283,12 +286,14 @@ def test_maxquant_site_table_selects_gene_for_carried_accession(
         "NIPBL",
         "GENE1",
         "GENE2",
+        "SAFB2",
     ]
     adaptation = _maxquant_adaptation(result)
     assert adaptation["identity_source"] == identity_source
-    assert adaptation["gene_group_rows_collapsed_to_first_symbol"] == 4
+    assert adaptation["gene_group_rows_collapsed_to_first_symbol"] == 5
     assert adaptation["gene_group_rows_selected_from_header"] == 2
-    assert adaptation["gene_group_rows_unconfirmed"] == 2
+    assert adaptation["gene_group_rows_unconfirmed"] == 3
+    assert adaptation["gene_group_rows_changed_from_first_symbol"] == 1
     report = result.quality_report
     maxquant_quality = report.format_specific["maxquant"]
     assert isinstance(maxquant_quality, Mapping)
@@ -297,7 +302,7 @@ def test_maxquant_site_table_selects_gene_for_carried_accession(
         result.warnings
         == report.warnings
         == (
-            "MaxQuant retained the first listed gene symbol for 2 row(s) with "
+            "MaxQuant retained the first listed gene symbol for 3 row(s) with "
             "unconfirmed gene labels. The label may belong to another member of "
             "the protein group and is used in display_id.",
         )
@@ -308,10 +313,10 @@ def test_maxquant_site_table_selects_gene_for_carried_accession(
     "headers",
     [
         "",
-        "sp|Q15424|SAFB_HUMAN Scaffold attachment factor B GN=SAFB",
-        "Q15424-2 Isoform 2 GN=SAFB",
-        "sp|Q15424-2| Isoform 2 GN=SAFB",
-        "sp|Q15424-2|SAFB_HUMAN Isoform 2 XGN=SAFB",
+        "sp|Q15424|SAFB_HUMAN Scaffold attachment factor B GN=SAFB PE=1",
+        "Q15424-2 Isoform 2 GN=SAFB PE=1",
+        "sp|Q15424-2| Isoform 2 GN=SAFB PE=1",
+        "sp|Q15424-2|SAFB_HUMAN Isoform 2 XGN=SAFB PE=1",
         "sp|Q15424-2|SAFB_HUMAN Isoform 2",
     ],
 )
@@ -325,6 +330,25 @@ def test_maxquant_site_table_requires_exact_fasta_accession_and_gene_tag(
     assert _maxquant_adaptation(result)["gene_group_rows_unconfirmed"] == 1
 
 
+@pytest.mark.parametrize("complete", [False, True])
+def test_maxquant_requires_complete_gene_in_final_header(complete: bool) -> None:
+    source = _site_fixture("gene_headers")
+    row = source.loc[source["id"] == "45"].rename(
+        columns={"Fasta headers": "FASTA HEADERS"}
+    )
+    if complete:
+        row["FASTA HEADERS"] += "2 PE=1 SV=1"
+
+    result = import_maxquant_site_table(row)
+
+    assert result.site_metadata_candidate["gene_symbol"].tolist() == ["SAFB2"]
+    adaptation = _maxquant_adaptation(result)
+    assert adaptation["gene_group_rows_selected_from_header"] == int(complete)
+    assert adaptation["gene_group_rows_unconfirmed"] == int(not complete)
+    assert adaptation["gene_group_rows_changed_from_first_symbol"] == 0
+    assert bool(result.warnings) == (not complete)
+
+
 def test_maxquant_site_table_without_fasta_headers_keeps_first_gene() -> None:
     result = import_maxquant_site_table(
         FIXTURES / "phospho_sty_sites_no_gene_headers.txt"
@@ -335,6 +359,7 @@ def test_maxquant_site_table_without_fasta_headers_keeps_first_gene() -> None:
     assert adaptation["gene_group_rows_collapsed_to_first_symbol"] == 1
     assert adaptation["gene_group_rows_selected_from_header"] == 0
     assert adaptation["gene_group_rows_unconfirmed"] == 1
+    assert adaptation["gene_group_rows_changed_from_first_symbol"] == 0
 
 
 def test_maxquant_site_table_warns_only_for_unconfirmed_gene_groups() -> None:

@@ -17,7 +17,7 @@
     },
     {
       "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_gene_headers.txt",
-      "sha256": "09a5273a6a776669a88bff6bbe3a65f1698db6cbd35b264ba899c26baa09c70d"
+      "sha256": "f4654a4285c41aae7433424293f40be48f3538240d02cdf845dae77d23cbef01"
     },
     {
       "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_no_gene_headers.txt",

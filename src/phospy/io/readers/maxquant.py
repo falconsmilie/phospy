@@ -847,15 +847,22 @@ def _adapt_maxquant_source(
     adapted[_ADAPTED_PROTEIN_ID_COLUMN] = protein_values
     gene_symbols = [genes[0] for genes in gene_groups]
     gene_rows_selected_from_header = 0
-    if site_table and gene_group_rows and _FASTA_HEADERS_COLUMN in source.columns:
+    gene_rows_changed_from_first = 0
+    header_column = (
+        find_column(source.columns, _FASTA_HEADERS_COLUMN, importer_label="MaxQuant")
+        if site_table and gene_group_rows
+        else None
+    )
+    if header_column is not None:
         for position, (protein, genes, headers) in enumerate(
-            zip(protein_values, gene_groups, source[_FASTA_HEADERS_COLUMN], strict=True)
+            zip(protein_values, gene_groups, source[header_column], strict=True)
         ):
             if len(genes) > 1:
                 gene = _fasta_header_gene(headers, accession=protein, genes=genes)
                 if gene is not None:
                     gene_symbols[position] = gene
                     gene_rows_selected_from_header += 1
+                    gene_rows_changed_from_first += int(gene != genes[0])
     adapted[_ADAPTED_GENE_SYMBOL_COLUMN] = gene_symbols
     adapted[_ADAPTED_SITE_COLUMN] = site_values
     localisation_values, localisation_diagnostics = (
@@ -936,6 +943,9 @@ def _adapt_maxquant_source(
             gene_rows_selected_from_header
         )
         diagnostics["gene_group_rows_unconfirmed"] = unconfirmed_gene_rows
+        diagnostics["gene_group_rows_changed_from_first_symbol"] = (
+            gene_rows_changed_from_first
+        )
         if unconfirmed_gene_rows:
             warnings.append(
                 f"MaxQuant retained the first listed gene symbol for "
@@ -946,7 +956,7 @@ def _adapt_maxquant_source(
     elif gene_group_rows:
         warnings.append(
             "MaxQuant gene-name group rows were represented by the first listed "
-            "gene symbol for display metadata"
+            "gene symbol, which is used in display_id."
         )
     return adapted, diagnostics, tuple(warnings)
 
@@ -957,12 +967,16 @@ def _fasta_header_gene(
     headers = optional_text(value)
     if headers is None:
         return None
-    for header in headers.split(";"):
+    entries = headers.split(";")
+    for index, header in enumerate(entries):
         header = header.strip()
         prefix = _FASTA_HEADER_PATTERN.match(header)
         if prefix is not None and prefix["accession"] == accession:
             gene = _FASTA_GENE_PATTERN.search(header, prefix.end())
             if gene is not None and gene[1] in genes:
+                # The last field in the cell may be a truncated gene symbol.
+                if index == len(entries) - 1 and gene.end() == len(header):
+                    return None
                 return gene[1]
     return None
 
