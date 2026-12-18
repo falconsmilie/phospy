@@ -93,10 +93,10 @@ def summarise_discordant_rows(entries: list[dict[str, Any]]) -> dict[str, Any]:
             counts[RESPONSE_REJECTED] += 1
         elif RESPONSE_FLAGGED in responses:
             counts[RESPONSE_FLAGGED] += 1
+        elif RESPONSE_UNOBSERVED in responses:
+            counts[RESPONSE_UNOBSERVED] += 1
         elif RESPONSE_KEPT in responses:
             counts[RESPONSE_KEPT] += 1
-        elif entry["reached_the_builder"]:
-            counts["unobserved"] += 1
         else:
             counts["never_passed"] += 1
 
@@ -105,15 +105,16 @@ def summarise_discordant_rows(entries: list[dict[str, Any]]) -> dict[str, Any]:
             "rows the independent comparison found discordant: sequence "
             "disagreement, or a supplied window that differs from the reference "
             "window. Count each row once across build modes. A failure naming the "
-            "site takes precedence, followed by a FASTA flag, then retention "
-            "without a flag. A row passed to the builder with no observed "
-            "response counts as unobserved."
+            "site takes precedence, followed by a FASTA flag. Otherwise, count "
+            "a row as unobserved if any build mode that received it failed to "
+            "report on it, as kept without a flag if every mode that received "
+            "it kept it without a flag, or as never passed if no mode received it."
         ),
         "counting_unit": "staged table row",
         "rows": len(entries),
         "rejected_by_phospy": counts[RESPONSE_REJECTED],
         "kept_and_flagged_only_in_phospy_fasta_diagnostics": counts[RESPONSE_FLAGGED],
-        "phospy_response_unobserved": counts["unobserved"],
+        "phospy_response_unobserved": counts[RESPONSE_UNOBSERVED],
         "found_by_benchmark_only": counts[RESPONSE_KEPT] + counts["never_passed"],
         "found_by_benchmark_only_kept_by_phospy_without_a_flag": counts[RESPONSE_KEPT],
         "found_by_benchmark_only_never_passed_to_the_builder": counts["never_passed"],

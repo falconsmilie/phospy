@@ -368,11 +368,13 @@ build.
 | `not_passed` | The row never reached the builder. |
 
 `detected_by` then lists `benchmark_reference_comparison`, and
-`phospy_rejection` or `phospy_fasta_stage_diagnostics` when they apply. The summary counts each row once across both modes. A named
-rejection takes precedence over a FASTA flag, then retention without a flag.
-If neither mode yields a response for a row passed to the builder, it counts
-toward `phospy_response_unobserved`. The `found_by_benchmark_only` subtotal
-combines rows kept without a flag and rows never passed to the builder.
+`phospy_rejection` or `phospy_fasta_stage_diagnostics` when they apply.
+The summary counts each row once. A named rejection takes precedence over a
+FASTA flag. If neither applies and any build mode that received the row failed
+to report on it, the row counts toward `phospy_response_unobserved`, even if
+the other mode kept it. The `found_by_benchmark_only` subtotal combines rows
+kept without a flag by every mode that received them and rows never passed
+to the builder.
 
 ## 6. Who performs each check
 

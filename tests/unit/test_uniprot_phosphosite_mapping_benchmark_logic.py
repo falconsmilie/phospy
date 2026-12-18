@@ -791,7 +791,9 @@ def test_unknown_phospy_failure_is_reported_as_unclassified() -> None:
         ("other", "named", (1, 0, 0, 0)),
         ("named", "flagged", (1, 0, 0, 0)),
         ("other", "flagged", (0, 1, 0, 0)),
-        ("kept", "other", (0, 0, 0, 1)),
+        ("kept", "other", (0, 0, 1, 0)),
+        ("other", "kept", (0, 0, 1, 0)),
+        ("kept", "kept", (0, 0, 0, 1)),
     ],
 )
 def test_discordant_row_attribution_across_build_modes(
@@ -848,7 +850,9 @@ def test_discordant_row_attribution_across_build_modes(
         },
         "workflow": {
             "builder_outcome": outcomes,
-            "fasta_stage_status": "residue_mismatch",
+            "fasta_stage_status": "residue_mismatch"
+            if with_fasta == "flagged"
+            else None,
         },
     }
 
