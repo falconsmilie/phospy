@@ -16,9 +16,9 @@
       "--expected-reference-manifest",
       "benchmarks/uniprot_phosphosite_mapping/human-reference-manifest.json",
       "--report-path",
-      ".build/uniprot-baseline-replay/a-dataset.json",
+      ".build/uniprot-18/PXD063667/a-dataset.json",
       "--rows-table",
-      ".build/uniprot-baseline-replay/a-dataset.tsv"
+      ".build/uniprot-18/PXD063667/a-dataset.tsv"
     ],
     "environment": {
       "numpy": "2.2.6",
@@ -27,7 +27,7 @@
       "platform": "Windows-11-10.0.26300-SP0",
       "python": "3.12.10"
     },
-    "generated_at_utc": "2026-12-08T20:50:12+00:00",
+    "generated_at_utc": "2026-12-18T13:39:43+00:00",
     "network": "socket creation blocked for the whole run",
     "paths": {
       "expected_reference_manifest": "benchmarks/uniprot_phosphosite_mapping/human-reference-manifest.json",
@@ -35,7 +35,7 @@
       "reference_directory": ".build/uniprot-baseline-replay/stage/reference_human"
     },
     "source": {
-      "git_commit": "c37aa6dce8eea9cc8c7221fab2463920309737aa",
+      "git_commit": "a11bdb9fbce66c6c7e0fbc412bcfa516f72c2e44",
       "working_tree_clean": true
     }
   },
@@ -55,7 +55,7 @@
       },
       {
         "check": "site token form, window alphabet, window centre against the residue, localisation threshold, duplicate site keys, missing window",
-        "observed_through": "a build failure only; the exception class and message identify the check",
+        "observed_through": "the exception class and message identify the failed check. A row is counted as rejected only when the failure names its site",
         "owner": "phospy_builder",
         "reported_in": "workflow.builds.<mode>.failure"
       },
@@ -200,8 +200,10 @@
             "passed_to_builder": 5047,
             "passed_to_importer": 7771,
             "removed_by_importer": {
+              "contaminant_prefix": 0,
               "potential_contaminant": 15,
-              "reverse": 76
+              "reverse": 76,
+              "reverse_prefix": 0
             },
             "rows": 7793,
             "rows_meeting_several_exclusion_reasons": 6
@@ -294,11 +296,15 @@
               },
               "outcome": "import_succeeds",
               "owner": "phospy_importer",
-              "removed_rows_without_a_flag": [],
+              "removed_rows_without_a_flag_or_prefix": [],
               "reported_by_importer": {
                 "flagged_rows": {
                   "potential_contaminant": 17,
                   "reverse": 76
+                },
+                "prefix_derived_rows": {
+                  "potential_contaminant": 0,
+                  "reverse": 0
                 },
                 "rows_dropped": 91,
                 "rows_read": 7771,
@@ -309,14 +315,14 @@
             }
           },
           "unexplained_attrition": {
-            "definition": "rows the importer removed without a reverse or contaminant flag, and rows passed to a successful build that have no site key",
+            "definition": "rows the importer removed without a matching flag or carried accession prefix, and rows passed to a successful build that have no site key",
             "row_ids": [],
             "rows": 0
           }
         },
         "discordant_rows": {
           "counting_unit": "staged table row",
-          "definition": "rows the independent comparison found discordant: sequence disagreement, or a supplied window that differs from the reference window",
+          "definition": "rows the independent comparison found discordant: sequence disagreement, or a supplied window that differs from the reference window. Count each row once across build modes. A failure naming the site takes precedence, followed by a FASTA flag, then retention without a flag. A row passed to the builder with no observed response counts as unobserved.",
           "entries": [
             {
               "benchmark_finding": {
@@ -863,6 +869,7 @@
           "found_by_benchmark_only_kept_by_phospy_without_a_flag": 0,
           "found_by_benchmark_only_never_passed_to_the_builder": 12,
           "kept_and_flagged_only_in_phospy_fasta_diagnostics": 12,
+          "phospy_response_unobserved": 0,
           "rejected_by_phospy": 0,
           "rows": 24
         },
@@ -2559,6 +2566,7 @@
                 "potential_contaminant": 17,
                 "reverse": 76
               },
+              "gene_group_rows_changed_from_first_symbol": 8,
               "gene_group_rows_collapsed_to_first_symbol": 222,
               "gene_group_rows_selected_from_header": 201,
               "gene_group_rows_unconfirmed": 21,
@@ -2572,6 +2580,10 @@
               "multi_site_rows": 0,
               "multi_window_rows": 37,
               "peptide_evidence_rows": 0,
+              "prefix_derived_rows": {
+                "potential_contaminant": 0,
+                "reverse": 0
+              },
               "protein_group_rows": 6283,
               "rows_dropped": 91,
               "rows_read": 7771,
@@ -2657,5 +2669,5 @@
     }
   },
   "scientific_output_digest_scope": "canonical JSON of the complete scientific output, per-row records included",
-  "scientific_output_sha256": "e232270b483222473d9cccf148ecb1640b25c233c917a5c3591b5051a7ddd84c"
+  "scientific_output_sha256": "ddef700d93b008542e7956cf34f9fc5fc6b69789e39a16bb6dc2b6ec1ff0da5c"
 }

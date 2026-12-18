@@ -7,7 +7,7 @@ the reference and fixture of
 [the reference note](reference-and-fixture.md) ("the reference note").
 
 This note describes the benchmark commands, report, counting rules and
-fixture assertions. The published PXD063667 evidence and offline replay
+fixture assertions. The published PXD063667 and PXD066687 evidence and offline replay
 commands are in the baseline guide. [Baseline and rerun guide](baseline-and-rerun-guide.md)
 
 ## 1. What was added
@@ -56,6 +56,7 @@ python benchmarks/measure_uniprot_phosphosite_mapping.py \
 | --- | --- |
 | `--fixture`, `--fixture-dir` | Run the frozen fixture and assert its expectations. The directory defaults to `tests/fixtures/uniprot_phosphosite_mapping`. |
 | `--input`, `--reference-dir` | The staged site table and the reference directory. Required without `--fixture`. |
+| `--intensity-column` | Dataset mode only. Repeat for each exact intensity header in the desired order. Defaults to the eight PXD063667 columns. |
 | `--table-id` | Label for the table in the report. Defaults to `staged_table`. |
 | `--expected-input-sha256` | Stop unless the staged table has this SHA-256. |
 | `--expected-reference-manifest` | Require the complete parsed staged reference manifest to match the given manifest before running the workflow. |
@@ -94,8 +95,8 @@ dataset. For one table it:
 3. Calls `phospy.api.import_maxquant_site_table` with explicit `Protein`,
    `Position`, `Amino acid`, and source `id` mappings.
    The importer validates retained identities and gene names, removes reverse
-   and contaminant hits from flags or carried accession prefixes, and carries the eight explicitly mapped sample
-   intensities, `Sequence window` and `Localization prob` into site candidates.
+   and contaminant hits from flags or carried accession prefixes, and carries the selected intensity
+   columns, `Sequence window` and `Localization prob` into site candidates.
 4. Excludes, when exclusions apply, candidates whose window contains `;` and
    candidates with localisation below 0.75.
 5. Runs `phospy.api.AnalysisReadyDatasetBuilder` twice on the same rows, once without the
@@ -217,7 +218,7 @@ line endings. A blank cell means no value. Columns: `table_id`, `row_id`,
 `value_handling_without_fasta`, `builder_outcome_with_fasta`,
 `value_handling_with_fasta`, `fasta_stage_status`.
 
-For PXD063667 the republished report without per-row records is 106 kB and the
+For PXD063667 the republished report without per-row records is 107 kB and the
 uncompressed per-row table is 2.1 MB. A dataset run omits full per-row
 records by default. The previous full report was 46 MB.
 
@@ -407,9 +408,9 @@ assertion, not as a silent misattribution.
 ## 7. Fixture assertions
 
 `fixture_verification` lists every assertion with its subject and owner. The
-migrated fixture passed all 474 assertions in each baseline replay. The
-benchmark owns 176 assertions, the importer 81, the builder 178 and the
-FASTA stage 39. The independent configuration pins the site-table layout
+migrated fixture passed all 486 assertions in each baseline replay. The
+benchmark owns 180 assertions, the importer 83, the builder 183 and the
+FASTA stage 40. The independent configuration pins the site-table layout
 and public importer route.
 
 | Assertion | Per | Compared with |
@@ -486,28 +487,13 @@ disagreement.
 
 ### Republished baseline verification
 
-PHOSPY-UNIPROT-14 ran the frozen fixture and pinned PXD063667 table twice
-each offline at clean revision `c37aa6dce8eea9cc8c7221fab2463920309737aa`.
-The `constraints/ci.txt` installation used CPython 3.12.10 on Windows 11,
-PhosPy 1.8.1, NumPy 2.2.6, pandas 2.2.3, SciPy 1.15.2 and scikit-learn
-1.6.1. Each pair matched in scientific report objects, complete scientific
-digests and TSV bytes. The independent fixture verifier passed, and both
-fixture runs passed 474 checks across 35 cases. The main fixture table
-produced 27 importer candidates and 24 site keys in each build.
-[Run provenance](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json)
-
-PXD063667 had 7,793 staged rows. Sequence agreement was 4,798, sequence
-disagreement was 24 (16 out of bounds and 8 residue mismatches), 37 were
-ambiguous, 2,843 unresolved and 91 unevaluated. All 4,798 comparable
-windows agreed, and annotation coverage was 3,039 of 4,774. The importer
-emitted 7,680 candidates. Each build retained 5,047 site keys with zero
-unexplained attrition. All prior per-row classifications matched.
-[Baseline results and comparison](baseline-and-rerun-guide.md#changes-from-the-previous-publication)
-
-| Mode | Republished scientific SHA-256 |
-| --- | --- |
-| Frozen fixture | `14ad6b73249b60d7e4cbb7a55831c3b7064bc041acd2c9e8577000b94b1724a3` |
-| PXD063667 | `e232270b483222473d9cccf148ecb1640b25c233c917a5c3591b5051a7ddd84c` |
+PHOSPY-UNIPROT-18 ran the fixture and both staged tables twice offline at
+clean revision `a11bdb9fbce66c6c7e0fbc412bcfa516f72c2e44` with the CI
+constraints on CPython 3.12.10. Each pair matched in scientific objects,
+complete scientific digests and row TSV bytes. Each fixture run passed 486
+checks across 36 cases. Both builder modes produced 5,047 site keys for
+PXD063667 and 5,724 for PXD066687. The guide records the input identities,
+digests and changes since the previous publication. [Baseline and rerun guide](baseline-and-rerun-guide.md#changes-from-the-previous-publication)
 
 ## 9. Unavailable observations and inherited constraints
 
@@ -549,6 +535,6 @@ From the reference and the fixture:
 - A dataset run does not probe excluded rows, so it reports the three
   exclusions as applied, not as individually verified.
 
-The published PXD063667 baseline includes the report and per-row table,
+Each published baseline includes the report and per-row table,
 the exact input checksums and commands for comparing offline runs.
 [Baseline and rerun guide](baseline-and-rerun-guide.md)

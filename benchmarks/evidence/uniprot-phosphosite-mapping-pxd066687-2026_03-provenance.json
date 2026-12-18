@@ -1,24 +1,14 @@
 {
   "baseline_report_path": "benchmarks/evidence/uniprot-phosphosite-mapping-pxd066687-2026_03.json",
-  "benchmark_base_revision": "ad4455a23b69b3a951d42358a6ab1a15212a6ac3",
-  "benchmark_source_file_sha256_lf": {
-    "benchmarks/measure_uniprot_phosphosite_mapping.py": "c6e9835ab3f4db7f5cb4cfac0e5e01158a67ded4002165e42b4fa69976540945",
-    "benchmarks/uniprot_phosphosite_mapping/__init__.py": "555e578a478209682959fc2f3af069ced7d52d635b2dc2cce90c941206aa655a",
-    "benchmarks/uniprot_phosphosite_mapping/comparison.py": "c7b7affd63d19902e54e3e4de6024f966a6ffd9b21c05c0da1ddd96f12392530",
-    "benchmarks/uniprot_phosphosite_mapping/fixture.py": "577fec8271dd75fe0a9325600ad7c522df6fc2c2af1674835dc61a43ac552093",
-    "benchmarks/uniprot_phosphosite_mapping/reference.py": "e744e6059f4082b7b8c7ab52f5825c901aeea4fdcb1c08f86b421dbad5127a81",
-    "benchmarks/uniprot_phosphosite_mapping/report.py": "a30af5e93e078289a118670af707759cc06ed4005f9e125fb3872825d0aa1eb9",
-    "benchmarks/uniprot_phosphosite_mapping/staged_table.py": "bfb49ad09d78e5dcbeb3f30c65b9ae58ca46b671655d37de090bb00f45f02b9f",
-    "benchmarks/uniprot_phosphosite_mapping/summaries.py": "5b69e374c8a801d75a1ec70ee13655c2b50e3610cc8f204abb5439352d9d22ce",
-    "benchmarks/uniprot_phosphosite_mapping/table_run.py": "022136c5fdfbab2b052b4a31ae9b97225f4033426f79466c974fd049e885ae52",
-    "benchmarks/uniprot_phosphosite_mapping/workflow.py": "cefd8806ac9deded1491ce7990fb19eab066997b0574d122595b0921ebcc5a39"
-  },
+  "benchmark_revision": "a11bdb9fbce66c6c7e0fbc412bcfa516f72c2e44",
   "dataset": {
     "accession": "PXD066687",
     "article_doi": "10.1016/j.jprot.2026.105607",
     "checksum_note": "Sizes matched the PRIDE file inventory. Its checksum fields were empty for both inputs. SHA-256 values were computed from the staged files.",
     "doi": "10.6019/PXD066687",
     "file_inventory_url": "https://www.ebi.ac.uk/pride/ws/archive/v3/projects/PXD066687/files",
+    "licence": "CC0",
+    "licence_source_url": "https://www.ebi.ac.uk/pride/ws/archive/v3/projects/PXD066687",
     "organism": "Homo sapiens",
     "processing_software": {
       "name": "MaxQuant",
@@ -58,26 +48,67 @@
     "title": "Molecular mechanisms underlying the antitumoral effects of Angiotensin-(1-7) in the A549 cell line"
   },
   "dataset_per_row_tsv_gzip_path": "benchmarks/evidence/uniprot-phosphosite-mapping-pxd066687-2026_03-rows.tsv.gz",
-  "dataset_per_row_tsv_gzip_sha256": "ba02fc7f1028aba8eca2863bb08997ec3703f738e4abf74c92794ac485375333",
+  "dataset_per_row_tsv_gzip_sha256": "98fe384fe2a937866bf0b17b8a2fb5599e0b7b4564d9870c87b10a6faa804f5c",
+  "dependency_constraints": {
+    "checkout_sha256": "4cd79981038d837af9191b9a3e4546dd4cd444c5f3a55b307f89ae6327f73ef4",
+    "note": "sha256 identifies the committed Git blob bytes. checkout_sha256 identifies the CRLF file consumed by pip on Windows.",
+    "path": "constraints/ci.txt",
+    "sha256": "ea5050fc5e1598626fa9c1283b445b3f5425dc967f05061ab25303ac439732af"
+  },
+  "fixture": {
+    "expected_results_path": "tests/fixtures/uniprot_phosphosite_mapping/expected/expected_results.json",
+    "expected_results_sha256": "8898a9183252db66bbb562b3b114b2d1b9aa82df85130663713a15da0ac0ad1f",
+    "independent_verifier_status": "verified",
+    "manifest_path": "tests/fixtures/uniprot_phosphosite_mapping/MANIFEST.json",
+    "manifest_sha256": "b95a29a37ec22099a4e7c70920cb94e3985d123954c772a97e96c512d233fe79"
+  },
   "offline_reproduction": {
-    "comparison": "Two separate processes with socket creation blocked. Compared the scientific report objects, complete scientific-output digests and raw per-row TSV bytes.",
+    "comparison": "Two independent offline processes per mode matched in scientific objects, scientific digests and raw TSV bytes.",
     "dataset": {
       "per_row_tsv_bytes_identical": true,
       "per_row_tsv_rows": 10680,
-      "per_row_tsv_sha256": "c3288105fef50e8c80b61854833464764ba7613c20f6c4762b0c745b6f69e39c",
+      "per_row_tsv_sha256": "8804fc5349ffa5b12129ebb87514480797852284e39e6573552ef002928a89ef",
       "run_timestamps_utc": [
-        "2026-12-08T21:01:06+00:00",
-        "2026-12-08T21:02:41+00:00"
+        "2026-12-18T13:40:13+00:00",
+        "2026-12-18T13:41:18+00:00"
       ],
       "scientific_output_identical": true,
-      "scientific_output_sha256": "0cb616436360ec48f38538e74617eba0f0d20c87be617754c3c8e0a2dd458a1c"
+      "scientific_output_sha256": "a22f3d5a5a9e726ba46f3e371c93a1bec70d78f878eed3e8d9b2b23b97fc4a96"
+    },
+    "fixture": {
+      "fixture_checks_per_run": 486,
+      "per_row_tsv_bytes_identical": true,
+      "per_row_tsv_rows": 36,
+      "per_row_tsv_sha256": "4fa5700ef854866ebd8f148311ce7f8c2926c2b07011de596cbb745da6f7460b",
+      "run_timestamps_utc": [
+        "2026-12-18T13:39:17+00:00",
+        "2026-12-18T13:40:16+00:00"
+      ],
+      "scientific_output_identical": true,
+      "scientific_output_sha256": "5e6b15cf8e3db8b3d2800372b2fa4a76587dd4d77d73c1fed92a89dd34e218d4"
     }
   },
-  "pxd063667_configuration_regression_check": {
-    "comparison": "Scientific report object, complete scientific-output digest and the decompressed row TSV all matched the published PXD063667 evidence.",
-    "per_row_tsv_sha256": "69e138960b6b11ff889d346f8ca65390c45966cce1d0f9ee901639ee2a85d5bf",
-    "published_report_path": "benchmarks/evidence/uniprot-phosphosite-mapping-pxd063667-2026_03.json",
-    "scientific_output_sha256": "e232270b483222473d9cccf148ecb1640b25c233c917a5c3591b5051a7ddd84c"
+  "previous_baseline_comparison": {
+    "differences_by_ticket": {
+      "PHOSPY-MAXQUANT-06": "Counts prefix-derived removals and reconciles them with source flags. Adds fixture main row 30, the reference absence declaration and updated expectations. In PXD066687 alone, removes reverse-prefixed row 7035, allowing both builds to succeed.",
+      "PHOSPY-MAXQUANT-08": "Reports gene_group_rows_changed_from_first_symbol. The fixture tables report zero, PXD063667 reports eight and PXD066687 reports 22.",
+      "PHOSPY-UNIPROT-16": "Credits a rejection only to a site named by the failure and records unobserved responses separately. The earlier failed PXD066687 batch had incorrectly credited 17 unrelated discordant rows.",
+      "PHOSPY-UNIPROT-17": "Requires a distinct external pin for verified status. Both dataset runs used the repository pin and passed.",
+      "PHOSPY-UNIPROT-18": "Replaces run and publication metadata with the shared clean revision, constrained environment, verified inputs and repeat-run results. Aligns the installed-distribution probe with the 67 ordinary API exports already approved in ADR-0056."
+    },
+    "matched_dataset_rows": 10680,
+    "previous_digests": {
+      "dataset": {
+        "per_row_tsv_sha256": "c3288105fef50e8c80b61854833464764ba7613c20f6c4762b0c745b6f69e39c",
+        "scientific_output_sha256": "0cb616436360ec48f38538e74617eba0f0d20c87be617754c3c8e0a2dd458a1c"
+      },
+      "fixture": {
+        "per_row_tsv_sha256": "cb20a6a678b66a0b8561a9aaeb79ecdd2e367abebec09cfaaf1c5b1d75c59fff",
+        "scientific_output_sha256": "14ad6b73249b60d7e4cbb7a55831c3b7064bc041acd2c9e8577000b94b1724a3"
+      }
+    },
+    "publication_commit": "a47e39ae9747984e88f898892ec7f3b0094947a3",
+    "staged_summary_identical": true
   },
   "reference": {
     "prepared_files_verified": [
@@ -86,26 +117,27 @@
     ],
     "prepared_manifest_path": "benchmarks/uniprot_phosphosite_mapping/human-reference-manifest.json",
     "prepared_manifest_sha256": "2af041a58cec211361000660e410e6696e75802e137b85389ca70217fa01d233",
-    "prepared_manifest_verification": "Both runs passed --expected-reference-manifest against the repository pin. The staged manifest matched the pin byte for byte.",
+    "prepared_manifest_verification": "The --check-only --expect-manifest command returned reference_status=verified. The staged manifest matched the complete repository pin and all four prepared files matched their recorded sizes and SHA-256 digests.",
     "release_descriptor_path": "benchmarks/uniprot_phosphosite_mapping/uniprot-release-2026_03.json"
   },
-  "run_metadata_note": "Runs used the working-tree benchmark configuration changes for PHOSPY-UNIPROT-13. Report paths are relative to the repository root. The source checksums use LF line endings.",
+  "run_metadata_note": "The report expresses paths relative to the clean checkout. The editable install used constraints/ci.txt and a local wheelhouse.",
   "runtime_dependency_versions": {
-    "joblib": "1.6.0",
-    "numpy": "2.5.4",
-    "pandas": "3.1.1",
+    "joblib": "1.5.3",
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
     "python-dateutil": "4.0.0",
-    "scikit-learn": "1.9.1",
-    "scipy": "1.18.1",
+    "pytz": "2026.6",
+    "scikit-learn": "1.6.1",
+    "scipy": "1.15.2",
     "threadpoolctl": "3.8.0",
     "tzdata": "2026.6"
   },
   "runtime_environment": {
-    "numpy": "2.5.4",
-    "pandas": "3.1.1",
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
     "phospy": "1.8.1",
     "platform": "Windows-11-10.0.26300-SP0",
     "python": "3.12.10"
   },
-  "working_tree_clean": false
+  "working_tree_clean": true
 }

@@ -4,9 +4,9 @@
 
 The baseline uses the MaxQuant 2.6.7.0 site table from the human Ramos SILAC
 experiment PXD063667 (DOI `10.6019/PXD063667`). The reference is the whole
-human subset of UniProtKB/Swiss-Prot 2026_03 (taxon 9606). PHOSPY-UNIPROT-14
-republished the baseline on 2026-12-08 with PhosPy 1.8.1 from a clean checkout
-of `c37aa6dce8eea9cc8c7221fab2463920309737aa`. [PRIDE project](https://www.ebi.ac.uk/pride/archive/projects/PXD063667) · [UniProt release descriptor](uniprot-release-2026_03.json) · [Prepared reference manifest](human-reference-manifest.json)
+human subset of UniProtKB/Swiss-Prot 2026_03 (taxon 9606). Both baselines were
+republished on 2026-12-18 with PhosPy 1.8.1 from clean revision
+`a11bdb9fbce66c6c7e0fbc412bcfa516f72c2e44`. [PRIDE project](https://www.ebi.ac.uk/pride/archive/projects/PXD063667) · [UniProt release descriptor](uniprot-release-2026_03.json) · [Prepared reference manifest](human-reference-manifest.json)
 
 - The report records the configuration, comparisons, attrition and digests. [Baseline JSON](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03.json)
 - The compressed TSV records one classification per staged row, including excluded rows. [Per-row classifications](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-rows.tsv.gz)
@@ -129,12 +129,29 @@ cover site identity and sequence context.
 
 ### Changes from the previous publication
 
-The comparison used PHOSPY-UNIPROT-08 evidence from `b66acbf83a0462414f4e4287241e131f44daa54a`.
+PHOSPY-UNIPROT-18 compared both datasets and the fixture with the evidence at
+`a47e39ae`. Both staged summaries matched, including every sequence, window
+and annotation denominator. The PXD063667 row TSV matched byte for byte.
+
+| Ticket | Observed difference |
+| --- | --- |
+| PHOSPY-MAXQUANT-06 | Adds prefix counts, removal warnings and flag-or-prefix reconciliation. The fixture adds reverse-prefixed main row 30, an absent-accession declaration and 12 checks. Every previous fixture row retained its TSV fields. In PXD066687 the importer removes one additional row, 7035. Its removal changes the candidate population, build outcomes, lineage, preservation and FASTA diagnostics. |
+| PHOSPY-MAXQUANT-08 | The new count of gene labels changed from the first listed symbol is 8 for PXD063667, 22 for PXD066687 and zero for every fixture table. |
+| PHOSPY-UNIPROT-16 | Updates rejection attribution and counts unobserved responses. The previous PXD066687 report credited a batch failure on row 7035 as a rejection of 17 other rows. The new builds retain all 17 and flag them in FASTA diagnostics. |
+| PHOSPY-UNIPROT-17 | Both dataset runs passed the distinct external manifest check. PHOSPY-UNIPROT-11 introduced the unpinned status `self_consistent`. |
+| PHOSPY-UNIPROT-18 | Records the common clean revision, constrained dependencies, verified input identities, licence and repeat runs. Updates the installed-distribution probe to the 67 stable exports approved in ADR-0056. |
+
+PHOSPY-UNIPROT-15 repaired tests. PHOSPY-MAXQUANT-07 and -09 had no observed
+effect on these explicit site-table mappings and their selected intensity columns.
+
+### Earlier PXD063667 publications
+
+PHOSPY-UNIPROT-14 used PHOSPY-UNIPROT-08 evidence from `b66acbf83a0462414f4e4287241e131f44daa54a`.
 All 7,793 source row IDs matched in order, and every pre-existing TSV field
 matched for each row. Adding the composition field to the previous full
 row records reproduced the new complete row-record digest. All staged-row
 counts and denominators above were confirmed, as were the importer and
-builder attrition totals and FASTA diagnostics. [Comparison provenance](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json)
+builder attrition totals and FASTA diagnostics.
 
 | Ticket | Observed difference |
 | --- | --- |
@@ -187,7 +204,6 @@ diagnostics and the window classifications are covered by the scientific
 digest. Full reference manifest verification confirmed the same input
 identities in both publications. The frozen fixture pins the site-table
 layout and public importer route in its independent expected configuration.
-[Comparison provenance](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json)
 
 ## Stage and verify PXD063667 and the pinned reference
 
@@ -382,17 +398,24 @@ compare_uniprot_runs "$uniprot_out" "$uniprot_baseline"
 ~~~
 
 The published pairs matched in their complete scientific digests, report
-objects and per-row TSV bytes. Both fixture runs passed 474 assertions
-across 35 cases in five tables. The benchmark found all six corrupted fixture
+objects and per-row TSV bytes. Both fixture runs passed 486 assertions
+across 36 cases in five tables. The benchmark found all six corrupted fixture
 inputs. PhosPy rejected one and flagged the other five in FASTA diagnostics.
 Both dataset runs reproduced the totals above and all 7,793 row
 classifications. The comparison command matched the published report and
 decompressed TSV. [Repeat-run provenance](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json)
 
-| Mode | Previous scientific SHA-256 | Republished scientific SHA-256 | Republished uncompressed row TSV SHA-256 |
+At the recorded revision, the full unit and architecture suites passed 6,101
+tests with four skipped. The release suite passed 363 with one skipped.
+
+| Mode | Artifact | SHA-256 at `a47e39ae` | SHA-256 at `a11bdb9f` |
 | --- | --- | --- | --- |
-| Frozen fixture | `1feb3afc7f27801eab75a97a13fb047fb0739c19c9fff184d404f8b659b8606c` | `14ad6b73249b60d7e4cbb7a55831c3b7064bc041acd2c9e8577000b94b1724a3` | `cb20a6a678b66a0b8561a9aaeb79ecdd2e367abebec09cfaaf1c5b1d75c59fff` |
-| PXD063667 | `bfbb916e9947c99505b96d49a4b3ed6be5f78ccd056dc1c437816ed82e35054f` | `e232270b483222473d9cccf148ecb1640b25c233c917a5c3591b5051a7ddd84c` | `69e138960b6b11ff889d346f8ca65390c45966cce1d0f9ee901639ee2a85d5bf` |
+| Frozen fixture | Scientific output | `14ad6b73249b60d7e4cbb7a55831c3b7064bc041acd2c9e8577000b94b1724a3` | `5e6b15cf8e3db8b3d2800372b2fa4a76587dd4d77d73c1fed92a89dd34e218d4` |
+| Frozen fixture | Uncompressed row TSV | `cb20a6a678b66a0b8561a9aaeb79ecdd2e367abebec09cfaaf1c5b1d75c59fff` | `4fa5700ef854866ebd8f148311ce7f8c2926c2b07011de596cbb745da6f7460b` |
+| PXD063667 | Scientific output | `e232270b483222473d9cccf148ecb1640b25c233c917a5c3591b5051a7ddd84c` | `ddef700d93b008542e7956cf34f9fc5fc6b69789e39a16bb6dc2b6ec1ff0da5c` |
+| PXD063667 | Uncompressed row TSV | `69e138960b6b11ff889d346f8ca65390c45966cce1d0f9ee901639ee2a85d5bf` | `69e138960b6b11ff889d346f8ca65390c45966cce1d0f9ee901639ee2a85d5bf` |
+| PXD066687 | Scientific output | `0cb616436360ec48f38538e74617eba0f0d20c87be617754c3c8e0a2dd458a1c` | `a22f3d5a5a9e726ba46f3e371c93a1bec70d78f878eed3e8d9b2b23b97fc4a96` |
+| PXD066687 | Uncompressed row TSV | `c3288105fef50e8c80b61854833464764ba7613c20f6c4762b0c745b6f69e39c` | `8804fc5349ffa5b12129ebb87514480797852284e39e6573552ef002928a89ef` |
 
 ## PXD066687 reviewed-only baseline
 
@@ -437,13 +460,14 @@ printf '%s  %s\n' "$site_sha" "$pxd066687_stage/PhosphoSTY-Sites_hours.txt" \
 
 Use the prepared reference and repository manifest from the staging section
 above. The benchmark uses scalar `Protein` and `Position` and the same
-site-table identity and flag mappings as PXD063667. It takes all four corrected
-iTRAQ reporter channels in the first exported replicate and suffix group
-(`Rep 1 horas___1`) as a fixed set of per-sample intensity columns for the
-importer and builder. The selection follows header order and was made before
-reviewing mapping outcomes. The run makes no quantitative or treatment
-comparison. The two recorded runs used the benchmark code from
-PHOSPY-UNIPROT-13 and the environment recorded in the provenance.
+site-table identity and flag mappings as PXD063667. The four selected columns are the multiplicity-1
+corrected iTRAQ reporter channels
+of one mixture (`Reporter intensity corrected <1..4> Rep 1 horas___1`).
+Every reporter intensity column in this export has a multiplicity suffix
+(`___<k>`). Of 10,680 staged rows, 5,968 (55.9%) are zero in all four
+selected channels. The selection followed header order and preceded review
+of mapping outcomes. The importer and builder carry these values through the
+mapping workflow. The benchmark makes no quantitative comparison.
 
 ~~~bash
 for run in a b; do
@@ -462,29 +486,25 @@ done
 compare_uniprot_runs "$pxd066687_out" "$pxd066687_baseline" dataset
 ~~~
 
-Both offline runs reproduced the scientific SHA-256
-`0cb616436360ec48f38538e74617eba0f0d20c87be617754c3c8e0a2dd458a1c`
-and the same 10,680-row TSV with SHA-256
-`c3288105fef50e8c80b61854833464764ba7613c20f6c4762b0c745b6f69e39c`.
-The PXD063667 replay with the benchmark configuration refactor reproduced its
-published scientific output and TSV byte for byte.
+Both offline runs matched the published scientific object, digest and decompressed
+10,680-row TSV. The digest table above records both publications.
 
 ### Results and attrition
 
 Each staged row represents one modified residue in a protein group and has a
 unique MaxQuant `id`. Each importer candidate comes from one staged row.
 
-| Metric | Staged rows | Importer candidate rows |
-| --- | ---: | ---: |
-| Rows compared / total | 10,529 / 10,680 | 10,481 / 10,481 |
-| Sequence-evaluable / compared | 10,452 / 10,529 | 10,443 / 10,481 |
-| Exact sequence agreement / evaluable | 10,434 / 10,452 | 10,425 / 10,443 |
-| Residue mismatch / evaluable | 18 / 10,452 | 18 / 10,443 |
-| Ambiguous / compared | 37 / 10,529 | 37 / 10,481 |
-| Unresolved / compared | 40 / 10,529 | 1 / 10,481 |
-| Exact window agreement / window-comparable | 10,428 / 10,434 | 10,419 / 10,425 |
-| Qualifying annotation / annotation-comparable | 5,491 / 10,428 | 5,491 / 10,419 |
-| Unknown phosphorylation status / annotation-comparable | 4,937 / 10,428 | 4,928 / 10,419 |
+| Metric | Staged rows | Importer candidate rows | Site keys in each build |
+| --- | ---: | ---: | ---: |
+| Rows compared / total | 10,529 / 10,680 | 10,480 / 10,480 | 5,724 / 5,724 |
+| Sequence-evaluable / compared | 10,452 / 10,529 | 10,443 / 10,480 | 5,724 / 5,724 |
+| Exact sequence agreement / evaluable | 10,434 / 10,452 | 10,425 / 10,443 | 5,711 / 5,724 |
+| Residue mismatch / evaluable | 18 / 10,452 | 18 / 10,443 | 13 / 5,724 |
+| Ambiguous / compared | 37 / 10,529 | 37 / 10,480 | 0 / 5,724 |
+| Unresolved / compared | 40 / 10,529 | 0 / 10,480 | 0 / 5,724 |
+| Exact window agreement / window-comparable | 10,428 / 10,434 | 10,419 / 10,425 | 5,707 / 5,711 |
+| Qualifying annotation / annotation-comparable | 5,491 / 10,428 | 5,491 / 10,419 | 4,093 / 5,707 |
+| Unknown phosphorylation status / annotation-comparable | 4,937 / 10,428 | 4,928 / 10,419 | 1,614 / 5,707 |
 
 Of the 10,529 compared staged rows, 10,489 carried a canonical accession.
 The benchmark classifies 37 of those as ambiguous because they had multiple
@@ -500,15 +520,20 @@ annotation leaves the phosphorylation status unknown in the reference.
 | Step | Count and counting unit | Accounting |
 | --- | --- | --- |
 | Passed to importer | 10,632 / 10,680 staged rows | The benchmark excluded 48 unflagged rows with blank gene names, comprising 39 unresolved rows and nine sequence-agreement rows. |
-| Retained by importer | 10,481 / 10,632 handed-off staged rows | PhosPy removed 104 reverse and 47 contaminant rows, with zero overlap. These are the 151 staged rows excluded from comparison. |
-| Passed to builder | 5,725 / 10,481 candidate rows | The benchmark excluded 4,756 distinct candidates. Of 10,481 candidates, 4,727 fell below 0.75 localisation and 37 had multiple windows, with 8 in both groups. |
-| Accepted by each builder mode | 0 / 5,725 handed-off candidate rows | Both builds rejected the batch. Built-site and FASTA comparison metrics are unavailable. |
+| Retained by importer | 10,480 / 10,632 handed-off staged rows | PhosPy removed 104 reverse-flagged rows, 47 contaminant-flagged rows and one additional row with a reverse-prefixed accession. |
+| Passed to builder | 5,724 / 10,480 candidate rows | Of 4,756 distinct exclusions, 4,727 had localisation below 0.75 and 37 had multiple windows, with 8 in both groups. |
+| Accepted by each builder mode | 5,724 / 5,724 handed-off rows | Each row mapped to one site key with zero unexplained attrition. |
 
-Both builders reported `DatasetValidationError` on source row `7035`.
-It carries `REV__H3BV60` at S72 without either source flag, and its
-supplied window is centred on `W`. The importer retained this row under
-the configured source flag policy. The benchmark preserved it and
-recorded the full-batch rejection in both modes.
+Relative to `a47e39ae`, only source row `7035` changed importer outcome.
+Its carried accession `REV__H3BV60` triggers the reverse policy even though
+both source flags are blank. Previously its S72 window centred on W caused
+both builds to fail. The other 5,724 handed-off rows now have observed build
+outcomes, value handling and FASTA diagnostics in the row TSV.
+
+Of 24 staged discordances, seven never reached the builder. Both builds
+retained the other 17. FASTA diagnostics flagged 13 residue mismatches and
+four window conflicts. PhosPy rejected zero discordant rows and the number
+with an unobserved builder response was zero.
 
 ### Staged-row comparison
 

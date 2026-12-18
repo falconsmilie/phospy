@@ -1,6 +1,6 @@
 {
   "baseline_report_path": "benchmarks/evidence/uniprot-phosphosite-mapping-pxd063667-2026_03.json",
-  "benchmark_revision": "c37aa6dce8eea9cc8c7221fab2463920309737aa",
+  "benchmark_revision": "a11bdb9fbce66c6c7e0fbc412bcfa516f72c2e44",
   "dataset": {
     "accession": "PXD063667",
     "article_doi": "10.1038/s44318-026-00781-5",
@@ -53,73 +53,69 @@
     "title": "Microtubule anchoring and coupling of CD20 to the RhoA/Rock1 pathway (PKCdelta KO SILAC phosphoproteomics)"
   },
   "dataset_per_row_tsv_gzip_path": "benchmarks/evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-rows.tsv.gz",
+  "dataset_per_row_tsv_gzip_sha256": "c17e13dabf2bf7fb07ea3053831717083d338cd4f88f21c444daae81107c2f0c",
   "dependency_constraints": {
+    "checkout_sha256": "4cd79981038d837af9191b9a3e4546dd4cd444c5f3a55b307f89ae6327f73ef4",
+    "note": "sha256 identifies the committed Git blob bytes. checkout_sha256 identifies the CRLF file consumed by pip on Windows.",
     "path": "constraints/ci.txt",
-    "sha256": "4cd79981038d837af9191b9a3e4546dd4cd444c5f3a55b307f89ae6327f73ef4"
+    "sha256": "ea5050fc5e1598626fa9c1283b445b3f5425dc967f05061ab25303ac439732af"
   },
   "fixture": {
     "expected_results_path": "tests/fixtures/uniprot_phosphosite_mapping/expected/expected_results.json",
-    "expected_results_sha256": "67cb3696ac38e443df9857c9aaa2ec0ce8e2c81479bdfed502a7f74c797b43e5",
+    "expected_results_sha256": "8898a9183252db66bbb562b3b114b2d1b9aa82df85130663713a15da0ac0ad1f",
     "independent_verifier_status": "verified",
     "manifest_path": "tests/fixtures/uniprot_phosphosite_mapping/MANIFEST.json",
-    "manifest_sha256": "a59c0627d4387cb107aeb056020288f4b2406d9a5d634223fef97d947c463164"
+    "manifest_sha256": "b95a29a37ec22099a4e7c70920cb94e3985d123954c772a97e96c512d233fe79"
   },
   "offline_reproduction": {
-    "comparison": "Two separate offline processes per mode. Compared scientific_output objects, complete scientific-output digests and raw per-row TSV bytes. Run metadata was excluded.",
+    "comparison": "Two independent offline processes per mode matched in scientific objects, scientific digests and raw TSV bytes.",
     "dataset": {
       "per_row_tsv_bytes_identical": true,
       "per_row_tsv_rows": 7793,
       "per_row_tsv_sha256": "69e138960b6b11ff889d346f8ca65390c45966cce1d0f9ee901639ee2a85d5bf",
       "run_timestamps_utc": [
-        "2026-12-08T20:50:12+00:00",
-        "2026-12-08T20:50:57+00:00"
+        "2026-12-18T13:39:43+00:00",
+        "2026-12-18T13:40:48+00:00"
       ],
       "scientific_output_identical": true,
-      "scientific_output_sha256": "e232270b483222473d9cccf148ecb1640b25c233c917a5c3591b5051a7ddd84c"
+      "scientific_output_sha256": "ddef700d93b008542e7956cf34f9fc5fc6b69789e39a16bb6dc2b6ec1ff0da5c"
     },
     "fixture": {
-      "fixture_checks_per_run": 474,
+      "fixture_checks_per_run": 486,
       "per_row_tsv_bytes_identical": true,
-      "per_row_tsv_rows": 35,
-      "per_row_tsv_sha256": "cb20a6a678b66a0b8561a9aaeb79ecdd2e367abebec09cfaaf1c5b1d75c59fff",
+      "per_row_tsv_rows": 36,
+      "per_row_tsv_sha256": "4fa5700ef854866ebd8f148311ce7f8c2926c2b07011de596cbb745da6f7460b",
       "run_timestamps_utc": [
-        "2026-12-08T20:49:30+00:00",
-        "2026-12-08T20:50:16+00:00"
+        "2026-12-18T13:39:17+00:00",
+        "2026-12-18T13:40:16+00:00"
       ],
       "scientific_output_identical": true,
-      "scientific_output_sha256": "14ad6b73249b60d7e4cbb7a55831c3b7064bc041acd2c9e8577000b94b1724a3"
+      "scientific_output_sha256": "5e6b15cf8e3db8b3d2800372b2fa4a76587dd4d77d73c1fed92a89dd34e218d4"
     }
   },
   "previous_baseline_comparison": {
-    "comparison": "Matched all 7,793 source row IDs. The multi-window rule changed 13 staged rows and the same 13 importer candidates. Both builds, attrition, and all exact sequence, window and annotation metrics agreed with the original publication.",
-    "original_benchmark_revision": "0c9ce2665e6964c1b8c412200070fe9b0dffc0fb",
-    "original_full_output_reproduced": true,
-    "original_per_row_tsv_sha256": "61a6d0d69538f5de79466f246a9071f4ed3d51466e1006072789ee417342eccc",
-    "original_publication_commit": "e7ccf4d186cbe5f0b2fe45accdd0aa7c854ecf37",
-    "original_scientific_output_sha256": "c05c0e966e700c756a9946ab76af3a772877439dffa674ece046ce06f25e2a36",
-    "reclassified_source_row_ids": [
-      "396",
-      "397",
-      "1028",
-      "1031",
-      "1108",
-      "1109",
-      "1282",
-      "1283",
-      "2063",
-      "6778",
-      "6936",
-      "7073",
-      "7760"
-    ],
-    "rows_reclassified_from_unresolved_to_ambiguous": 13
+    "differences_by_ticket": {
+      "PHOSPY-MAXQUANT-06": "Counts prefix-derived removals and reconciles them with source flags. Adds fixture main row 30, the reference absence declaration and updated expectations. In PXD066687 alone, removes reverse-prefixed row 7035, allowing both builds to succeed.",
+      "PHOSPY-MAXQUANT-08": "Reports gene_group_rows_changed_from_first_symbol. The fixture tables report zero, PXD063667 reports eight and PXD066687 reports 22.",
+      "PHOSPY-UNIPROT-16": "Credits a rejection only to a site named by the failure and records unobserved responses separately. The earlier failed PXD066687 batch had incorrectly credited 17 unrelated discordant rows.",
+      "PHOSPY-UNIPROT-17": "Requires a distinct external pin for verified status. Both dataset runs used the repository pin and passed.",
+      "PHOSPY-UNIPROT-18": "Replaces run and publication metadata with the shared clean revision, constrained environment, verified inputs and repeat-run results. Aligns the installed-distribution probe with the 67 ordinary API exports already approved in ADR-0056."
+    },
+    "matched_dataset_rows": 7793,
+    "previous_digests": {
+      "dataset": {
+        "per_row_tsv_sha256": "69e138960b6b11ff889d346f8ca65390c45966cce1d0f9ee901639ee2a85d5bf",
+        "scientific_output_sha256": "e232270b483222473d9cccf148ecb1640b25c233c917a5c3591b5051a7ddd84c"
+      },
+      "fixture": {
+        "per_row_tsv_sha256": "cb20a6a678b66a0b8561a9aaeb79ecdd2e367abebec09cfaaf1c5b1d75c59fff",
+        "scientific_output_sha256": "14ad6b73249b60d7e4cbb7a55831c3b7064bc041acd2c9e8577000b94b1724a3"
+      }
+    },
+    "publication_commit": "a47e39ae9747984e88f898892ec7f3b0094947a3",
+    "staged_summary_identical": true
   },
   "reference": {
-    "archive_and_members_verified_for_original_baseline": [
-      "size_bytes",
-      "md5",
-      "sha256"
-    ],
     "prepared_files_verified": [
       "size_bytes",
       "sha256"
@@ -129,51 +125,7 @@
     "prepared_manifest_verification": "The --check-only --expect-manifest command returned reference_status=verified. The staged manifest matched the complete repository pin and all four prepared files matched their recorded sizes and SHA-256 digests.",
     "release_descriptor_path": "benchmarks/uniprot_phosphosite_mapping/uniprot-release-2026_03.json"
   },
-  "review_baseline_comparison": {
-    "complete_dataset_row_records_comparison": "The previous full records matched the published digest. Adding shared_group.composition from the new TSV reproduced the new full row-record and complete scientific-output digests.",
-    "differences_by_ticket": {
-      "PHOSPY-MAXQUANT-04": "Adds header-selected and unconfirmed gene-label counters and replaces the generic first-symbol warning. Dataset counts are 201 selected and 21 unconfirmed. The main fixture table has zero selected and one unconfirmed, with zeros for both counters on the other tables.",
-      "PHOSPY-MAXQUANT-05": "The explicit scalar site-table route, localisation diagnostics and benchmark outcomes matched the previous evidence.",
-      "PHOSPY-UNIPROT-09": "Adds the group_composition TSV column, the shared_group.composition row field, per-population composition breakdowns, conventions and check attribution in both modes. The fixture expectations and fixture manifest identities also changed.",
-      "PHOSPY-UNIPROT-10": "Updates the human reference manifest and phospho_annotations.tsv identity and record count. The annotation table gained seven qualifying rows, for 41,520 total and 31,132 qualifying rows. No staged row matched an added coordinate. The fixture reference manifest and its pin in the fixture manifest changed; fixture reference data files matched.",
-      "PHOSPY-UNIPROT-11": "Adds the explicit reference_status=verified result for the pinned reference check used in this replay.",
-      "PHOSPY-UNIPROT-14": "Records the clean benchmark revision, CI-constrained runtime, replay commands and timestamps, input verification and the new artifact digests."
-    },
-    "matched_dataset_rows": 7793,
-    "previous_benchmark_revision": "a41864afea860d2e32283c44166eb7222b70b6c5",
-    "previous_dataset_tsv_fields_equal_for_all_rows": true,
-    "previous_digests": {
-      "dataset": {
-        "per_row_tsv_sha256": "ada41cccd31e8f77c19357720d4eaa4ab5a1354ec9072c91fa204ab1fb5c119c",
-        "scientific_output_sha256": "bfbb916e9947c99505b96d49a4b3ed6be5f78ccd056dc1c437816ed82e35054f"
-      },
-      "fixture": {
-        "per_row_tsv_sha256": "25415cf163004f1eeb3cc91c17cc03055fe483e31eb7a905c63685320da82aff",
-        "scientific_output_sha256": "1feb3afc7f27801eab75a97a13fb047fb0739c19c9fff184d404f8b659b8606c"
-      }
-    },
-    "previous_prepared_manifest_sha256": "f85d0525bde3ce4e4d67b9d54c40c916e25f2175e829a339c4f87200877a3442",
-    "previous_publication_commit": "b66acbf83a0462414f4e4287241e131f44daa54a",
-    "staged_counts": {
-      "ambiguous": 37,
-      "annotation_coverage": {
-        "denominator": 4774,
-        "numerator": 3039
-      },
-      "not_evaluated": 91,
-      "position_out_of_bounds": 16,
-      "residue_mismatch": 8,
-      "rows": 7793,
-      "sequence_agreement": 4798,
-      "sequence_disagreement": 24,
-      "unresolved": 2843,
-      "window_agreement": {
-        "denominator": 4798,
-        "numerator": 4798
-      }
-    }
-  },
-  "run_metadata_note": "The report records repository-relative command arguments and paths. Both modes ran from a separate clean checkout of the recorded revision in an isolated environment installed offline from a local wheelhouse using the CI runtime and build constraints.",
+  "run_metadata_note": "The report expresses paths relative to the clean checkout. The editable install used constraints/ci.txt and a local wheelhouse.",
   "runtime_dependency_versions": {
     "joblib": "1.5.3",
     "numpy": "2.2.6",

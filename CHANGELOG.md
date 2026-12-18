@@ -15,8 +15,11 @@ All notable changes to this project are documented here.
   removal in diagnostics, the quality report and a warning. The default
   remains `"error"`.
 - Added `benchmarks/measure_uniprot_phosphosite_mapping.py` for the offline
-  UniProtKB phosphosite mapping benchmark and published the corrected PXD063667
-  baseline against UniProtKB/Swiss-Prot 2026_03.
+  UniProtKB phosphosite mapping benchmark and republished the PXD063667 and
+  PXD066687 baselines against UniProtKB/Swiss-Prot 2026_03 at one clean,
+  CI-constrained revision. Reference checks report `self_consistent` when
+  checked against the staged manifest alone and `verified` after a match
+  with a distinct external pin.
   [Baseline and rerun guide](benchmarks/uniprot_phosphosite_mapping/baseline-and-rerun-guide.md)
 
 ### Fixed
