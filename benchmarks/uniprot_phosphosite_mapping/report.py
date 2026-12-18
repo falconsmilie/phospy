@@ -166,7 +166,7 @@ def dataset_scientific_output(
 ) -> dict[str, Any]:
     """Run one staged table with the benchmark-owned exclusions."""
 
-    table = read_staged_table(input_path)
+    table = read_staged_table(input_path, intensity_columns=intensity_columns)
     run = run_table(
         table,
         table_id=table_id,

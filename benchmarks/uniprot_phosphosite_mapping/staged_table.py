@@ -9,6 +9,7 @@ windows are observable only here: the importer reduces them.
 from __future__ import annotations
 
 import csv
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -145,7 +146,9 @@ class StagedRow:
         }
 
 
-def read_staged_table(path: Path) -> pd.DataFrame:
+def read_staged_table(
+    path: Path, *, intensity_columns: Sequence[str] = ()
+) -> pd.DataFrame:
     """Read the table as text. Nothing is converted, dropped or inferred."""
 
     if not path.is_file():
@@ -159,7 +162,8 @@ def read_staged_table(path: Path) -> pd.DataFrame:
         quoting=csv.QUOTE_NONE,
         encoding="utf-8-sig",
     )
-    missing = [column for column in BENCHMARK_COLUMNS if column not in table.columns]
+    required = (*BENCHMARK_COLUMNS, *intensity_columns)
+    missing = [column for column in required if column not in table.columns]
     if missing:
         raise BenchmarkInputError(
             "staged input table lacks the columns " + ", ".join(missing)

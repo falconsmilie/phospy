@@ -15,6 +15,7 @@ from typing import Any
 
 import pytest
 
+from benchmarks.measure_uniprot_phosphosite_mapping import main as benchmark_main
 from benchmarks.uniprot_phosphosite_mapping.comparison import (
     SiteComparison,
     SiteObservation,
@@ -37,6 +38,7 @@ from benchmarks.uniprot_phosphosite_mapping.report import (
     per_row_table,
 )
 from benchmarks.uniprot_phosphosite_mapping.staged_table import (
+    PXD063667_INTENSITY_COLUMNS,
     BenchmarkInputError,
     GroupComposition,
     parse_staged_rows,
@@ -54,7 +56,6 @@ from benchmarks.uniprot_phosphosite_mapping.table_run import (
     run_table,
 )
 from benchmarks.uniprot_phosphosite_mapping.workflow import (
-    INTENSITY_COLUMNS,
     REASON_UNCLASSIFIED,
     STAGE_BUILD,
     classify_failure,
@@ -788,7 +789,7 @@ _TABLE_COLUMNS = (
     "Amino acid",
     "Sequence window",
     "Phospho (STY) Probabilities",
-    *INTENSITY_COLUMNS,
+    *PXD063667_INTENSITY_COLUMNS,
     "Reverse",
     "Potential contaminant",
     "id",
@@ -796,10 +797,13 @@ _TABLE_COLUMNS = (
 )
 
 
-def _write_table(path: Path, rows: list[dict[str, str]]) -> Path:
-    lines = ["\t".join(_TABLE_COLUMNS)]
+def _write_table(
+    path: Path, rows: list[dict[str, str]], *, extra_columns: tuple[str, ...] = ()
+) -> Path:
+    columns = (*_TABLE_COLUMNS, *extra_columns)
+    lines = ["\t".join(columns)]
     for row in rows:
-        cells = {column: "1000" for column in INTENSITY_COLUMNS}
+        cells = {column: "1000" for column in PXD063667_INTENSITY_COLUMNS}
         cells.update(
             {
                 "Proteins": row["Protein"],
@@ -811,9 +815,91 @@ def _write_table(path: Path, rows: list[dict[str, str]]) -> Path:
             }
         )
         cells.update(row)
-        lines.append("\t".join(cells[column] for column in _TABLE_COLUMNS))
+        lines.append("\t".join(cells[column] for column in columns))
     path.write_bytes(("﻿" + "\n".join(lines) + "\n").encode("utf-8"))
     return path
+
+
+@pytest.fixture
+def dataset_cli_args(tmp_path: Path) -> list[str]:
+    directory = _write_reference(tmp_path / "reference")
+    rows = [
+        {
+            "id": str(position),
+            "Protein": "P00001",
+            "Position": str(position),
+            "Amino acid": CANONICAL[position - 1],
+            "Gene names": "TST",
+            "Localization prob": "0.99",
+            "Sequence window": reference_window(CANONICAL, position, CONVENTION),
+            "Reporter B": first,
+            "Reporter A": second,
+        }
+        for position, first, second in [(20, "", "200"), (30, "300", "")]
+    ]
+    path = _write_table(
+        tmp_path / "sites.txt", rows, extra_columns=("Reporter A", "Reporter B")
+    )
+    return ["--input", str(path), "--reference-dir", str(directory)]
+
+
+@pytest.mark.parametrize(
+    ("options", "expected_columns", "missing_values"),
+    [
+        pytest.param(
+            ["--intensity-column", "Reporter B", "--intensity-column", "Reporter A"],
+            ["Reporter B", "Reporter A"],
+            2,
+            id="repeated-option",
+        ),
+        pytest.param(
+            [],
+            [
+                "Intensity A1.1",
+                "Intensity A1.2",
+                "Intensity B1.1",
+                "Intensity B1.2",
+                "Intensity C1.1",
+                "Intensity C1.2",
+                "Intensity D1.1",
+                "Intensity D1.2",
+            ],
+            0,
+            id="pxd063667-default",
+        ),
+    ],
+)
+def test_dataset_cli_intensity_columns(
+    dataset_cli_args: list[str],
+    tmp_path: Path,
+    options: list[str],
+    expected_columns: list[str],
+    missing_values: int,
+) -> None:
+    report_path = tmp_path / "report.json"
+    assert (
+        benchmark_main([*dataset_cli_args, "--report-path", str(report_path), *options])
+        == 0
+    )
+    scientific = json.loads(report_path.read_text(encoding="utf-8"))[
+        "scientific_output"
+    ]
+    mapping = scientific["workflow_configuration"]["column_mapping"]
+    assert mapping["intensity_columns"] == expected_columns
+    importer = scientific["tables"][0]["workflow"]["import"]["reported_by_importer"]
+    assert importer["missing_intensity_values"] == missing_values
+
+
+def test_dataset_cli_rejects_missing_intensity_column(
+    dataset_cli_args: list[str],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    status = benchmark_main(
+        [*dataset_cli_args, "--intensity-column", "Absent sample", "--no-report"]
+    )
+
+    assert status == 2
+    assert "Absent sample" in capsys.readouterr().err
 
 
 def test_run_table_accounts_for_overlapping_exclusions_and_doubly_flagged_rows(
@@ -877,6 +963,7 @@ def test_run_table_accounts_for_overlapping_exclusions_and_doubly_flagged_rows(
         reference=reference,
         reference_directory=directory,
         apply_benchmark_exclusions=True,
+        intensity_columns=PXD063667_INTENSITY_COLUMNS,
     )
 
     counts = run["attrition"]["counts"]
@@ -963,6 +1050,7 @@ def test_run_table_refuses_a_reference_for_another_organism(tmp_path: Path) -> N
             reference=load_reference(directory),
             reference_directory=directory,
             apply_benchmark_exclusions=True,
+            intensity_columns=PXD063667_INTENSITY_COLUMNS,
         )
 
 
