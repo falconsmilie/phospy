@@ -1190,6 +1190,7 @@ def generate_signalome_planted_module_fixtures(
 def _importer_fixture_index() -> dict[str, object]:
     referenced_paths = (
         "tests/fixtures/maxquant/phospho_sty_sites_scalar.txt",
+        "tests/fixtures/maxquant/phospho_sty_sites_prefix_flags.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_group.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_group_invalid.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_gene_headers.txt",
@@ -1236,6 +1237,7 @@ def _importer_fixture_index() -> dict[str, object]:
                 "empty residue and position list elements by layout",
                 "site localisation at the one-based position in peptide",
                 "contaminant and reverse filtering or flagging",
+                "case-sensitive flags from carried MaxQuant accession prefixes",
                 "raw/LFQ intensity ambiguity",
                 "LFQ-only intensity detection",
                 "per-experiment intensity inference with multiplicity columns excluded",
@@ -1286,6 +1288,7 @@ def generate_importer_edge_case_manifest(
             "Manifest for targeted importer edge-case regression fixtures. "
             "Referenced files live under tests/fixtures/maxquant and "
             "tests/fixtures/fragpipe and are not external parity evidence. "
+            "The prefix_flags table uses synthetic rows shaped after PXD066687 row 7035. "
             "The MaxQuant label_free, labelled, and peptide_probabilities "
             "tables use MaxQuant 2.6.7.0 site-table header patterns from "
             "PXD063667 with synthetic rows. The gene-header tables use synthetic "

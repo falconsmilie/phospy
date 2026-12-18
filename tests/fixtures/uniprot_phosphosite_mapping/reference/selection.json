@@ -51,6 +51,11 @@
     {
       "accession": "Q00341-3",
       "role": "isoform-style ID that entry Q00341 does not declare"
+    },
+    {
+      "accession": "REV__H3BV60",
+      "role": "MaxQuant reverse-database identifier carried by an unflagged row",
+      "absence_scope": "organism"
     }
   ]
 }

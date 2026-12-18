@@ -61,6 +61,12 @@
         "role": "isoform-style ID that entry Q00341 does not declare",
         "absent_from_organism_reference": true,
         "absent_from_release_accession_lines": true
+      },
+      {
+        "accession": "REV__H3BV60",
+        "role": "MaxQuant reverse-database identifier carried by an unflagged row",
+        "absence_scope": "organism",
+        "absent_from_organism_reference": true
       }
     ],
     "absence_rule": "the subset is complete for its entries only; an accession absent from accessions.tsv is known to be outside the organism reference only when it is listed in declared_absent_accessions",

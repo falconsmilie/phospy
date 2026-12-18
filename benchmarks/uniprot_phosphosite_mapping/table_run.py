@@ -83,6 +83,8 @@ EXCLUSION_MULTIPLE_WINDOWS = "multiple_sequence_windows"
 EXCLUSION_LOW_LOCALISATION = "localisation_below_threshold"
 
 IMPORTER_RETAINED = "retained"
+IMPORTER_REMOVED_REVERSE_PREFIX = "removed_reverse_prefix"
+IMPORTER_REMOVED_CONTAMINANT_PREFIX = "removed_contaminant_prefix"
 IMPORTER_REMOVED_REVERSE = "removed_reverse"
 IMPORTER_REMOVED_CONTAMINANT = "removed_contaminant"
 IMPORTER_REMOVED_UNEXPLAINED = "removed_unexplained"
@@ -498,6 +500,10 @@ def _importer_outcome(
         return IMPORTER_REMOVED_REVERSE
     if row.potential_contaminant:
         return IMPORTER_REMOVED_CONTAMINANT
+    if row.protein.startswith("REV__"):
+        return IMPORTER_REMOVED_REVERSE_PREFIX
+    if row.protein.startswith("CON__"):
+        return IMPORTER_REMOVED_CONTAMINANT_PREFIX
     return IMPORTER_REMOVED_UNEXPLAINED
 
 
@@ -718,6 +724,8 @@ def _attrition(
     removed_rows = (
         importer_outcomes[IMPORTER_REMOVED_REVERSE]
         + importer_outcomes[IMPORTER_REMOVED_CONTAMINANT]
+        + importer_outcomes[IMPORTER_REMOVED_REVERSE_PREFIX]
+        + importer_outcomes[IMPORTER_REMOVED_CONTAMINANT_PREFIX]
         + len(unexplained_removals)
     )
     importer_report = import_observation.report
@@ -729,6 +737,15 @@ def _attrition(
         ),
         "rows_flagged": sum(row.flagged for row in passed_rows),
     }
+    prefix_counts = {
+        "reverse": sum(
+            not row.reverse and row.protein.startswith("REV__") for row in passed_rows
+        ),
+        "potential_contaminant": sum(
+            not row.potential_contaminant and row.protein.startswith("CON__")
+            for row in passed_rows
+        ),
+    }
     importer_reconciliation: dict[str, Any] = {
         "owner": OWNER_IMPORTER,
         "counting_unit": UNIT_TABLE_ROW,
@@ -739,9 +756,15 @@ def _attrition(
         "flags_read_from_staged_table_by_benchmark": benchmark_flag_reading,
         "reported_by_importer": {
             key: importer_report.get(key)
-            for key in ("rows_read", "rows_retained", "rows_dropped", "flagged_rows")
+            for key in (
+                "rows_read",
+                "rows_retained",
+                "rows_dropped",
+                "flagged_rows",
+                "prefix_derived_rows",
+            )
         },
-        "removed_rows_without_a_flag": unexplained_removals,
+        "removed_rows_without_a_flag_or_prefix": unexplained_removals,
         "candidate_rows_without_a_passed_row": unexpected_candidates,
     }
     if import_observation.outcome == IMPORT_SUCCEEDS:
@@ -749,14 +772,17 @@ def _attrition(
             importer_report.get("rows_read") == len(passed_to_importer)
             and importer_report.get("rows_retained") == len(candidates)
             and importer_report.get("rows_dropped") == removed_rows
+            and importer_report.get("prefix_derived_rows") == prefix_counts
             and importer_report.get("flagged_rows")
             == {
-                "reverse": benchmark_flag_reading["reverse"],
-                "potential_contaminant": benchmark_flag_reading[
-                    "potential_contaminant"
-                ],
+                name: benchmark_flag_reading[name] + count
+                for name, count in prefix_counts.items()
             }
-            and benchmark_flag_reading["rows_flagged"] == removed_rows
+            and sum(
+                row.flagged or row.protein.startswith(("REV__", "CON__"))
+                for row in passed_rows
+            )
+            == removed_rows
         )
 
     builder_reconciliation: dict[str, Any] = {}
@@ -850,6 +876,10 @@ def _attrition(
         "removed_by_importer": {
             "reverse": importer_outcomes[IMPORTER_REMOVED_REVERSE],
             "potential_contaminant": importer_outcomes[IMPORTER_REMOVED_CONTAMINANT],
+            "reverse_prefix": importer_outcomes[IMPORTER_REMOVED_REVERSE_PREFIX],
+            "contaminant_prefix": importer_outcomes[
+                IMPORTER_REMOVED_CONTAMINANT_PREFIX
+            ],
         },
         "importer_candidates": len(candidates),
         "excluded_before_build": excluded_before_build,
@@ -894,7 +924,7 @@ def _attrition(
             "rows": len(unexplained),
             "row_ids": unexplained,
             "definition": (
-                "rows the importer removed without a reverse or contaminant flag, "
+                "rows the importer removed without a matching flag or carried accession prefix, "
                 "and rows passed to a successful build that have no site key"
             ),
         },

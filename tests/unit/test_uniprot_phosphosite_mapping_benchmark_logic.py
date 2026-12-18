@@ -1076,7 +1076,12 @@ def test_run_table_accounts_for_overlapping_exclusions_and_doubly_flagged_rows(
     assert counts["rows"] == 4
     assert counts["excluded_before_import"] == 1
     assert counts["passed_to_importer"] == 3
-    assert counts["removed_by_importer"] == {"reverse": 1, "potential_contaminant": 0}
+    assert counts["removed_by_importer"] == {
+        "reverse": 1,
+        "potential_contaminant": 0,
+        "reverse_prefix": 0,
+        "contaminant_prefix": 0,
+    }
     assert counts["importer_candidates"] == 2
     assert counts["excluded_before_build"] == 1
     assert counts["benchmark_exclusions_by_reason"] == {

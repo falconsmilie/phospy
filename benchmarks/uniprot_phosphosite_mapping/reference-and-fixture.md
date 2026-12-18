@@ -228,9 +228,10 @@ isoform lookups.
 
 The whole-organism reference can call any accession it does not list "not in
 the reference". A subset cannot: it is complete for its own entries only. The
-subset manifest therefore lists `declared_absent_accessions`, each checked
-against every `AC` line of the release and against every human accession and
-isoform ID when the subset was cut. The fixture uses no other unknown
+subset manifest therefore lists `declared_absent_accessions`, checked against the complete human accession and
+isoform table. The two UniProt-style identifiers were also checked against every
+`AC` line of the release. The synthetic MaxQuant identifier `REV__H3BV60`
+has an organism-scoped absence declaration. The fixture uses no other unknown
 accession.
 
 ## 3. Staging and verification
@@ -368,7 +369,7 @@ tests/fixtures/uniprot_phosphosite_mapping/
     reference_manifest.json
     sequences.fasta  accessions.tsv  phospho_annotations.tsv  isoform_projection.tsv
   inputs/
-    phospho_sty_sites.txt       main table, 30 rows
+    phospho_sty_sites.txt       main table, 31 rows
     isolated/                   4 tables that must each be run alone
   expected/
     expected_results.json       one case per input row
@@ -397,7 +398,8 @@ The workflow calls `phospy.api.import_maxquant_site_table` and uses `Protein` an
 candidates without peptide evidence. [Current benchmark workflow](mapping-benchmark.md#3-what-a-run-does)
 
 The rows are constructed, not copied from a dataset. Windows and peptides are
-taken from the pinned sequences. Three kinds of value come from PXD063667
+taken from the pinned sequences except for the synthetic window and peptide of
+the unflagged reverse row shaped after PXD066687 row 7035. Three kinds of value come from PXD063667
 (CC0): the contaminant row, the window of the TrEMBL accession, and the
 localisation probability of the seven rows whose site also occurs in that
 project. Intensities are placeholders with no scientific meaning. A few are
@@ -475,6 +477,7 @@ expected per-row status of PhosPy's FASTA stage.
 | `missing-isoform-not-described` | P20963-2 Y72 | unresolved | not comparable | not comparable | built, `accession_not_found` |
 | `undeclared-isoform-id` | Q00341-3 S1252 | unresolved | not comparable | not comparable | built, `accession_not_found` |
 | `reverse-hit` | REV__Q00341 S1238 | not evaluated | not comparable | not comparable | removed by the importer |
+| `unflagged-reverse-prefix` | REV__H3BV60 S72 | unresolved | not comparable | not comparable | removed by the reverse policy from the accession prefix |
 | `potential-contaminant` | CON__P00761 S99 | not evaluated | not comparable | not comparable | removed by the importer |
 | `blank-gene-name` | Q16851 S13 | agreement | agreement | qualifying | excluded before import |
 | `localisation-below-threshold` | P28482 T190, probability 0.552179 | agreement | agreement | qualifying | excluded before build |
@@ -492,10 +495,10 @@ Row ledger the main table should produce:
 
 | Stage | Rows | Owner of the change |
 | --- | ---: | --- |
-| Table | 30 | |
+| Table | 31 | |
 | Excluded before import: blank gene name | 1 | Benchmark |
-| Passed to the importer | 29 | |
-| Removed as reverse or contaminant | 2 | PhosPy importer |
+| Passed to the importer | 30 | |
+| Removed by flag (2) or carried accession prefix (1) | 3 | PhosPy importer |
 | Importer candidates | 27 | |
 | Excluded before build: several windows 2, localisation below 0.75 1 | 3 | Benchmark |
 | Passed to the builder | 24 | |
@@ -505,8 +508,8 @@ Expected FASTA-stage statuses of the 24 built rows: 9 `resolved`, 6
 `accession_not_found`, 4 `insufficient_flanking_sequence`, 3
 `residue_mismatch`, 1 `site_out_of_bounds`, 1 `existing_sequence_conflict`.
 
-Expected outcomes over the 30 main rows: 17 sequence agreement, 4 sequence
-disagreement, 3 ambiguous, 4 unresolved, 2 not evaluated. Among the 17, 16
+Expected outcomes over the 31 main rows: 17 sequence agreement, 4 sequence
+disagreement, 3 ambiguous, 5 unresolved, 2 not evaluated. Among the 17, 16
 windows agree and 1 disagrees. Annotation coverage has 11 sites with a
 qualifying annotation and 4 without, so its denominator is 15. Two
 sequence-agreement rows stay outside it: the isoform-specific site and the

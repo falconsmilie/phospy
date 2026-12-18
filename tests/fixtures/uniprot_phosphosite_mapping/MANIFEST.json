@@ -4,7 +4,7 @@
   "classification": "regression",
   "evidence_category": "regression",
   "generator": "scripts/active/generate_uniprot_phosphosite_mapping_fixture.py",
-  "generator_sha256": "cdf3ecedf18de6ba41e2f6ec026b4f1ead092682608f6eb0a63f1939abbabdad",
+  "generator_sha256": "8a35af6da47b8b50b59fc96810802268a7673a1f18f64370a9515d2ed58df815",
   "command": "python scripts/active/generate_uniprot_phosphosite_mapping_fixture.py --outdir tests/fixtures/uniprot_phosphosite_mapping",
   "seed": null,
   "generation_timestamp_utc": "2026-12-08T00:00:00Z",
@@ -44,12 +44,12 @@
     {
       "relative_path": "PROVENANCE.md",
       "role": "provenance and attribution",
-      "sha256": "a2b7c891648afb517c0368a3dffe625bbc075c5c183cc833fe33c5223ed9966b"
+      "sha256": "c65732847b592f50525b12ac1f62ef0d8a62e2e1b9ec657890678a0885f89fb8"
     },
     {
       "relative_path": "expected/expected_results.json",
       "role": "expected results for every case",
-      "sha256": "67cb3696ac38e443df9857c9aaa2ec0ce8e2c81479bdfed502a7f74c797b43e5"
+      "sha256": "8898a9183252db66bbb562b3b114b2d1b9aa82df85130663713a15da0ac0ad1f"
     },
     {
       "relative_path": "inputs/isolated/duplicate_site.txt",
@@ -74,7 +74,7 @@
     {
       "relative_path": "inputs/phospho_sty_sites.txt",
       "role": "main input table",
-      "sha256": "bcea27891404f704ee9258527407ccece19f8c1604daea3ca02518bb8a12f8ca"
+      "sha256": "77b428690aa2f8611aeb888cfc09f885273e588f899df339bfd1369724ba600e"
     },
     {
       "relative_path": "reference/accessions.tsv",
@@ -94,12 +94,12 @@
     {
       "relative_path": "reference/reference_manifest.json",
       "role": "reference subset manifest",
-      "sha256": "ef270b8eebc848c53f00737dfd1ab8e260e17a3cc8a237a5b83408643db70cd4"
+      "sha256": "1beb64bbb5e7d3b26623ad8f582bd69b47d08d31b7c949b4cf47e08e74c755d5"
     },
     {
       "relative_path": "reference/selection.json",
       "role": "reference subset selection",
-      "sha256": "25fe2ebf79bb9ed0b6eae60bfc718f90334952c9a6a2a6eb5d26597a4c25dfda"
+      "sha256": "40858a38f570ee8bb6ee2604366bdd91d04b24d1ed7ad735ac0fa8da03d9d385"
     },
     {
       "relative_path": "reference/sequences.fasta",

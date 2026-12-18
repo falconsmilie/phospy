@@ -58,6 +58,7 @@ STABLE_CASE_IDS = (
     "potential-contaminant",
     "blank-gene-name",
     "localisation-below-threshold",
+    "unflagged-reverse-prefix",
     "isolated-residue-error-unpadded-window",
     "isolated-interior-site-without-window",
     "isolated-terminal-site-without-window",
@@ -176,7 +177,7 @@ def test_case_ids_are_stable_and_each_case_owns_one_row(
         table["table_id"]: table["row_count"] for table in expected["input_tables"]
     }
     assert row_counts == {
-        "main": 30,
+        "main": 31,
         "isolated-residue-error-unpadded-window": 1,
         "isolated-interior-site-without-window": 1,
         "isolated-terminal-site-without-window": 1,
@@ -354,10 +355,15 @@ def test_invalid_cases_separate_benchmark_and_workflow_outcomes(
     )
     assert main["expected_counts"] == {
         "counting_unit": "table row",
-        "rows": 30,
+        "rows": 31,
         "excluded_before_import": 1,
-        "passed_to_importer": 29,
-        "removed_by_importer": {"reverse": 1, "potential_contaminant": 1},
+        "passed_to_importer": 30,
+        "removed_by_importer": {
+            "reverse": 1,
+            "potential_contaminant": 1,
+            "reverse_prefix": 1,
+            "contaminant_prefix": 0,
+        },
         "importer_candidates": 27,
         "excluded_before_build": 3,
         "benchmark_exclusions_by_reason": {
@@ -426,7 +432,7 @@ def test_manifests_record_release_rules_checksums_and_scope() -> None:
     assert subset["scope"]["organism_entry_count"] == 20431
     assert [
         item["accession"] for item in subset["scope"]["declared_absent_accessions"]
-    ] == ["A0A024R4E5", "Q00341-3"]
+    ] == ["A0A024R4E5", "Q00341-3", "REV__H3BV60"]
     # The subset was cut from the same organism reference that is pinned for
     # the real-data comparison.
     assert subset["organism_coverage"] == organism["coverage"]
@@ -488,6 +494,22 @@ def test_verifier_detects_a_changed_expected_window(
         for problem in problems
     )
     assert any("SHA-256 differs from MANIFEST.json" in problem for problem in problems)
+
+
+def test_verifier_detects_prefix_removal_attributed_to_flag(
+    verifier: ModuleType, fixture_copy: Path
+) -> None:
+    path = fixture_copy / "expected" / "expected_results.json"
+    data = json.loads(path.read_bytes())
+    case = _cases(data)["unflagged-reverse-prefix"]
+    case["workflow_expectation"]["importer_outcome"] = "removed_reverse"
+    path.write_bytes((json.dumps(data, indent=2) + "\n").encode("utf-8"))
+    assert any(
+        problem.startswith(
+            "unflagged-reverse-prefix: workflow_expectation: importer_outcome"
+        )
+        for problem in _problems(verifier, fixture_copy)
+    )
 
 
 def test_verifier_detects_a_changed_group_composition(

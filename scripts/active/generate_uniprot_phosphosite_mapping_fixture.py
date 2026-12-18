@@ -184,6 +184,8 @@ VOCABULARY: Mapping[str, Any] = {
     },
     "importer_outcome": {
         "retained": "the row becomes one importer candidate",
+        "removed_reverse_prefix": "removed by the reverse policy from the carried accession alone",
+        "removed_contaminant_prefix": "removed by the contaminant policy from the carried accession alone",
         "removed_reverse": "removed by the importer's reverse policy",
         "removed_contaminant": "removed by the importer's contaminant policy",
         "not_passed": "the benchmark excluded the row before import",
@@ -797,6 +799,22 @@ CASES: tuple[CaseDefinition, ...] = (
         windows=(Site("P28482", 190),),
         gene_names="MAPK1",
         cross_check=DatasetCrossCheck("7263", "DPDHDHTGFLTEYVATRWYRAPEIMLNSKGY"),
+    ),
+    CaseDefinition(
+        case_id="unflagged-reverse-prefix",
+        title="Carried reverse accession with a blank Reverse flag",
+        covers=("workflow_attrition", "unevaluable_mapping"),
+        protein="REV__H3BV60",
+        amino_acid="S",
+        position=72,
+        localization_prob="1",
+        intended_mapping=("unresolved", "accession_not_in_reference"),
+        windows=("AAAAAAAAAAAAAAAWAAAAAAAAAAAAAAA",),
+        peptide_literal="AAAS(1)AAA",
+        group=(("Q9HB15", 5),),
+        leading_proteins="REV__H3BV60",
+        gene_names="GENE1",
+        rationale="Synthetic row shaped after PXD066687 row 7035. Its carried accession differs from the protein group and its window centre is W.",
     ),
     CaseDefinition(
         case_id="isolated-residue-error-unpadded-window",
@@ -1450,12 +1468,19 @@ def workflow_expectation(
                 }
             )
             return expectation
-        if case.reverse or case.contaminant:
+        removal = None
+        if case.reverse:
+            removal = "removed_reverse"
+        elif case.contaminant:
+            removal = "removed_contaminant"
+        elif case.protein.startswith("REV__"):
+            removal = "removed_reverse_prefix"
+        elif case.protein.startswith("CON__"):
+            removal = "removed_contaminant_prefix"
+        if removal:
             expectation.update(
                 {
-                    "importer_outcome": (
-                        "removed_reverse" if case.reverse else "removed_contaminant"
-                    ),
+                    "importer_outcome": removal,
                     "candidate": None,
                     "builder_outcome": {
                         "without_fasta": "not_passed",
@@ -1711,6 +1736,12 @@ def _table_counts(cases: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "excluded_before_import": excluded_before_import,
         "passed_to_importer": len(cases) - excluded_before_import,
         "removed_by_importer": {
+            "reverse_prefix": count(
+                lambda item: item["importer_outcome"] == "removed_reverse_prefix"
+            ),
+            "contaminant_prefix": count(
+                lambda item: item["importer_outcome"] == "removed_contaminant_prefix"
+            ),
             "reverse": count(
                 lambda item: item["importer_outcome"] == "removed_reverse"
             ),
@@ -1798,11 +1829,26 @@ def build_fixture(reference: Reference) -> dict[str, Any]:
             for case in table_cases
             if case["workflow_expectation"]["candidate"] is not None
         ]
+        passed = [
+            case["input"]
+            for case in table_cases
+            if case["workflow_expectation"]["importer_outcome"] != "not_passed"
+        ]
         entry: dict[str, Any] = {
             "table_id": table_id,
             "relative_path": relative_path,
             "row_count": len(table_cases),
             "expected_importer_diagnostics": {
+                "prefix_derived_rows": {
+                    flag: sum(
+                        not row[flag] and row["protein"].startswith(prefix)
+                        for row in passed
+                    )
+                    for flag, prefix in (
+                        ("reverse", "REV__"),
+                        ("potential_contaminant", "CON__"),
+                    )
+                },
                 "identity_source": "scalar_pair",
                 "protein_group_rows": sum(len(row["proteins"]) > 1 for row in retained),
                 "multi_window_rows": sum(
@@ -1923,7 +1969,9 @@ def _provenance_text(reference: Reference) -> str:
             "The rows under `inputs/` are constructed for this fixture in the column",
             "layout of a genuine MaxQuant `Phospho (STY)Sites.txt`. Intensities are",
             "placeholders with no scientific meaning. Windows and peptides come from",
-            "the pinned sequences. Three kinds of value come from PRIDE project",
+            "the pinned sequences except for the synthetic window and peptide of the",
+            "unflagged reverse row shaped after PXD066687 row 7035. Three kinds of",
+            "value come from PRIDE project",
             "PXD063667 (doi:10.6019/PXD063667, CC0): the contaminant row, the window",
             "of the TrEMBL accession, and the localisation probability of the seven",
             "rows whose site also occurs in that project. The cross-check windows",

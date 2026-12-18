@@ -276,10 +276,15 @@ def run_import(
     candidates.index = candidates.index.map(str)
     quality = result.quality_report
     adaptation = _nested_mapping(result.diagnostics, "maxquant", "adaptation")
+    filtering = _nested_mapping(result.diagnostics, "maxquant", "filtering")
     report = {
         "rows_read": quality.rows_read,
         "rows_retained": quality.rows_retained,
         "rows_dropped": quality.rows_dropped,
+        "prefix_derived_rows": {
+            "reverse": filtering["reverse_prefix_rows"],
+            "potential_contaminant": filtering["potential_contaminant_prefix_rows"],
+        },
         "flagged_rows": {
             "reverse": quality.flagged_rows.reverse.count,
             "potential_contaminant": quality.flagged_rows.contaminant.count,

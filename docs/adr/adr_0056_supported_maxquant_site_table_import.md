@@ -4,9 +4,9 @@
 
 - **ADR ID:** ADR-0056
 - **Status:** Amended
-- **Date:** 2026-12-08
+- **Date:** 2026-12-18
 
-Accepted for PHOSPY-UNIPROT-07 and amended by PHOSPY-MAXQUANT-03.
+Accepted for PHOSPY-UNIPROT-07 and amended by PHOSPY-MAXQUANT-03 and PHOSPY-MAXQUANT-06.
 
 ## Context
 
@@ -38,6 +38,16 @@ benchmark owns the exclusions and independent reference comparisons it applies.
 The ordinary aggregate includes 67 names. The controlled inventory and API
 baseline record the new function and its IO definition. The root and advanced
 facades keep their inventories under ADR-0054 and ADR-0055.
+
+### Carried accession prefixes
+
+The IO reader applies the reverse and contaminant policies before row identity
+validation. A set flag qualifies the row. When the corresponding flag is blank
+or absent, the case-sensitive prefix `REV__` or `CON__` on the selected accession
+qualifies it for the same policy. Other protein-group members do not contribute.
+The importer records column-derived and prefix-derived counts per policy in
+diagnostics and the quality report. One warning identifies prefix matches by
+count and example row IDs. Rows retained by `flag` undergo identity validation.
 
 ### Blank gene names
 

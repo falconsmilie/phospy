@@ -41,6 +41,7 @@ def test_importer_fixture_index_references_canonical_raw_bytes() -> None:
         "tests/fixtures/maxquant/phospho_sty_sites_multisite.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_no_gene_headers.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_peptide_probabilities.txt",
+        "tests/fixtures/maxquant/phospho_sty_sites_prefix_flags.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_raw_and_lfq.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_realistic_variants.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_reporter_ion.txt",

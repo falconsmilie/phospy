@@ -1299,6 +1299,89 @@ def test_maxquant_site_table_probability_strings_require_position_in_peptide() -
     }
 
 
+@pytest.mark.parametrize("route", ["scalar", "group"])
+@pytest.mark.parametrize("policy", ["remove", "flag", "error"])
+@pytest.mark.parametrize(
+    ("name", "prefix", "row_id"),
+    [("reverse", "REV__", "7035"), ("contaminant", "CON__", "7036")],
+)
+def test_maxquant_carried_accession_policy(
+    route: str, policy: str, name: str, prefix: str, row_id: str
+) -> None:
+    source = _site_fixture("prefix_flags")
+    source = source.loc[source["id"].isin([row_id, "7038"])].copy()
+    if route == "group":
+        source = source.drop(columns=["Protein", "Position"])
+        if policy == "flag" and name == "reverse":
+            with pytest.raises(
+                PhosPyInputError, match="has no match in the protein group"
+            ):
+                import_maxquant_site_table(source, reverse_policy=policy)
+            source.loc[source["id"] == row_id, "Proteins"] = "REV__H3BV60"
+    kwargs = {f"{name}_policy": policy}
+    if policy == "error":
+        with pytest.raises(PhosPyInputError, match=rf"1 (potential )?{name} row"):
+            import_maxquant_site_table(source, **kwargs)
+        return
+    result = import_maxquant_site_table(source, **kwargs)
+    label = "potential_contaminant" if name == "contaminant" else name
+    counts = result.diagnostics["maxquant"]["filtering"]
+    assert counts[f"{label}_prefix_rows"] == 1
+    assert counts[f"{label}_flag_rows"] == 0
+    assert result.quality_report.format_specific["maxquant"]["filtering"] == counts
+    warnings = [
+        message
+        for message in result.warnings
+        if "carried accession prefixes" in message
+    ]
+    assert len(warnings) == 1 and f"{prefix}: 1 row(s) (id='{row_id}')" in warnings[0]
+    metadata = result.site_metadata_candidate
+    if policy == "remove":
+        assert metadata["protein_accession"].tolist() == ["P55555"]
+    else:
+        assert metadata[f"maxquant_{label}"].tolist() == [True, False]
+
+
+def test_maxquant_absent_flag_columns_use_only_exact_carried_prefixes() -> None:
+    source = _site_fixture("prefix_flags").drop(
+        columns=["Reverse", "Potential contaminant"]
+    )
+    source.loc[source["id"] == "7037", "Protein"] = "rev__P33333"
+    result = import_maxquant_site_table(source)
+    assert result.site_metadata_candidate["protein_accession"].tolist() == [
+        "rev__P33333",
+        "P55555",
+    ]
+    assert result.quality_report.flagged_rows.reverse.count == 1
+    assert result.quality_report.flagged_rows.contaminant.count == 1
+    assert (
+        sum("only prefix-derived handling" in warning for warning in result.warnings)
+        == 2
+    )
+
+
+def test_matching_column_and_prefix_count_once_under_each_policy() -> None:
+    source = _site_fixture("prefix_flags")
+    source.loc[source["id"] == "7035", "Reverse"] = "+"
+    source.loc[source["id"] == "7036", "Potential contaminant"] = "+"
+    result = import_maxquant_site_table(source)
+    counts = result.diagnostics["maxquant"]["filtering"]
+    assert counts["reverse_rows"] == counts["reverse_flag_rows"] == 1
+    assert (
+        counts["potential_contaminant_rows"]
+        == counts["potential_contaminant_flag_rows"]
+        == 2
+    )
+    assert (
+        counts["reverse_prefix_rows"]
+        == counts["potential_contaminant_prefix_rows"]
+        == 0
+    )
+    assert all(
+        "carried accession prefixes" not in warning for warning in result.warnings
+    )
+
+
 def test_maxquant_contaminants_and_reverse_hits_are_removed_by_default() -> None:
     result = MaxQuantPhosphositeImporter().run(
         MaxQuantPhosphositeImportRequest(

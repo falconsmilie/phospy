@@ -23,7 +23,9 @@ runtime reference data and is not packaged with PhosPy.
 The rows under `inputs/` are constructed for this fixture in the column
 layout of a genuine MaxQuant `Phospho (STY)Sites.txt`. Intensities are
 placeholders with no scientific meaning. Windows and peptides come from
-the pinned sequences. Three kinds of value come from PRIDE project
+the pinned sequences except for the synthetic window and peptide of the
+unflagged reverse row shaped after PXD066687 row 7035. Three kinds of
+value come from PRIDE project
 PXD063667 (doi:10.6019/PXD063667, CC0): the contaminant row, the window
 of the TrEMBL accession, and the localisation probability of the seven
 rows whose site also occurs in that project. The cross-check windows

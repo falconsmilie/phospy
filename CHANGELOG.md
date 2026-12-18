@@ -21,6 +21,10 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- MaxQuant applies reverse and contaminant policies to carried accessions with
+  the exact prefixes `REV__` and `CON__` even when their flags are unset.
+  Import diagnostics and the quality report count flag and prefix matches separately.
+
 - MaxQuant site-table imports report malformed, out-of-range and mismatched
   peptide positions together with example source row IDs. Blank-gene removals
   now report the contaminant and reverse counts. Mapping any peptide-evidence

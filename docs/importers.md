@@ -94,7 +94,7 @@ Useful fields include:
 
 Format-specific fields are intentionally limited to facts present in the input
 or produced by importer parsing. MaxQuant reports contaminant and reverse
-counts when those columns are present. FragPipe/PTMProphet reports contaminant
+counts from flag columns and carried accession prefixes. FragPipe/PTMProphet reports contaminant
 and decoy counts; if explicit flag columns are absent, it can still report
 prefix-derived contaminant or decoy counts from protein accessions.
 
@@ -109,8 +109,7 @@ Common warnings mean:
   peptide-evidence builder lane with an explicit multi-site policy when
   site-level resolution is needed.
 - Missing contaminant, reverse, or decoy columns mean that importer could not
-  use those specific flags. For FragPipe/PTMProphet, protein accession prefixes
-  may still be used where supported.
+  use those specific flags. Both MaxQuant and FragPipe/PTMProphet also check accession prefixes.
 
 ## Import MaxQuant Phosphosites
 
@@ -206,6 +205,20 @@ The reader selects one identity rule for a site table.
 | `Protein` and `Position` with `Amino acid` | Use the scalar pair, even when it differs from the first group member. Each retained row must supply one accession, one positive one-based position, and one S, T, or Y residue. |
 | `Proteins`, `Positions within proteins`, `Leading proteins`, and `Amino acid` | Pair the group lists by index. Use the first leading accession and its matching position, preserving isoform suffixes. A blank leading field selects the first group member. |
 | Reduced or custom site table | Use `protein_accession` and `site_position` mappings for custom scalar headers or `group_proteins` and `group_positions` for custom group lists. An absent leading column selects the first group member. Use `leading_proteins` to map a custom leading column. |
+
+Before validating row identity, MaxQuant applies `reverse_policy` to a set
+`Reverse` flag or a carried accession starting with `REV__`. It applies
+`contaminant_policy` to a set `Potential contaminant` flag or a carried
+accession starting with `CON__`. Matching is case-sensitive and checks only
+the selected accession. The default `remove` drops matching rows. With
+`flag`, retained rows carry the corresponding boolean metadata flag and
+undergo ordinary identity validation. With `error`, a match fails the import.
+
+In the diagnostics and quality report, MaxQuant's `filtering` section gives
+`reverse_flag_rows`, `reverse_prefix_rows`, `potential_contaminant_flag_rows`
+and `potential_contaminant_prefix_rows`. Each prefix count covers rows whose
+corresponding flag was unset or absent. A single warning gives nonzero prefix
+counts and example source rows.
 
 A partially supplied scalar pair, misaligned group lists, invalid identity
 values, and missing or conflicting coordinates for the selected leading

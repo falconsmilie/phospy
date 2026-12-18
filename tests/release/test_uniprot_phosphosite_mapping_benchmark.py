@@ -122,7 +122,7 @@ def test_fixture_command_verifies_every_expectation(scientific: dict[str, Any]) 
     verification = scientific["fixture_verification"]
 
     assert verification["status"] == "verified"
-    assert verification["cases"] == len(CASES) == 35
+    assert verification["cases"] == len(CASES) == 36
     assert verification["checks_failed"] == 0
     assert verification["failed_checks"] == []
     assert verification["checks_run"] == len(verification["checks"]) > 400
@@ -347,9 +347,9 @@ def test_summaries_give_counts_denominators_and_units(
     assert main["outcome_counts_all_rows"] == EXPECTED["expected_outcome_counts"]
     assert staged["counting_unit"] == "staged table row"
     assert (staged["rows"], staged["rows_not_evaluated"], staged["rows_compared"]) == (
-        30,
+        31,
         2,
-        28,
+        29,
     )
     mapping = staged["mapping"]
     assert mapping["owner"] == "benchmark"
@@ -357,14 +357,14 @@ def test_summaries_give_counts_denominators_and_units(
         "sequence_agreement": 17,
         "sequence_disagreement": 4,
         "ambiguous": 3,
-        "unresolved": 4,
+        "unresolved": 5,
     }
     assert mapping["reasons"]["sequence_disagreement"] == {
         "position_out_of_bounds": 1,
         "residue_mismatch": 3,
     }
     # Unevaluable rows are apart from discordant rows.
-    assert (mapping["evaluable_rows"], mapping["unevaluable_rows"]) == (21, 7)
+    assert (mapping["evaluable_rows"], mapping["unevaluable_rows"]) == (21, 8)
     assert mapping["exact_sequence_agreement"]["numerator"] == 17
     assert mapping["exact_sequence_agreement"]["denominator"] == 21
     assert mapping["sequence_disagreement"]["denominator"] == 21
@@ -382,7 +382,7 @@ def test_summaries_give_counts_denominators_and_units(
 @pytest.mark.parametrize(
     ("population", "members", "agreement", "coverage"),
     (
-        ("staged_table", 30, 17, (11, 15)),
+        ("staged_table", 31, 17, (11, 15)),
         ("importer_candidates", 27, 16, (10, 14)),
     ),
 )
@@ -443,7 +443,7 @@ def test_annotation_coverage_keeps_unknown_status_apart_from_unavailable_compari
     }
     assert annotation["not_comparable_reasons"] == {
         "isoform_site_without_projection": 1,
-        "mapping_not_sequence_agreement": 11,
+        "mapping_not_sequence_agreement": 12,
         "window_disagreement": 1,
     }
 
@@ -563,6 +563,7 @@ def test_report_states_configuration_inputs_and_check_owners(
     assert reference["scope"]["declared_absent_accessions"] == [
         "A0A024R4E5",
         "Q00341-3",
+        "REV__H3BV60",
     ]
     assert {entry["relative_path"] for entry in reference["files"]} == {
         "sequences.fasta",
@@ -646,7 +647,7 @@ def test_dataset_mode_uses_the_same_logic_as_the_fixture(
     )
     rows = rows_path.read_text(encoding="utf-8")
     assert rows == result.per_row_table
-    assert len(rows.splitlines()) == 31
+    assert len(rows.splitlines()) == 32
 
 
 @pytest.mark.parametrize(

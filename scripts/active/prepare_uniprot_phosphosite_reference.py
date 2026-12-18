@@ -599,13 +599,10 @@ def build_manifest(
                     f"{accession} is declared absent but occurs in the release "
                     f"(organism reference: {in_organism}, any entry: {in_release})"
                 )
-            declared_absent.append(
-                {
-                    **item,
-                    "absent_from_organism_reference": True,
-                    "absent_from_release_accession_lines": True,
-                }
-            )
+            absence = {**item, "absent_from_organism_reference": True}
+            if item.get("absence_scope") != "organism":
+                absence["absent_from_release_accession_lines"] = True
+            declared_absent.append(absence)
         scope = {
             "kind": "entry_subset",
             "selection_id": selection.get("selection_id"),

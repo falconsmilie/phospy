@@ -65,6 +65,8 @@
     },
     "importer_outcome": {
       "retained": "the row becomes one importer candidate",
+      "removed_reverse_prefix": "removed by the reverse policy from the carried accession alone",
+      "removed_contaminant_prefix": "removed by the contaminant policy from the carried accession alone",
       "removed_reverse": "removed by the importer's reverse policy",
       "removed_contaminant": "removed by the importer's contaminant policy",
       "not_passed": "the benchmark excluded the row before import"
@@ -134,8 +136,12 @@
     {
       "table_id": "main",
       "relative_path": "inputs/phospho_sty_sites.txt",
-      "row_count": 30,
+      "row_count": 31,
       "expected_importer_diagnostics": {
+        "prefix_derived_rows": {
+          "reverse": 1,
+          "potential_contaminant": 0
+        },
         "identity_source": "scalar_pair",
         "protein_group_rows": 4,
         "multi_window_rows": 2,
@@ -146,10 +152,12 @@
       "run": "with_benchmark_exclusions",
       "expected_counts": {
         "counting_unit": "table row",
-        "rows": 30,
+        "rows": 31,
         "excluded_before_import": 1,
-        "passed_to_importer": 29,
+        "passed_to_importer": 30,
         "removed_by_importer": {
+          "reverse_prefix": 1,
+          "contaminant_prefix": 0,
           "reverse": 1,
           "potential_contaminant": 1
         },
@@ -178,6 +186,10 @@
       "relative_path": "inputs/isolated/residue_error_unpadded_window.txt",
       "row_count": 1,
       "expected_importer_diagnostics": {
+        "prefix_derived_rows": {
+          "reverse": 0,
+          "potential_contaminant": 0
+        },
         "identity_source": "scalar_pair",
         "protein_group_rows": 0,
         "multi_window_rows": 0,
@@ -204,6 +216,10 @@
       "relative_path": "inputs/isolated/interior_site_without_window.txt",
       "row_count": 1,
       "expected_importer_diagnostics": {
+        "prefix_derived_rows": {
+          "reverse": 0,
+          "potential_contaminant": 0
+        },
         "identity_source": "scalar_pair",
         "protein_group_rows": 0,
         "multi_window_rows": 0,
@@ -230,6 +246,10 @@
       "relative_path": "inputs/isolated/terminal_site_without_window.txt",
       "row_count": 1,
       "expected_importer_diagnostics": {
+        "prefix_derived_rows": {
+          "reverse": 0,
+          "potential_contaminant": 0
+        },
         "identity_source": "scalar_pair",
         "protein_group_rows": 0,
         "multi_window_rows": 0,
@@ -256,6 +276,10 @@
       "relative_path": "inputs/isolated/duplicate_site.txt",
       "row_count": 2,
       "expected_importer_diagnostics": {
+        "prefix_derived_rows": {
+          "reverse": 0,
+          "potential_contaminant": 0
+        },
         "identity_source": "scalar_pair",
         "protein_group_rows": 0,
         "multi_window_rows": 0,
@@ -284,16 +308,16 @@
       "not_evaluated": 2,
       "sequence_agreement": 17,
       "sequence_disagreement": 4,
-      "unresolved": 4
+      "unresolved": 5
     },
     "window_outcome": {
-      "not_comparable": 13,
+      "not_comparable": 14,
       "window_agreement": 16,
       "window_disagreement": 1
     },
     "annotation_outcome": {
       "no_qualifying_annotation": 4,
-      "not_comparable": 15,
+      "not_comparable": 16,
       "qualifying_annotation": 11
     }
   },
@@ -3222,6 +3246,81 @@
           "check": "the window MaxQuant derived from its search database for the same accession and position equals reference_window"
         }
       ]
+    },
+    {
+      "case_id": "unflagged-reverse-prefix",
+      "title": "Carried reverse accession with a blank Reverse flag",
+      "covers": [
+        "workflow_attrition",
+        "unevaluable_mapping"
+      ],
+      "table_id": "main",
+      "row_id": "30",
+      "rationale": "Synthetic row shaped after PXD066687 row 7035. Its carried accession differs from the protein group and its window centre is W.",
+      "input": {
+        "protein": "REV__H3BV60",
+        "position": 72,
+        "amino_acid": "S",
+        "sequence_windows": [
+          "AAAAAAAAAAAAAAAWAAAAAAAAAAAAAAA"
+        ],
+        "proteins": [
+          "Q9HB15"
+        ],
+        "positions_within_proteins": [
+          5
+        ],
+        "leading_proteins": "REV__H3BV60",
+        "gene_names": "GENE1",
+        "localization_prob": "1",
+        "reverse": false,
+        "potential_contaminant": false
+      },
+      "reference_expectation": {
+        "accession": "REV__H3BV60",
+        "accession_class": "not_in_reference",
+        "sequence_id": null,
+        "isoform_id": null,
+        "sequence_length": null,
+        "position": 72,
+        "position_in_sequence": null,
+        "reference_residue": null,
+        "reference_window": null,
+        "near_terminus": null,
+        "canonical_projection": null,
+        "annotation": null
+      },
+      "benchmark_expectation": {
+        "mapping_outcome": "unresolved",
+        "mapping_reason": "accession_not_in_reference",
+        "window_outcome": "not_comparable",
+        "window_reason": "mapping_not_sequence_agreement",
+        "annotation_outcome": "not_comparable",
+        "annotation_reason": "mapping_not_sequence_agreement",
+        "annotation_basis": null,
+        "sequence_consistent": false,
+        "shared_group": {
+          "member_count": 1,
+          "positions_differ": false,
+          "window_count": 1,
+          "composition": "single_member"
+        },
+        "supplied_window_matching_reference": null
+      },
+      "workflow_expectation": {
+        "benchmark_exclusion": null,
+        "importer_outcome": "removed_reverse_prefix",
+        "candidate": null,
+        "builder_outcome": {
+          "without_fasta": "not_passed",
+          "with_fasta": "not_passed"
+        },
+        "build_failure": null,
+        "fasta_stage_status": null,
+        "expected_output": null,
+        "outcome_if_not_excluded": null
+      },
+      "cross_checks": []
     },
     {
       "case_id": "isolated-residue-error-unpadded-window",

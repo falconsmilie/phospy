@@ -8,6 +8,10 @@
       "sha256": "d52acab56721f80e9ec3508c7c53305043119a00d1b0ed0cf24f44c7515d4345"
     },
     {
+      "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_prefix_flags.txt",
+      "sha256": "2397ffa00884c4b6cc89c517282b048599df69a158f8cbece390e76f4282b7e1"
+    },
+    {
       "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_group.txt",
       "sha256": "0f0c03dc584c34a5f1547836d2e51f61426bd50a961ab3622e942ae71c4f7310"
     },
@@ -111,6 +115,7 @@
       "empty residue and position list elements by layout",
       "site localisation at the one-based position in peptide",
       "contaminant and reverse filtering or flagging",
+      "case-sensitive flags from carried MaxQuant accession prefixes",
       "raw/LFQ intensity ambiguity",
       "LFQ-only intensity detection",
       "per-experiment intensity inference with multiplicity columns excluded",

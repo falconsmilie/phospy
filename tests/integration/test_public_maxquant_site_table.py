@@ -265,3 +265,20 @@ def test_public_maxquant_accepts_explicit_benchmark_configuration() -> None:
         source.at["0", "Sequence window"]
     ]
     assert dataset.phospho.columns.tolist() == intensity_columns
+
+
+def test_default_prefix_filter_allows_row_7035_table_to_build() -> None:
+    result = import_maxquant_site_table(
+        FIXTURES / "maxquant" / "phospho_sty_sites_prefix_flags.txt"
+    )
+    filtering = result.quality_report.format_specific["maxquant"]["filtering"]
+    assert filtering["potential_contaminant_flag_rows"] == 1
+    assert filtering["potential_contaminant_prefix_rows"] == 1
+    assert filtering["reverse_prefix_rows"] == 1
+    dataset = AnalysisReadyDatasetBuilder().run(
+        result.to_dataset_build_request(
+            organism=Organism.HUMAN, input_intensity_scale="linear"
+        )
+    )
+    assert dataset.site_metadata["protein_accession"].tolist() == ["P55555"]
+    assert dataset.site_metadata["site"].tolist() == ["Y50"]

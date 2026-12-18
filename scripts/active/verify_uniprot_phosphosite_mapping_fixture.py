@@ -770,10 +770,16 @@ def derive_workflow(
                 "reason": "blank_gene_name",
             }
             return result
-        if flagged:
+        if flagged or accession.startswith(("REV__", "CON__")):
             result["importer_outcome"] = (
                 "removed_reverse" if row["Reverse"] == "+" else "removed_contaminant"
             )
+            if not flagged:
+                result["importer_outcome"] = (
+                    "removed_reverse_prefix"
+                    if accession.startswith("REV__")
+                    else "removed_contaminant_prefix"
+                )
             result["candidate"] = None
             result["builder_outcome"] = not_passed
             return result
@@ -838,6 +844,8 @@ def derive_counts(cases: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     tally = {
         "before_import": 0,
         "before_build": 0,
+        "reverse_prefix": 0,
+        "contaminant_prefix": 0,
         "reverse": 0,
         "contaminant": 0,
         "retained": 0,
@@ -854,6 +862,8 @@ def derive_counts(cases: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             exclusions[key] = exclusions.get(key, 0) + 1
         tally["reverse"] += workflow["importer_outcome"] == "removed_reverse"
         tally["contaminant"] += workflow["importer_outcome"] == "removed_contaminant"
+        for reason in ("reverse_prefix", "contaminant_prefix"):
+            tally[reason] += workflow["importer_outcome"] == f"removed_{reason}"
         tally["retained"] += workflow["importer_outcome"] == "retained"
         with_fasta = workflow["builder_outcome"]["with_fasta"]
         tally["passed"] += with_fasta != "not_passed"
@@ -870,6 +880,8 @@ def derive_counts(cases: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "excluded_before_import": tally["before_import"],
         "passed_to_importer": len(cases) - tally["before_import"],
         "removed_by_importer": {
+            "reverse_prefix": tally["reverse_prefix"],
+            "contaminant_prefix": tally["contaminant_prefix"],
             "reverse": tally["reverse"],
             "potential_contaminant": tally["contaminant"],
         },
@@ -1102,9 +1114,29 @@ def check_cases(fixture_dir: Path, reference: PinnedReference, report: Report) -
             for row in rows
             if row["Reverse"] != "+"
             and row["Potential contaminant"] != "+"
+            and not row["Protein"].startswith(("REV__", "CON__"))
             and (table["table_id"] != "main" or row["Gene names"].strip())
         ]
+        passed = [
+            row
+            for row in rows
+            if table["table_id"] != "main"
+            or row["Gene names"].strip()
+            or row["Reverse"] == "+"
+            or row["Potential contaminant"] == "+"
+        ]
         derived_diagnostics = {
+            "prefix_derived_rows": {
+                "reverse": sum(
+                    row["Protein"].startswith("REV__") and row["Reverse"] != "+"
+                    for row in passed
+                ),
+                "potential_contaminant": sum(
+                    row["Protein"].startswith("CON__")
+                    and row["Potential contaminant"] != "+"
+                    for row in passed
+                ),
+            },
             "identity_source": "scalar_pair",
             "protein_group_rows": sum(";" in row["Proteins"] for row in retained),
             "multi_window_rows": sum(

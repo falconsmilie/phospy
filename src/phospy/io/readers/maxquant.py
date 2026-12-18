@@ -367,6 +367,8 @@ def import_maxquant_site_table(
     headers to PhosPy sample IDs. The result carries site candidates and the
     import quality report.
 
+    Reverse and contaminant policies also match the case-sensitive carried
+    accession prefixes ``REV__`` and ``CON__`` before row identity validation.
     After the flag policies, ``blank_gene_policy="error"`` rejects rows with
     blank gene names. Use ``"remove"`` to drop those rows and report the count.
     """
@@ -705,27 +707,48 @@ def _filter_maxquant_rows(
 ) -> tuple[
     pd.DataFrame, pd.DataFrame, list[list[str]], dict[str, object], tuple[str, ...]
 ]:
+    identity = resolved.identity
+    proteins = source[identity.protein_accession]
+    if identity.source == "protein_group":
+        # A leading accession takes precedence even when the group is malformed.
+        if identity.leading_proteins is not None:
+            leading = source[identity.leading_proteins]
+            proteins = leading.where(leading.map(optional_text).notna(), proteins)
+        carried = proteins.map(lambda value: (_identity_list(value) or [""])[0].strip())
+    elif identity.source == "scalar_pair":
+        carried = proteins.map(optional_text)
+    else:
+        carried = proteins.map(lambda value: (split_multi_value(value) or [""])[0])
+
     flags = pd.DataFrame(index=source.index.copy())
-    contaminant_flags = resolve_flag_series(
-        source,
-        column=resolved.potential_contaminant,
-        field_name="MaxQuant potential contaminant flag",
-    )
-    reverse_flags = resolve_flag_series(
-        source,
-        column=resolved.reverse,
-        field_name="MaxQuant reverse flag",
-    )
-    flags[_MAXQUANT_CONTAMINANT_OUTPUT_COLUMN] = (
-        [False] * int(source.shape[0])
-        if contaminant_flags is None
-        else contaminant_flags.tolist()
-    )
-    flags[_MAXQUANT_REVERSE_OUTPUT_COLUMN] = (
-        [False] * int(source.shape[0])
-        if reverse_flags is None
-        else reverse_flags.tolist()
-    )
+    source_counts: dict[str, int] = {}
+    prefix_messages = []
+    for name, column, prefix, output_column in (
+        (
+            "potential_contaminant",
+            resolved.potential_contaminant,
+            "CON__",
+            _MAXQUANT_CONTAMINANT_OUTPUT_COLUMN,
+        ),
+        ("reverse", resolved.reverse, "REV__", _MAXQUANT_REVERSE_OUTPUT_COLUMN),
+    ):
+        explicit = resolve_flag_series(
+            source, column=column, field_name=f"MaxQuant {name.replace('_', ' ')} flag"
+        )
+        if explicit is None:
+            explicit = pd.Series(False, index=source.index, dtype=bool)
+        prefix_only = carried.str.startswith(prefix, na=False) & ~explicit
+        flags[output_column] = explicit | prefix_only
+        source_counts[f"{name}_flag_rows"] = int(explicit.sum())
+        count = int(prefix_only.sum())
+        source_counts[f"{name}_prefix_rows"] = count
+        if count:
+            examples = _format_row_examples(
+                source, resolved.row_id, prefix_only.to_numpy().nonzero()[0].tolist()
+            )
+            prefix_messages.append(
+                f"{name.replace('_', ' ')} {prefix}: {count} row(s) ({examples})"
+            )
 
     _raise_for_forbidden_flags(
         flags[_MAXQUANT_CONTAMINANT_OUTPUT_COLUMN],
@@ -776,6 +799,7 @@ def _filter_maxquant_rows(
             )
 
     diagnostics: dict[str, object] = {
+        **source_counts,
         "input_row_count": int(source.shape[0]),
         "potential_contaminant_column": resolved.potential_contaminant,
         "reverse_column": resolved.reverse,
@@ -789,16 +813,19 @@ def _filter_maxquant_rows(
         "retained_row_count": len(filtered),
     }
     warnings: list[str] = []
-    if resolved.potential_contaminant is None:
+    if prefix_messages:
         warnings.append(
-            "MaxQuant potential contaminant column was not found; contaminant "
-            "policy could not filter or flag rows"
+            "MaxQuant applied flag policies from carried accession prefixes: "
+            + ", ".join(prefix_messages)
         )
-    if resolved.reverse is None:
-        warnings.append(
-            "MaxQuant reverse column was not found; reverse policy could not "
-            "filter or flag rows"
-        )
+    for label, column in (
+        ("potential contaminant", resolved.potential_contaminant),
+        ("reverse", resolved.reverse),
+    ):
+        if column is None:
+            warnings.append(
+                f"MaxQuant {label} column was not found; only prefix-derived handling was applied."
+            )
     if blank_gene_policy == "remove":
         diagnostics.update(
             blank_gene_policy=blank_gene_policy,
@@ -1282,20 +1309,20 @@ def _augment_quality_report(
             source_column=resolved.localisation_confidence,
         ),
         flagged_rows=ImporterFlaggedRowSummary(
-            contaminant=_maxquant_flag_quality_count(
+            contaminant=ImporterQualityCount(
+                status=IMPORTER_QUALITY_STATUS_REPORTED,
                 count=_diagnostic_int(
                     filter_diagnostics,
                     "potential_contaminant_rows",
                 ),
                 source_column=resolved.potential_contaminant,
                 policy=contaminant_policy,
-                missing_reason=("MaxQuant potential contaminant column was not found"),
             ),
-            reverse=_maxquant_flag_quality_count(
+            reverse=ImporterQualityCount(
+                status=IMPORTER_QUALITY_STATUS_REPORTED,
                 count=_diagnostic_int(filter_diagnostics, "reverse_rows"),
                 source_column=resolved.reverse,
                 policy=reverse_policy,
-                missing_reason="MaxQuant reverse column was not found",
             ),
             decoy=ImporterQualityCount(
                 status=IMPORTER_QUALITY_STATUS_NOT_APPLICABLE,
@@ -1304,26 +1331,6 @@ def _augment_quality_report(
         ),
         format_specific=format_specific,
         warnings=warnings,
-    )
-
-
-def _maxquant_flag_quality_count(
-    *,
-    count: int,
-    source_column: str | None,
-    policy: str,
-    missing_reason: str,
-) -> ImporterQualityCount:
-    if source_column is None:
-        return ImporterQualityCount(
-            status=IMPORTER_QUALITY_STATUS_NOT_APPLICABLE,
-            reason=missing_reason,
-        )
-    return ImporterQualityCount(
-        status=IMPORTER_QUALITY_STATUS_REPORTED,
-        count=count,
-        source_column=source_column,
-        policy=policy,
     )
 
 

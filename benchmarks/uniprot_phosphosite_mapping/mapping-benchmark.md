@@ -94,7 +94,7 @@ dataset. For one table it:
 3. Calls `phospy.api.import_maxquant_site_table` with explicit `Protein`,
    `Position`, `Amino acid`, and source `id` mappings.
    The importer validates retained identities and gene names, removes reverse
-   and contaminant hits, and carries the eight explicitly mapped sample
+   and contaminant hits from flags or carried accession prefixes, and carries the eight explicitly mapped sample
    intensities, `Sequence window` and `Localization prob` into site candidates.
 4. Excludes, when exclusions apply, candidates whose window contains `;` and
    candidates with localisation below 0.75.
@@ -286,7 +286,10 @@ not as lost. The selected configuration never merges, so this count is zero in
 every run so far. The behaviour is unit-tested on the matching function.
 
 `unexplained_attrition` counts rows the importer removed without a reverse or
-contaminant flag, and rows passed to a successful build that have no site key.
+contaminant flag or matching carried accession prefix, and rows passed to a
+successful build that have no site key. The ledger attributes unflagged prefix
+removals to `removed_reverse_prefix` or `removed_contaminant_prefix`. The
+staged comparison continues to use the flag columns.
 `lineage_unavailable` counts site keys that match no source row. A build that
 PhosPy rejects is explained attrition: the ledger gives the rejecting check.
 
