@@ -21,6 +21,10 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- MaxQuant site-table imports report malformed, out-of-range and mismatched
+  peptide positions together with example source row IDs. Blank-gene removals
+  now report the contaminant and reverse counts. Mapping any peptide-evidence
+  column in the internal reader selects the peptide route under automatic layout.
 - MaxQuant site-table imports keep the first listed gene name and warn when the
   matching header's `GN=` value ends the cell and may be truncated. Diagnostics
   now count how many labels changed from the first listed name.

@@ -193,7 +193,9 @@ by `column_mapping` are `amino_acid`, `modified_site`, `gene_symbol`,
 
 The internal reader's `input_layout="auto"` selects peptide evidence when
 the table has a `Sequence` or `Peptide sequence` column or an explicit
-`peptide_sequence` mapping. This applies even when `Protein` and `Position`
+mapping for `peptide_sequence`, `modified_peptide_sequence` or
+`unique_feature_id`. The peptide route requires an unmodified peptide
+sequence column. This applies even when `Protein` and `Position`
 are present. `input_layout="site_table"` and the public
 `import_maxquant_site_table` entrypoint force the site-table route.
 
@@ -249,7 +251,10 @@ unless you map another column. When the resolved column contains probability
 strings such as `AS(0.05)AT(0.95)`, a site table requires `Position in peptide`.
 This one-based index counts amino acids in the unmodified peptide, skipping
 parenthesised probabilities. The example gives 0.95 at peptide position 4.
-A site residue without a probability token yields a missing value. The
+The indexed residue must match the row's amino acid, ignoring case. A malformed
+index, an index outside the peptide, or a residue mismatch raises one input
+error with the affected row count, source columns and example row IDs when
+available. A matching residue without a probability token yields a missing value. The
 peptide-evidence route uses the minimum probability over the peptide's
 candidate residues. The MaxQuant adaptation diagnostics record the source
 column and the rules used. If you map a score-like column, it must already
@@ -292,6 +297,10 @@ rows, including rows kept with a `"flag"` policy.
   `result.quality_report.format_specific` records `blank_gene_policy`,
   `blank_gene_column` and `blank_gene_rows_removed`. The quality report's
   `rows_dropped` includes the rows removed by all three policies.
+  `blank_gene_contaminant_rows_removed` and `blank_gene_reverse_rows_removed`
+  count each flag on rows removed for blank genes. A row carrying both flags
+  contributes to both counts. The blank-gene warning includes each positive
+  count. The totals in `quality_report.flagged_rows` count flags in the source.
 
 Every retained row must have a gene name supplied by the source. The importer
 preserves supplied window cells and counts rows with more than one distinct

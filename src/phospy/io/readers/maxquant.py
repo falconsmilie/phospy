@@ -575,8 +575,10 @@ def _resolve_identity_columns(
     mapped_group = (
         mapping.group_proteins is not None or mapping.group_positions is not None
     )
-    has_peptide_sequence = input_layout == "auto" and (
+    has_peptide_evidence = input_layout == "auto" and (
         mapping.peptide_sequence is not None
+        or mapping.modified_peptide_sequence is not None
+        or mapping.unique_feature_id is not None
         or any(
             find_column(columns, name, importer_label="MaxQuant") is not None
             for name in _PEPTIDE_SEQUENCE_CANDIDATES
@@ -584,7 +586,7 @@ def _resolve_identity_columns(
     )
     site_table = input_layout == "site_table" or (
         input_layout == "auto"
-        and not has_peptide_sequence
+        and not has_peptide_evidence
         and (
             mapped_group
             or (
@@ -759,6 +761,9 @@ def _filter_maxquant_rows(
             f"in column {resolved.gene_symbol!r}; examples: "
             f"{_format_row_examples(filtered, resolved.row_id, blank_genes)}"
         )
+    blank_flags = filtered_flags.take(blank_genes)
+    blank_contaminants = int(blank_flags[_MAXQUANT_CONTAMINANT_OUTPUT_COLUMN].sum())
+    blank_reverse = int(blank_flags[_MAXQUANT_REVERSE_OUTPUT_COLUMN].sum())
     if blank_genes:
         has_gene = [bool(genes) for genes in gene_groups]
         filtered = filtered.iloc[has_gene]
@@ -799,12 +804,23 @@ def _filter_maxquant_rows(
             blank_gene_policy=blank_gene_policy,
             blank_gene_column=resolved.gene_symbol,
             blank_gene_rows_removed=len(blank_genes),
+            blank_gene_contaminant_rows_removed=blank_contaminants,
+            blank_gene_reverse_rows_removed=blank_reverse,
         )
     if blank_genes:
         row_label = "row" if len(blank_genes) == 1 else "rows"
+        overlap = ", ".join(
+            f"{count} {flag}"
+            for count, flag in (
+                (blank_contaminants, "potential contaminant"),
+                (blank_reverse, "reverse"),
+            )
+            if count
+        )
         warnings.append(
             f"MaxQuant removed {len(blank_genes)} {row_label} with blank gene names "
             f"in column {resolved.gene_symbol!r}."
+            + (f" Flags on those rows: {overlap}." if overlap else "")
         )
     return filtered, filtered_flags, gene_groups, diagnostics, tuple(warnings)
 
@@ -868,8 +884,7 @@ def _adapt_maxquant_source(
     localisation_values, localisation_diagnostics = (
         _normalise_localisation_source_values(
             source,
-            source_column=resolved.localisation_confidence,
-            site_table=site_table,
+            resolved=resolved,
         )
     )
     adapted[_ADAPTED_LOCALISATION_COLUMN] = pd.Series(
@@ -1567,9 +1582,36 @@ def _normalise_position(
     return int(position)
 
 
+def _site_probability_at_position(
+    value: str, peptide_position: object, row_residue: str, row_position: int
+) -> object:
+    position = _normalise_position(
+        peptide_position,
+        row_position=row_position,
+        field_name=f"MaxQuant {_POSITION_IN_PEPTIDE_COLUMN}",
+    )
+    residues = _PEPTIDE_RESIDUE_PATTERN.findall(value)
+    if position > len(residues):
+        raise PhosPyInputError(
+            f"position {position} exceeds peptide length {len(residues)}"
+        )
+    residue = residues[position - 1]
+    if residue[0].upper() != row_residue:
+        raise PhosPyInputError(
+            f"position {position} points to {residue[0].upper()!r}, expected {row_residue!r}"
+        )
+    token = _LOCALISATION_PROBABILITY_TOKEN_PATTERN.fullmatch(residue)
+    if token is None:
+        return None
+    probability = float(token.group(1))
+    return probability if 0 <= probability <= 1 else value
+
+
 def _normalise_localisation_source_values(
-    source: pd.DataFrame, *, source_column: str, site_table: bool
+    source: pd.DataFrame, *, resolved: _ResolvedMaxQuantColumns
 ) -> tuple[list[object], dict[str, object]]:
+    source_column = resolved.localisation_confidence
+    site_table = resolved.identity.source != "peptide_sites"
     peptide_position_column = (
         find_column(
             source.columns, _POSITION_IN_PEPTIDE_COLUMN, importer_label="MaxQuant"
@@ -1579,6 +1621,8 @@ def _normalise_localisation_source_values(
     )
     normalised: list[object] = []
     rules: set[str] = set()
+    invalid_positions: list[int] = []
+    reasons: list[str] = []
     for row_position, value in enumerate(source.loc[:, source_column].tolist()):
         if (
             site_table
@@ -1590,20 +1634,20 @@ def _normalise_localisation_source_values(
                     f"MaxQuant site-table localisation from {source_column!r} "
                     f"probability strings requires {_POSITION_IN_PEPTIDE_COLUMN!r}"
                 )
-            position = _normalise_position(
-                source[peptide_position_column].iloc[row_position],
-                row_position=row_position,
-                field_name=f"MaxQuant {_POSITION_IN_PEPTIDE_COLUMN}",
-            )
-            residues = _PEPTIDE_RESIDUE_PATTERN.findall(value)
-            residue = residues[position - 1] if position <= len(residues) else ""
-            token = _LOCALISATION_PROBABILITY_TOKEN_PATTERN.fullmatch(residue)
-            probability = None if token is None else float(token.group(1))
-            normalised.append(
-                value
-                if probability is not None and not 0 <= probability <= 1
-                else probability
-            )
+            assert resolved.amino_acid is not None
+            try:
+                probability = _site_probability_at_position(
+                    value,
+                    source[peptide_position_column].iloc[row_position],
+                    str(source[resolved.amino_acid].iloc[row_position]).strip().upper(),
+                    row_position,
+                )
+            except PhosPyInputError as error:
+                invalid_positions.append(row_position)
+                if len(reasons) < 5:
+                    reasons.append(str(error))
+                continue
+            normalised.append(probability)
             rules.add("probability_at_position_in_peptide")
             continue
         parsed_probability_string = _parse_maxquant_probability_tokens(value)
@@ -1613,6 +1657,14 @@ def _normalise_localisation_source_values(
         else:
             normalised.append(parsed_probability_string)
             rules.add("minimum_candidate_probability")
+    if invalid_positions:
+        raise PhosPyInputError(
+            f"MaxQuant invalid localisation in {len(invalid_positions)} retained row(s) "
+            f"using columns {peptide_position_column!r}, {source_column!r}, "
+            f"{resolved.amino_acid!r}; examples: "
+            f"{_format_row_examples(source, resolved.row_id, invalid_positions)}; "
+            + "; ".join(reasons)
+        )
     diagnostics = {"source_column": source_column, "rules": sorted(rules)}
     return normalised, diagnostics
 

@@ -550,6 +550,24 @@ def test_maxquant_auto_prefers_mapped_peptide_sequence() -> None:
     assert _maxquant_adaptation(result)["identity_source"] == "peptide_sites"
 
 
+@pytest.mark.parametrize(
+    "mapping",
+    [
+        MaxQuantColumnMapping(modified_peptide_sequence="Modified sequence"),
+        MaxQuantColumnMapping(unique_feature_id="Evidence ID"),
+    ],
+)
+def test_maxquant_auto_peptide_mapping_requires_peptide_sequence(
+    mapping: MaxQuantColumnMapping,
+) -> None:
+    source = pd.read_csv(FIXTURES / "peptide_scalar_headers_single.txt", sep="\t")
+    source = source.drop(columns="Sequence").assign(**{"Evidence ID": "feature"})
+    with pytest.raises(PhosPyInputError, match=r"column_mapping\.peptide_sequence"):
+        MaxQuantPhosphositeImporter().run(
+            MaxQuantPhosphositeImportRequest(source=source, column_mapping=mapping)
+        )
+
+
 def test_maxquant_explicit_layout_overrides_auto() -> None:
     source = FIXTURES / "peptide_scalar_headers_single.txt"
     peptide_result = MaxQuantPhosphositeImporter().run(
@@ -712,6 +730,8 @@ def test_maxquant_removes_blank_gene_rows_after_flag_removal() -> None:
     assert filtering["blank_gene_policy"] == "remove"
     assert filtering["blank_gene_column"] == "Symbol"
     assert filtering["blank_gene_rows_removed"] == 2
+    assert filtering["blank_gene_contaminant_rows_removed"] == 0
+    assert filtering["blank_gene_reverse_rows_removed"] == 0
     assert filtering["removed_rows"] == 4
     assert filtering["retained_row_count"] == 1
     report = result.quality_report
@@ -746,6 +766,31 @@ def test_maxquant_applies_blank_gene_policy_to_retained_contaminants() -> None:
     assert diagnostics["filtering"]["blank_gene_rows_removed"] == 1
     assert result.quality_report.flagged_rows.contaminant.count == 2
     assert result.quality_report.rows_dropped == 2
+
+
+def test_maxquant_counts_each_flag_on_blank_gene_removals() -> None:
+    source = _site_fixture("scalar")
+    source.loc[1, "Potential contaminant"] = "+"
+    named = source.iloc[:1].assign(id="50", **{"Potential contaminant": "+"})
+    result = import_maxquant_site_table(
+        pd.concat([source, named]),
+        contaminant_policy="flag",
+        reverse_policy="flag",
+        blank_gene_policy="remove",
+    )
+    report = result.quality_report
+    assert report.flagged_rows.contaminant.count == 3
+    assert report.flagged_rows.reverse.count == 1
+    for payload in (result.diagnostics, report.format_specific):
+        filtering = payload["maxquant"]["filtering"]
+        assert filtering["blank_gene_rows_removed"] == 2
+        assert filtering["blank_gene_contaminant_rows_removed"] == 2
+        assert filtering["blank_gene_reverse_rows_removed"] == 1
+    assert result.warnings == report.warnings
+    assert any(
+        "Flags on those rows: 2 potential contaminant, 1 reverse." in warning
+        for warning in result.warnings
+    )
 
 
 def test_maxquant_rejects_invalid_blank_gene_policy() -> None:
@@ -1182,6 +1227,61 @@ def test_maxquant_site_table_uses_probability_at_position_in_peptide(
         "source_column": "Phospho (STY) Probabilities",
         "rules": ["probability_at_position_in_peptide"],
     }
+
+
+@pytest.mark.parametrize(
+    ("position", "reason"),
+    [
+        ("6", "position 6 points to 'T', expected 'S'"),
+        ("99", "position 99 exceeds peptide length 7"),
+        ("abc", "values must be positive integers"),
+        ("2", "position 2 points to 'A', expected 'S'"),
+    ],
+)
+def test_maxquant_rejects_invalid_peptide_index(position: str, reason: str) -> None:
+    source = (
+        _site_fixture("peptide_probabilities")
+        .iloc[:1]
+        .assign(
+            **{
+                "Phospho (STY) Probabilities": "AAAS(0.984)PT(0.016)K",
+                "Position in peptide": position,
+            }
+        )
+    )
+    with pytest.raises(PhosPyInputError) as error:
+        import_maxquant_site_table(source)
+    assert "1 retained row(s)" in str(error.value)
+    assert "examples: id='0'" in str(error.value)
+    assert reason in str(error.value)
+
+
+def test_maxquant_counts_invalid_peptide_indices_with_mapped_source_ids() -> None:
+    source = _site_fixture("peptide_probabilities").rename(
+        columns={"id": "Row", "Amino acid": "Residue"}
+    )
+    source["Position in peptide"] = ["6", "99", "abc"]
+    source["Row"] = ["site-31", "site-42", "site-53"]
+    with pytest.raises(PhosPyInputError) as error:
+        import_maxquant_site_table(
+            source, column_mapping={"row_id": "Row", "amino_acid": "Residue"}
+        )
+    assert (
+        "3 retained row(s) using columns 'Position in peptide', 'Phospho (STY) Probabilities', "
+        "'Residue'; examples: Row='site-31', Row='site-42', Row='site-53'"
+    ) in str(error.value)
+
+
+def test_maxquant_matches_indexed_residue_case_insensitively() -> None:
+    source = (
+        _site_fixture("peptide_probabilities")
+        .iloc[:1]
+        .assign(**{"Phospho (STY) Probabilities": "AAAs(0.984)PT(0.016)K"})
+    )
+    result = import_maxquant_site_table(source)
+    assert result.site_metadata_candidate["localisation_confidence"].iloc[
+        0
+    ] == pytest.approx(0.984)
 
 
 def test_maxquant_site_table_probability_strings_require_position_in_peptide() -> None:
