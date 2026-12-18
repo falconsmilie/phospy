@@ -562,9 +562,13 @@ def load_selection(path: Path) -> dict[str, Any]:
     if not isinstance(absent, list):
         raise PreparationFailure(f"{path}: 'declared_absent_accessions' must be a list")
     for index, item in enumerate(absent):
-        required_field(
-            item, "accession", str, f"{path} (declared_absent_accessions[{index}])"
-        )
+        location = f"{path} (declared_absent_accessions[{index}])"
+        required_field(item, "accession", str, location)
+        scope = item.get("absence_scope", "release")
+        if scope not in ("release", "organism"):
+            raise PreparationFailure(
+                f"{location}: invalid absence_scope {scope!r}, expected 'release' or 'organism'"
+            )
     return selection
 
 

@@ -682,7 +682,9 @@ FT                   /evidence="ECO:0000269|PubMed:5"
                 "description": "unit test subset",
                 "entries": [{"accession": "P44444", "role": "example"}],
                 "declared_absent_accessions": [
-                    {"accession": "A0A000TEST0", "role": "not in the release"}
+                    {"accession": "A0A000TEST0", "role": "not in the release"},
+                    {"accession": "A0A000TEST1", "absence_scope": "release"},
+                    {"accession": "REV__P44444", "absence_scope": "organism"},
                 ],
             }
         ),
@@ -718,7 +720,18 @@ FT                   /evidence="ECO:0000269|PubMed:5"
             "role": "not in the release",
             "absent_from_organism_reference": True,
             "absent_from_release_accession_lines": True,
-        }
+        },
+        {
+            "accession": "A0A000TEST1",
+            "absence_scope": "release",
+            "absent_from_organism_reference": True,
+            "absent_from_release_accession_lines": True,
+        },
+        {
+            "accession": "REV__P44444",
+            "absence_scope": "organism",
+            "absent_from_organism_reference": True,
+        },
     ]
     assert manifest["release_counts"]["flat_file_entries"] == 5
     assert manifest["release_counts"]["organism_entries"] == 4
@@ -809,6 +822,53 @@ def test_prepare_script_refuses_local_manifest_as_pin(
     _assert_failure(capsys, "--expect-manifest", "distinct file outside --outdir")
 
 
+@pytest.mark.parametrize(
+    "scope", ["organsim", 7, None, []], ids=["typo", "int", "null", "list"]
+)
+def test_prepare_script_rejects_invalid_absence_scope(
+    prepare_script: ModuleType,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    scope: object,
+) -> None:
+    release_dir = tmp_path / "release"
+    descriptor = tmp_path / "descriptor.json"
+    descriptor.write_text(json.dumps(_stage_release(release_dir)), "utf-8")
+    selection = tmp_path / "selection.json"
+    selection.write_text(
+        json.dumps(
+            {
+                "entries": [{"accession": "P44444"}],
+                "declared_absent_accessions": [
+                    {"accession": "A0A000TEST0"},
+                    {"accession": "REV__P44444", "absence_scope": scope},
+                ],
+            }
+        ),
+        "utf-8",
+    )
+    assert (
+        prepare_script.main(
+            [
+                "--release-dir",
+                str(release_dir),
+                "--release-descriptor",
+                str(descriptor),
+                "--selection",
+                str(selection),
+                "--outdir",
+                str(tmp_path / "reference"),
+            ]
+        )
+        == 1
+    )
+    _assert_failure(
+        capsys,
+        selection,
+        f"(declared_absent_accessions[1]): invalid absence_scope {scope!r}, expected 'release' or 'organism'",
+    )
+
+
 def test_prepare_script_rejects_unpinned_inputs(
     prepare_script: ModuleType,
     tmp_path: Path,
@@ -833,7 +893,9 @@ def test_prepare_script_rejects_unpinned_inputs(
             {
                 "selection_id": "unit",
                 "entries": [{"accession": "P44444"}],
-                "declared_absent_accessions": [{"accession": "P33333"}],
+                "declared_absent_accessions": [
+                    {"accession": "P33333", "absence_scope": "organism"}
+                ],
             }
         ),
         "utf-8",

@@ -228,11 +228,19 @@ isoform lookups.
 
 The whole-organism reference can call any accession it does not list "not in
 the reference". A subset cannot: it is complete for its own entries only. The
-subset manifest therefore lists `declared_absent_accessions`, checked against the complete human accession and
-isoform table. The two UniProt-style identifiers were also checked against every
-`AC` line of the release. The synthetic MaxQuant identifier `REV__H3BV60`
-has an organism-scoped absence declaration. The fixture uses no other unknown
-accession.
+subset selection therefore lists `declared_absent_accessions`. Each entry has a
+required `accession` string, an optional `role` describing its use in the fixture,
+and an optional `absence_scope`. For both scopes, preparation rejects an accession
+found in the complete organism accession and isoform table or on any `AC` line
+in the pinned release.
+
+| Selection `absence_scope` | Claims recorded in the subset manifest |
+| --- | --- |
+| Omitted or `"release"` | Both `absent_from_organism_reference` and `absent_from_release_accession_lines` are `true`. |
+| `"organism"` | Only `absent_from_organism_reference` is recorded as `true`. |
+
+Any other value fails preparation. The fixture uses the default for its two
+UniProt-style identifiers and `"organism"` for the MaxQuant identifier `REV__H3BV60`.
 
 ## 3. Staging and verification
 
