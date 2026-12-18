@@ -32,6 +32,10 @@ STATUS_AVAILABLE = "available"
 STATUS_UNAVAILABLE = "unavailable"
 INTERIOR = "interior"
 MIXED_SOURCE_COMPOSITIONS = "mixed_source_compositions"
+RESPONSE_REJECTED = "rejected"
+RESPONSE_FLAGGED = "kept_and_flagged_in_fasta_diagnostics"
+RESPONSE_KEPT = "kept_without_a_flag"
+RESPONSE_UNOBSERVED = "build_failed_response_unobserved"
 GroupEntry = tuple[str, SiteComparison | None]
 
 _MAPPING_OUTCOMES = (
@@ -76,6 +80,44 @@ def outcome_counts(comparisons: Sequence[SiteComparison]) -> dict[str, dict[str,
         "annotation_outcome": _counts(
             c.benchmark["annotation_outcome"] for c in comparisons
         ),
+    }
+
+
+def summarise_discordant_rows(entries: list[dict[str, Any]]) -> dict[str, Any]:
+    """Count each row once, using observed responses across both modes."""
+
+    counts: Counter[str] = Counter()
+    for entry in entries:
+        responses = {r["response"] for r in entry["phospy_response"].values()}
+        if RESPONSE_REJECTED in responses:
+            counts[RESPONSE_REJECTED] += 1
+        elif RESPONSE_FLAGGED in responses:
+            counts[RESPONSE_FLAGGED] += 1
+        elif RESPONSE_KEPT in responses:
+            counts[RESPONSE_KEPT] += 1
+        elif entry["reached_the_builder"]:
+            counts["unobserved"] += 1
+        else:
+            counts["never_passed"] += 1
+
+    return {
+        "definition": (
+            "rows the independent comparison found discordant: sequence "
+            "disagreement, or a supplied window that differs from the reference "
+            "window. Count each row once across build modes. A failure naming the "
+            "site takes precedence, followed by a FASTA flag, then retention "
+            "without a flag. A row passed to the builder with no observed "
+            "response counts as unobserved."
+        ),
+        "counting_unit": "staged table row",
+        "rows": len(entries),
+        "rejected_by_phospy": counts[RESPONSE_REJECTED],
+        "kept_and_flagged_only_in_phospy_fasta_diagnostics": counts[RESPONSE_FLAGGED],
+        "phospy_response_unobserved": counts["unobserved"],
+        "found_by_benchmark_only": counts[RESPONSE_KEPT] + counts["never_passed"],
+        "found_by_benchmark_only_kept_by_phospy_without_a_flag": counts[RESPONSE_KEPT],
+        "found_by_benchmark_only_never_passed_to_the_builder": counts["never_passed"],
+        "entries": entries,
     }
 
 

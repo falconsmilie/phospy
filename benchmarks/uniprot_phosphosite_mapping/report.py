@@ -97,7 +97,8 @@ CHECK_ATTRIBUTION: tuple[Mapping[str, str], ...] = (
         ),
         "owner": OWNER_BUILDER,
         "observed_through": (
-            "a build failure only; the exception class and message identify the check"
+            "the exception class and message identify the failed check. A row is "
+            "counted as rejected only when the failure names its site"
         ),
         "reported_in": "workflow.builds.<mode>.failure",
     },
@@ -384,6 +385,9 @@ def headline_metrics(report: Mapping[str, Any]) -> dict[str, Any]:
         ],
         "discordant_rows": discordant["rows"],
         "discordant_rows_rejected_by_phospy": discordant["rejected_by_phospy"],
+        "discordant_rows_phospy_response_unobserved": discordant[
+            "phospy_response_unobserved"
+        ],
         "discordant_rows_flagged_only_in_fasta_diagnostics": discordant[
             "kept_and_flagged_only_in_phospy_fasta_diagnostics"
         ],

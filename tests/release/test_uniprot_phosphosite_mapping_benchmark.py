@@ -822,9 +822,18 @@ def test_command_line_runs_the_fixture_offline(
         "11",
         "15",
     )
+    assert output["discordant_rows_phospy_response_unobserved"] == "0"
     assert output["corrupted_inputs"] == "6"
     assert output["corrupted_inputs_rejected_by_phospy"] == "1"
     written = json.loads(report_path.read_text(encoding="utf-8"))
+    for table in written["scientific_output"]["tables"]:
+        summary = table["discordant_rows"]
+        assert summary["rows"] == (
+            summary["rejected_by_phospy"]
+            + summary["kept_and_flagged_only_in_phospy_fasta_diagnostics"]
+            + summary["phospy_response_unobserved"]
+            + summary["found_by_benchmark_only"]
+        )
     assert written["scientific_output_sha256"] == output["scientific_output_sha256"]
     assert b"\r\n" not in report_path.read_bytes()
     with rows_path.open(encoding="utf-8", newline="") as stream:

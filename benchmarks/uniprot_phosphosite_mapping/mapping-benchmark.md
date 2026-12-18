@@ -357,13 +357,18 @@ build.
 
 | PhosPy response | Meaning |
 | --- | --- |
-| `rejected` | The build failed. `check` names the rejecting check, and `row_named_in_error` says whether the message names this row. |
+| `rejected` | The failure names this site. `check` identifies the failed check and `row_named_in_error` is true. |
+| `build_failed_response_unobserved` | The failure names another site or gives no site. `check` describes the batch failure and `row_named_in_error` is false. |
 | `kept_and_flagged_in_fasta_diagnostics` | The row was built. The FASTA stage recorded `residue_mismatch`, `site_out_of_bounds` or `existing_sequence_conflict` for it. |
 | `kept_without_a_flag` | The row was built and nothing PhosPy exposes marks it. |
 | `not_passed` | The row never reached the builder. |
 
 `detected_by` then lists `benchmark_reference_comparison`, and
-`phospy_rejection` or `phospy_fasta_stage_diagnostics` when they apply.
+`phospy_rejection` or `phospy_fasta_stage_diagnostics` when they apply. The summary counts each row once across both modes. A named
+rejection takes precedence over a FASTA flag, then retention without a flag.
+If neither mode yields a response for a row passed to the builder, it counts
+toward `phospy_response_unobserved`. The `found_by_benchmark_only` subtotal
+combines rows kept without a flag and rows never passed to the builder.
 
 ## 6. Who performs each check
 
@@ -371,7 +376,7 @@ build.
 | --- | --- | --- |
 | Site-table identity selection and retained-row identity and gene validation | PhosPy importer | Import diagnostics or the public exception class and message |
 | Reverse and contaminant rows removed | PhosPy importer | `quality_report` of the import result |
-| Site token form, window alphabet, window centre against the residue, localisation threshold, duplicate site keys, missing window | PhosPy builder | A build failure only |
+| Site token form, window alphabet, window centre against the residue, localisation threshold, duplicate site keys, missing window | PhosPy builder | Public failure class and message for the check. Row-level rejection requires the message to identify the accession, residue and position. |
 | Accession, position, residue and window of each row against the supplied FASTA | PhosPy FASTA stage | `row_diagnostics` in the provenance of the `site_sequence_resolution` stage |
 | FASTA-stage status recomputed from the reference FASTA | Benchmark | The reference directory |
 | Accession, site token, window and localisation equal before and after the build | Benchmark | Candidates joined to the dataset |
@@ -510,9 +515,9 @@ From the workflow:
 - The staged table supplies protein-group membership and member positions.
   Importer diagnostics count retained protein-group rows, and candidates
   carry the full supplied window cell.
-- A row PhosPy rejects never reaches an observable output, and a rejection is
-  table-wide. Every row passed to a failed build carries the table's failure.
-  `row_named_in_error` is the only per-row evidence.
+- A failed build produces no dataset. Only rows whose site the failure names
+  receive `phospy_rejection`. For other rows passed to that mode the
+  individual response is unobserved, even when the failed check is known.
 - With several failing rows in one build PhosPy reports one cause. The reason a
   row has to be excluded is therefore observable only when it is passed alone,
   which the fixture does and a dataset run does not.

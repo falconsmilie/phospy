@@ -52,12 +52,14 @@ from benchmarks.uniprot_phosphosite_mapping.table_run import (
     ROUTE_PAIR,
     ROUTE_POSITION,
     _built_group_composition,
+    _discordant_rows,
     reconstruct_lineage,
     run_table,
 )
 from benchmarks.uniprot_phosphosite_mapping.workflow import (
     REASON_UNCLASSIFIED,
     STAGE_BUILD,
+    BuildObservation,
     classify_failure,
 )
 from phospy.api import PhosPyInputError
@@ -777,6 +779,110 @@ def test_unknown_phospy_failure_is_reported_as_unclassified() -> None:
         "PhosPyInputError",
         "PhosPyError",
     ]
+
+
+@pytest.mark.parametrize(
+    ("without_fasta", "with_fasta", "expected_counts"),
+    [
+        ("named", "named", (1, 0, 0, 0)),
+        ("other", "other", (0, 0, 1, 0)),
+        ("unnamed", "unnamed", (0, 0, 1, 0)),
+        ("named", "unnamed", (1, 0, 0, 0)),
+        ("other", "named", (1, 0, 0, 0)),
+        ("named", "flagged", (1, 0, 0, 0)),
+        ("other", "flagged", (0, 1, 0, 0)),
+        ("kept", "other", (0, 0, 0, 1)),
+    ],
+)
+def test_discordant_row_attribution_across_build_modes(
+    tmp_path: Path,
+    without_fasta: str,
+    with_fasta: str,
+    expected_counts: tuple[int, int, int, int],
+) -> None:
+    path = _write_table(
+        tmp_path / "sites.txt",
+        [
+            {
+                "id": "1",
+                "Protein": "P00001",
+                "Position": "20",
+                "Amino acid": "S",
+                "Gene names": "TST",
+                "Localization prob": "0.99",
+                "Sequence window": "",
+            }
+        ],
+    )
+    rows = parse_staged_rows(read_staged_table(path))
+    messages = {
+        "named": "invalid site 'protein_identifier=P00001|residue=S|position=20'",
+        "other": "invalid site 'protein_identifier=P00001|residue=S|position=201'",
+        "unnamed": "invalid site",
+    }
+    outcomes = {}
+    builds = {}
+    scenarios = {"without_fasta": without_fasta, "with_fasta": with_fasta}
+    for mode, scenario in scenarios.items():
+        failure = (
+            classify_failure(STAGE_BUILD, PhosPyInputError(messages[scenario]))
+            if scenario in messages
+            else None
+        )
+        outcomes[mode] = "build_fails" if failure else "built"
+        builds[mode] = BuildObservation(
+            mode=mode,
+            outcome=outcomes[mode],
+            failure=failure,
+            not_run_reason=None,
+            request_route=None,
+            site_metadata=None,
+            report={},
+            fasta_stage=None,
+        )
+    record = {
+        "row_id": "1",
+        "benchmark": {
+            "mapping_outcome": "sequence_disagreement",
+            "mapping_reason": "residue_mismatch",
+        },
+        "workflow": {
+            "builder_outcome": outcomes,
+            "fasta_stage_status": "residue_mismatch",
+        },
+    }
+
+    summary = _discordant_rows(rows, [record], builds)
+    (entry,) = summary["entries"]
+    for mode, scenario in scenarios.items():
+        response = entry["phospy_response"][mode]
+        if scenario in messages:
+            assert response == {
+                "response": "rejected"
+                if scenario == "named"
+                else "build_failed_response_unobserved",
+                "check": REASON_UNCLASSIFIED,
+                "row_named_in_error": scenario == "named",
+            }
+    assert ("phospy_rejection" in entry["detected_by"]) == (
+        "named" in scenarios.values()
+    )
+    assert ("phospy_fasta_stage_diagnostics" in entry["detected_by"]) == (
+        with_fasta == "flagged"
+    )
+    counts = (
+        summary["rejected_by_phospy"],
+        summary["kept_and_flagged_only_in_phospy_fasta_diagnostics"],
+        summary["phospy_response_unobserved"],
+        summary["found_by_benchmark_only"],
+    )
+    assert counts == expected_counts
+    assert sum(counts) == summary["rows"] == 1
+    assert (
+        summary["found_by_benchmark_only_kept_by_phospy_without_a_flag"]
+        == expected_counts[3]
+    )
+    assert summary["found_by_benchmark_only_never_passed_to_the_builder"] == 0
 
 
 _TABLE_COLUMNS = (

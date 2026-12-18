@@ -46,8 +46,13 @@ from .staged_table import (
 from .summaries import (
     MIXED_SOURCE_COMPOSITIONS,
     OWNER_BENCHMARK,
+    RESPONSE_FLAGGED,
+    RESPONSE_KEPT,
+    RESPONSE_REJECTED,
+    RESPONSE_UNOBSERVED,
     GroupEntry,
     outcome_counts,
+    summarise_discordant_rows,
     summarise_population,
     unavailable_population,
 )
@@ -1175,9 +1180,8 @@ def _discordant_rows(
 ) -> dict[str, Any]:
     """For every mismatch the benchmark found, what PhosPy did with the row.
 
-    This is the corruption evidence: it says whether PhosPy rejected the
-    input, and on which check, or kept it so that only its FASTA diagnostics or
-    the independent comparison show the error.
+    Record each mode's observed response. A failed build provides evidence
+    of rejection only for sites identified in its error message.
     """
 
     entries: list[dict[str, Any]] = []
@@ -1195,42 +1199,40 @@ def _discordant_rows(
 
         workflow = record["workflow"]
         responses: dict[str, dict[str, Any]] = {}
-        rejected = False
-        flagged = False
         for mode, observation in builds.items():
             outcome = workflow["builder_outcome"][mode]
             if outcome == BUILD_FAILS:
                 assert observation.failure is not None
-                rejected = True
+                named = observation.failure.names_site(
+                    row.protein, row.amino_acid, row.position
+                )
                 responses[mode] = {
-                    "response": "rejected",
+                    "response": RESPONSE_REJECTED if named else RESPONSE_UNOBSERVED,
                     "check": observation.failure.reason,
-                    "row_named_in_error": observation.failure.names_site(
-                        row.protein, row.amino_acid, row.position
-                    ),
+                    "row_named_in_error": named,
                 }
             elif outcome == BUILT:
                 status = (
                     workflow["fasta_stage_status"] if mode == MODE_WITH_FASTA else None
                 )
                 if status in _FASTA_MISMATCH_STATUSES:
-                    flagged = True
                     responses[mode] = {
-                        "response": "kept_and_flagged_in_fasta_diagnostics",
+                        "response": RESPONSE_FLAGGED,
                         "fasta_stage_status": status,
                     }
                 else:
                     responses[mode] = {
-                        "response": "kept_without_a_flag",
+                        "response": RESPONSE_KEPT,
                         "fasta_stage_status": status,
                     }
             else:
                 responses[mode] = {"response": outcome}
 
         detected_by = [DETECTED_BY_BENCHMARK]
-        if rejected:
+        observed = {response["response"] for response in responses.values()}
+        if RESPONSE_REJECTED in observed:
             detected_by.append(DETECTED_BY_REJECTION)
-        if flagged:
+        if RESPONSE_FLAGGED in observed:
             detected_by.append(DETECTED_BY_FASTA_STAGE)
         entries.append(
             {
@@ -1247,34 +1249,7 @@ def _discordant_rows(
             }
         )
 
-    benchmark_only = [
-        entry for entry in entries if entry["detected_by"] == [DETECTED_BY_BENCHMARK]
-    ]
-    return {
-        "definition": (
-            "rows the independent comparison found discordant: sequence "
-            "disagreement, or a supplied window that differs from the reference "
-            "window"
-        ),
-        "counting_unit": "staged table row",
-        "rows": len(entries),
-        "rejected_by_phospy": sum(
-            DETECTED_BY_REJECTION in entry["detected_by"] for entry in entries
-        ),
-        "kept_and_flagged_only_in_phospy_fasta_diagnostics": sum(
-            DETECTED_BY_FASTA_STAGE in entry["detected_by"]
-            and DETECTED_BY_REJECTION not in entry["detected_by"]
-            for entry in entries
-        ),
-        "found_by_benchmark_only": len(benchmark_only),
-        "found_by_benchmark_only_kept_by_phospy_without_a_flag": sum(
-            entry["reached_the_builder"] for entry in benchmark_only
-        ),
-        "found_by_benchmark_only_never_passed_to_the_builder": sum(
-            not entry["reached_the_builder"] for entry in benchmark_only
-        ),
-        "entries": entries,
-    }
+    return summarise_discordant_rows(entries)
 
 
 def _row_order(rows: Sequence[StagedRow]) -> Any:
