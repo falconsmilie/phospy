@@ -23,7 +23,10 @@ from phospy.datasets.construction.preprocessing import (
     DatasetPreprocessor,
     build_dataset_processing_state,
 )
-from phospy.io.bundles._shared.processing_state import processing_state_to_payload
+from phospy.io.bundles._shared.processing_state import (
+    processing_state_from_payload,
+    processing_state_to_payload,
+)
 from phospy.preprocessing.contracts import PreprocessingPlan
 from phospy.preprocessing.sequence.reference import (
     SiteSequenceReferenceLoader,
@@ -441,8 +444,18 @@ def test_site_sequence_resolution_processing_state_populates_fasta_provenance(
         "site_sequence_resolution"
     ]
     assert isinstance(resolution_payload, dict)
+    validation = resolution.fasta_validation
+    assert validation.denominator == 2
+    assert validation.counts is not None
+    assert validation.counts.conflicting_window == 1
+    assert validation.counts.filled_from_fasta == 1
+    restored = processing_state_from_payload(
+        processing_state_to_payload(processing_state)
+    )
+    assert restored.site_sequence_resolution.fasta_validation == validation
     assert tuple(resolution_payload) == (
         "configured",
+        "stage_input_rows",
         "mode",
         "flank_size",
         "fasta_source_path",

@@ -79,6 +79,7 @@ class _PreprocessingTraceFacts:
     correction_diagnostics: dict[str, object] | None
     missing_data_diagnostics: dict[str, object] | None
     site_sequence_resolution_diagnostics: dict[str, object] | None
+    site_sequence_stage_input_rows: int | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -211,6 +212,14 @@ def _collect_preprocessing_trace_facts(
         correction_diagnostics=parsed.total_protein_correction,
         missing_data_diagnostics=parsed.missing_data,
         site_sequence_resolution_diagnostics=parsed.site_sequence_resolution,
+        site_sequence_stage_input_rows=next(
+            (
+                stage.input_rows
+                for stage in preprocessing_trace or ()
+                if stage.stage == DATASET_PREPROCESSING_STAGE_SITE_SEQUENCE_RESOLUTION
+            ),
+            None if plan.site_sequence_resolution_enabled else 0,
+        ),
     )
 
 
@@ -433,6 +442,7 @@ def _resolve_site_sequence_resolution_state(
     parsed = trace_facts.parsed
     return SiteSequenceResolutionState(
         configured=defaults.configured,
+        stage_input_rows=trace_facts.site_sequence_stage_input_rows,
         mode=parsed.resolve_optional_string(
             diagnostics,
             stage=DATASET_PREPROCESSING_STAGE_SITE_SEQUENCE_RESOLUTION,

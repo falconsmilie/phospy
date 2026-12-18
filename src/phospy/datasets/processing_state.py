@@ -70,6 +70,7 @@ from phospy.datasets._processing_state.missing_data import (
 from phospy.datasets._processing_state.models import (
     ComparisonState,
     DatasetProcessingState,
+    FastaValidationSummary,
     MissingDataState,
     NormalisationState,
     RuvReadinessState,
@@ -120,6 +121,7 @@ class SiteSequenceResolutionReport:
     conflicts: int
     conflict_policy: str
     final_sequence_complete_sites: int
+    fasta_validation: FastaValidationSummary = FastaValidationSummary()
 
 
 @dataclass(frozen=True, slots=True, init=False, eq=False)
@@ -728,6 +730,7 @@ require_optional_instance = _require_optional_instance
 
 __all__ = [
     "ComparisonState",
+    "FastaValidationSummary",
     "DatasetProcessingState",
     "DatasetPreprocessingReport",
     "IMPUTATION_FEATURE_METADATA_COLUMNS",

@@ -1001,6 +1001,37 @@ The most useful preprocessing report tables are:
 | `batch_correction` | Typed correction status and diagnostics. |
 | `protein_aware_preparation` | Typed preparation report. |
 
+### Reading the FASTA validation summary
+
+```python
+summary = dataset.preprocessing_report.site_sequence_resolution_summary()
+validation = summary.fasta_validation
+if validation.counts is not None:
+    print(validation.counts.confirmed_supplied, "confirmed out of", validation.denominator)
+else:
+    print(validation.status)
+```
+
+The UniProt benchmark fixture supplies windows for all 24 rows in its main
+build. With FASTA enabled, 9 windows agree, 1 has conflicting flanks, 3 have a
+residue mismatch, and 1 position is outside the protein. Comparison is
+unavailable for the other 10 rows (6 accession lookup failures and 4 windows
+with insufficient flanking sequence). The build retains the supplied windows,
+so both `provided_by_input` and `final_sequence_complete_sites` are 24.
+
+The denominator counts rows entering FASTA resolution. Each row contributes to
+one outcome. A retained or replaced conflict counts as `conflicting_window`.
+Mode-driven skips count as `skipped`, and a newly supplied FASTA window counts
+as `filled_from_fasta`. For an `available` summary the counts sum to the
+denominator. A build without FASTA reports `not_run`. Missing or incomplete
+validation evidence gives `evidence_unavailable`. Both statuses omit counts.
+
+Kinase and signalome bundles expose the same breakdown through
+`processing_state.site_sequence_resolution.fasta_validation`. Older bundles
+without the stage denominator report `evidence_unavailable`. In a previously
+exported benchmark JSON report, a missing `fasta_validation` field likewise
+means the evidence is unavailable.
+
 ## Common Problems
 
 ### The intensity scale is not established

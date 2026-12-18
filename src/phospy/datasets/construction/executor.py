@@ -247,6 +247,7 @@ class DatasetBuildExecutor:
             site_sequence_derivation=request.site_sequence_derivation,
             input_site_count=int(request.site_metadata.shape[0]),
             final_dataset_rows=int(len(transformed.phospho.index)),
+            fasta_validation=transformed.processing_state.site_sequence_resolution.fasta_validation,
             intensity_scale_label=transformed.intensity_scale_state.label,
             intensity_scale_establishment=transformed.intensity_scale_establishment,
             quantitative_meaning_provenance=(

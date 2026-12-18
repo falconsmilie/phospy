@@ -11,7 +11,7 @@ are therefore the evidence for the check that rejected the input.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
@@ -492,20 +492,7 @@ def _build_report(dataset: AnalysisReadyPhosphoDataset) -> dict[str, Any]:
         ),
         "metadata_conflict_rows": _frame_rows(preprocessing.metadata_conflicts),
         "site_sequence_resolution_summary": (
-            None
-            if sequences is None
-            else {
-                "total_sites": sequences.total_sites,
-                "provided_by_input": sequences.provided_by_input,
-                "resolved_from_fasta": sequences.resolved_from_fasta,
-                "resolved_from_reference": sequences.resolved_from_reference,
-                "unresolved": sequences.unresolved,
-                "conflicts": sequences.conflicts,
-                "conflict_policy": sequences.conflict_policy,
-                "final_sequence_complete_sites": (
-                    sequences.final_sequence_complete_sites
-                ),
-            }
+            None if sequences is None else asdict(sequences)
         ),
     }
 

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
+from typing import Literal
 
 from phospy.core.errors.input import DatasetProcessingStateError, PhosPyInputError
 from phospy.core.preparation_records.imputation import (
@@ -235,6 +237,31 @@ class NormalisationState:
 
 
 @dataclass(frozen=True, slots=True)
+class FastaValidationCounts:
+    """Mutually exclusive outcomes for rows entering FASTA resolution."""
+
+    confirmed_supplied: int
+    residue_mismatch: int
+    site_out_of_bounds: int
+    conflicting_window: int
+    comparison_unavailable: int
+    skipped: int
+    filled_from_fasta: int
+
+
+@dataclass(frozen=True, slots=True)
+class FastaValidationSummary:
+    """FASTA validation evidence for the stage input population."""
+
+    status: Literal["available", "not_run", "evidence_unavailable"] = (
+        "evidence_unavailable"
+    )
+    denominator: int | None = None
+    counts: FastaValidationCounts | None = None
+    counting_unit: str = field(default="FASTA stage input row", init=False)
+
+
+@dataclass(frozen=True, slots=True)
 class SiteSequenceResolutionRowDiagnostic:
     """Durable per-row site-sequence resolution diagnostic record."""
 
@@ -251,6 +278,29 @@ class SiteSequenceResolutionRowDiagnostic:
     resolver_version: str | None
     fasta_source_path: str | None
     fasta_sha256: str | None
+
+    def validation_outcome(self) -> str | None:
+        if self.status == "resolved":
+            return {
+                "validate_existing": "confirmed_supplied",
+                "fill_missing": "filled_from_fasta",
+            }.get(self.action)
+        if self.status in {"residue_mismatch", "site_out_of_bounds"}:
+            return self.status
+        if self.status == "existing_sequence_conflict":
+            return "conflicting_window"
+        if self.status in {"preserved_existing", "missing_existing_sequence"}:
+            return "skipped"
+        if self.status in {
+            "missing_accession",
+            "accession_not_found",
+            "ambiguous_accession",
+            "invalid_site_token",
+            "insufficient_flanking_sequence",
+            "resolved_missing_sequence",
+        }:
+            return "comparison_unavailable"
+        return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -273,8 +323,45 @@ class SiteSequenceResolutionState:
     existing_sequence_conflict_count: int
     conflict_policy: str | None = None
     row_diagnostics: tuple[SiteSequenceResolutionRowDiagnostic, ...] = ()
+    stage_input_rows: int | None = None
+
+    @property
+    def fasta_validation(self) -> FastaValidationSummary:
+        denominator = self.stage_input_rows
+        if denominator is None:
+            return FastaValidationSummary()
+        if not self.configured:
+            return FastaValidationSummary(status="not_run")
+        # A saved diagnostic list can be incomplete even when its length matches.
+        row_indices = {row.row_index for row in self.row_diagnostics}
+        if (
+            len(self.row_diagnostics) != denominator
+            or len(row_indices) != denominator
+            or any(index < 0 or index >= denominator for index in row_indices)
+        ):
+            return FastaValidationSummary(denominator=denominator)
+        outcomes = Counter(row.validation_outcome() for row in self.row_diagnostics)
+        if None in outcomes:
+            return FastaValidationSummary(denominator=denominator)
+        return FastaValidationSummary(
+            status="available",
+            denominator=denominator,
+            counts=FastaValidationCounts(
+                confirmed_supplied=outcomes["confirmed_supplied"],
+                residue_mismatch=outcomes["residue_mismatch"],
+                site_out_of_bounds=outcomes["site_out_of_bounds"],
+                conflicting_window=outcomes["conflicting_window"],
+                comparison_unavailable=outcomes["comparison_unavailable"],
+                skipped=outcomes["skipped"],
+                filled_from_fasta=outcomes["filled_from_fasta"],
+            ),
+        )
 
     def __post_init__(self) -> None:
+        require_optional_non_negative_int(
+            self.stage_input_rows,
+            field_name="dataset processing state site_sequence_resolution.stage_input_rows",
+        )
         configured = _require_bool(
             self.configured,
             field_name="dataset processing state site_sequence_resolution.configured",

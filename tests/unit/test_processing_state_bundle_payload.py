@@ -1480,6 +1480,7 @@ def test_processing_state_payload_without_ruv_readiness_uses_backward_compatible
 def _expected_site_sequence_resolution_payload() -> dict[str, object]:
     return {
         "configured": True,
+        "stage_input_rows": None,
         "mode": "replace_existing",
         "flank_size": 7,
         "fasta_source_path": "C:/data/proteome.fasta",
@@ -1610,6 +1611,7 @@ def test_processing_state_payload_round_trip_preserves_site_sequence_resolution_
     assert payload["site_sequence_resolution"] == expected_resolution_payload
     assert tuple(expected_resolution_payload) == (
         "configured",
+        "stage_input_rows",
         "mode",
         "flank_size",
         "fasta_source_path",
@@ -1651,6 +1653,11 @@ def test_processing_state_payload_round_trip_preserves_site_sequence_resolution_
     assert resolution.row_diagnostics[1].fasta_site_sequence == "CCTCC"
     assert processing_state_to_payload(restored) == payload
 
+    partial = replace(resolution, stage_input_rows=14)
+    assert partial.fasta_validation.status == "evidence_unavailable"
+    assert partial.fasta_validation.denominator == 14
+    assert partial.fasta_validation.counts is None
+
 
 def test_processing_state_payload_without_site_sequence_resolution_uses_backward_compatible_default() -> (
     None
@@ -1667,6 +1674,8 @@ def test_processing_state_payload_without_site_sequence_resolution_uses_backward
 
     restored = processing_state_from_payload(payload)
     resolution = restored.site_sequence_resolution
+    assert resolution.fasta_validation.status == "evidence_unavailable"
+    assert resolution.fasta_validation.counts is None
     assert resolution.configured is False
     assert resolution.mode is None
     assert resolution.flank_size is None
@@ -1728,6 +1737,8 @@ def test_processing_state_payload_with_legacy_site_sequence_resolution_fields_de
     restored = processing_state_from_payload(payload)
     resolution = restored.site_sequence_resolution
     assert resolution.configured is True
+    assert resolution.fasta_validation.status == "evidence_unavailable"
+    assert resolution.fasta_validation.counts is None
     assert resolution.mode == "fill_missing_only"
     assert resolution.flank_size == 5
     assert resolution.fasta_sha256 == "legacy_digest"

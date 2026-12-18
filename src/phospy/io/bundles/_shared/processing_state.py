@@ -67,6 +67,7 @@ def processing_state_to_payload(state: DatasetProcessingState) -> dict[str, obje
         "intensity_scale": intensity_scale_state_to_payload(state.intensity_scale),
         "site_sequence_resolution": {
             "configured": bool(state.site_sequence_resolution.configured),
+            "stage_input_rows": state.site_sequence_resolution.stage_input_rows,
             "mode": state.site_sequence_resolution.mode,
             "flank_size": state.site_sequence_resolution.flank_size,
             "fasta_source_path": state.site_sequence_resolution.fasta_source_path,
@@ -326,6 +327,10 @@ def _parse_site_sequence_resolution_state(
         )
     )
     return SiteSequenceResolutionState(
+        stage_input_rows=_require_optional_int(
+            payload.get("stage_input_rows"),
+            field_name="dataset.metadata.processing_state.site_sequence_resolution.stage_input_rows",
+        ),
         configured=require_bool(
             payload.get("configured", False),
             field_name=(

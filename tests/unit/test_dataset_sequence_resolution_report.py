@@ -100,6 +100,9 @@ def test_sequence_resolution_report_counts_all_sequences_provided_by_input() -> 
         ),
     )
 
+    assert summary.fasta_validation.status == "not_run"
+    assert summary.fasta_validation.counts is None
+    assert summary.fasta_validation.denominator is None
     assert summary.total_sites == 2
     assert summary.provided_by_input == 2
     assert summary.resolved_from_reference == 0
@@ -108,6 +111,26 @@ def test_sequence_resolution_report_counts_all_sequences_provided_by_input() -> 
     assert summary.conflicts == 0
     assert summary.conflict_policy == "not_applied"
     assert summary.final_sequence_complete_sites == 2
+
+
+def test_fill_missing_only_counts_supplied_windows_as_skipped(tmp_path: Path) -> None:
+    summary = _summary_for_built_dataset(
+        phospho=_phospho(),
+        site_metadata=_site_metadata(),
+        preprocessing_config=DatasetPreprocessingConfig(
+            site_sequence_resolution=DatasetSiteSequenceResolutionConfig(
+                fasta_path=_write_fasta(tmp_path),
+                mode="fill_missing_only",
+                flank_size=2,
+            )
+        ),
+    )
+    validation = summary.fasta_validation
+    assert validation.status == "available"
+    assert validation.denominator == summary.provided_by_input == 2
+    assert validation.counts is not None
+    assert validation.counts.skipped == 2
+    assert validation.counts.confirmed_supplied == 0
 
 
 def test_sequence_resolution_report_counts_all_sequences_resolved_from_reference() -> (
@@ -179,6 +202,11 @@ def test_sequence_resolution_report_counts_all_sequences_resolved_from_fasta(
     assert summary.total_sites == 2
     assert summary.provided_by_input == 0
     assert summary.resolved_from_reference == 0
+    validation = summary.fasta_validation
+    assert validation.denominator == 2
+    assert validation.counts is not None
+    assert validation.counts.filled_from_fasta == 2
+    assert validation.counts.confirmed_supplied == 0
     assert summary.resolved_from_fasta == 2
     assert summary.unresolved == 0
     assert summary.conflicts == 0

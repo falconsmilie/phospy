@@ -38,6 +38,7 @@ from phospy.datasets.construction.sequence_derivation import (
 )
 from phospy.datasets.processing_state import (
     DatasetPreprocessingReport,
+    FastaValidationSummary,
     SiteSequenceResolutionReport,
 )
 from phospy.datasets.protein_aware import ProteinAwarePreparationReport
@@ -76,6 +77,7 @@ class DatasetPreprocessingReportAssembler:
         site_sequence_derivation: SiteSequenceDerivationReport | None,
         input_site_count: int,
         final_dataset_rows: int,
+        fasta_validation: FastaValidationSummary,
         intensity_scale_label: str,
         intensity_scale_establishment: Mapping[str, object],
         quantitative_meaning_provenance: Mapping[str, object],
@@ -247,6 +249,7 @@ class DatasetPreprocessingReportAssembler:
             preprocessing_trace=preprocessing_trace,
             site_sequence_derivation_payload=site_sequence_derivation_payload,
             total_sites=int(input_site_count),
+            fasta_validation=fasta_validation,
             final_sequence_complete_sites=int(final_dataset_rows),
         )
         batch_correction = _build_batch_correction_report(
@@ -308,6 +311,7 @@ def _build_site_sequence_resolution_report(
     preprocessing_trace: tuple[PreprocessingStageExecution, ...] | None,
     site_sequence_derivation_payload: dict[str, object] | None,
     total_sites: int,
+    fasta_validation: FastaValidationSummary,
     final_sequence_complete_sites: int,
 ) -> SiteSequenceResolutionReport:
     stage_diagnostics = _resolve_site_sequence_stage_diagnostics(preprocessing_trace)
@@ -325,6 +329,7 @@ def _build_site_sequence_resolution_report(
             stage_diagnostics.get("conflict_policy")
         )
         return SiteSequenceResolutionReport(
+            fasta_validation=fasta_validation,
             total_sites=int(max(total_sites, 0)),
             provided_by_input=int(max(provided_by_input, 0)),
             resolved_from_fasta=int(max(resolved_from_fasta, 0)),
@@ -357,6 +362,7 @@ def _build_site_sequence_resolution_report(
         default=0,
     )
     return SiteSequenceResolutionReport(
+        fasta_validation=fasta_validation,
         total_sites=int(max(total_sites, 0)),
         provided_by_input=int(max(provided_by_input, 0)),
         resolved_from_fasta=0,

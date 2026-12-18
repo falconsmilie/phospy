@@ -331,6 +331,33 @@ def test_fasta_stage_statuses_are_read_per_row_and_recomputed(
         "resolved": 9,
         "site_out_of_bounds": 1,
     }
+    builds = main["workflow"]["builds"]
+    summary = builds["with_fasta"]["reported_by_builder"][
+        "site_sequence_resolution_summary"
+    ]
+    assert (
+        summary["provided_by_input"] == summary["final_sequence_complete_sites"] == 24
+    )
+    assert summary["unresolved"] == 0
+    validation = summary["fasta_validation"]
+    statuses = stage["status_counts"]
+    assert validation["status"] == "available"
+    assert validation["counting_unit"] == "FASTA stage input row"
+    assert validation["counts"] == {
+        "confirmed_supplied": statuses["resolved"],
+        "conflicting_window": statuses["existing_sequence_conflict"],
+        "residue_mismatch": statuses["residue_mismatch"],
+        "site_out_of_bounds": statuses["site_out_of_bounds"],
+        "comparison_unavailable": statuses["accession_not_found"]
+        + statuses["insufficient_flanking_sequence"],
+        "skipped": 0,
+        "filled_from_fasta": 0,
+    }
+    assert sum(validation["counts"].values()) == validation["denominator"] == 24
+    without = builds["without_fasta"]["reported_by_builder"][
+        "site_sequence_resolution_summary"
+    ]
+    assert without["fasta_validation"]["status"] == "not_run"
     recomputed = stage["recomputed_by_benchmark"]
     assert recomputed["owner"] == "benchmark"
     assert recomputed["rows_compared"] == recomputed["rows_agreeing"] == 24
