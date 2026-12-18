@@ -407,7 +407,7 @@ def main() -> None:
 
 
 def _verify_public_surface() -> dict[str, object]:
-    expected_counts = {"phospy": 0, "phospy.api": 66, "phospy.api.advanced": 126}
+    expected_counts = {"phospy": 0, "phospy.api": 67, "phospy.api.advanced": 126}
     observed_counts = {
         "phospy": len(phospy.__all__),
         "phospy.api": len(api.__all__),
@@ -429,7 +429,7 @@ def _verify_public_surface() -> dict[str, object]:
     }
     expected_inventory_sha256 = {
         "phospy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-        "phospy.api": "75988b66501a85463a19df9a9c16a6048906123b19f727be1e79828ef96783be",
+        "phospy.api": "590b05a03fb58ecdd909faf560d5194c72df509f64439579bcad9846bfda3253",
         "phospy.api.advanced": "665d92da2f8fb0cc75578957e861058bfe63dea2dcbfbc3fbc2f142a0320cb82",
     }
     inventory_sha256 = {
