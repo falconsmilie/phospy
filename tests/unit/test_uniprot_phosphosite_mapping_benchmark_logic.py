@@ -794,6 +794,8 @@ def test_unknown_phospy_failure_is_reported_as_unclassified() -> None:
         ("kept", "other", (0, 0, 1, 0)),
         ("other", "kept", (0, 0, 1, 0)),
         ("kept", "kept", (0, 0, 0, 1)),
+        ("kept", "missing_from_dataset", (0, 0, 1, 0)),
+        ("missing_from_dataset", "missing_from_dataset", (0, 0, 1, 0)),
     ],
 )
 def test_discordant_row_attribution_across_build_modes(
@@ -842,6 +844,8 @@ def test_discordant_row_attribution_across_build_modes(
             report={},
             fasta_stage=None,
         )
+        if scenario == "missing_from_dataset":
+            outcomes[mode] = scenario
     record = {
         "row_id": "1",
         "benchmark": {

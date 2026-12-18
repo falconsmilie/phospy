@@ -50,6 +50,7 @@ from .summaries import (
     RESPONSE_KEPT,
     RESPONSE_REJECTED,
     RESPONSE_UNOBSERVED,
+    ROW_NOT_PASSED,
     GroupEntry,
     outcome_counts,
     summarise_discordant_rows,
@@ -88,7 +89,6 @@ IMPORTER_REMOVED_CONTAMINANT_PREFIX = "removed_contaminant_prefix"
 IMPORTER_REMOVED_REVERSE = "removed_reverse"
 IMPORTER_REMOVED_CONTAMINANT = "removed_contaminant"
 IMPORTER_REMOVED_UNEXPLAINED = "removed_unexplained"
-ROW_NOT_PASSED = "not_passed"
 ROW_MISSING_FROM_DATASET = "missing_from_dataset"
 
 ORIGIN_SUPPLIED = "supplied"

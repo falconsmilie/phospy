@@ -36,6 +36,7 @@ RESPONSE_REJECTED = "rejected"
 RESPONSE_FLAGGED = "kept_and_flagged_in_fasta_diagnostics"
 RESPONSE_KEPT = "kept_without_a_flag"
 RESPONSE_UNOBSERVED = "build_failed_response_unobserved"
+ROW_NOT_PASSED = "not_passed"
 GroupEntry = tuple[str, SiteComparison | None]
 
 _MAPPING_OUTCOMES = (
@@ -93,10 +94,10 @@ def summarise_discordant_rows(entries: list[dict[str, Any]]) -> dict[str, Any]:
             counts[RESPONSE_REJECTED] += 1
         elif RESPONSE_FLAGGED in responses:
             counts[RESPONSE_FLAGGED] += 1
-        elif RESPONSE_UNOBSERVED in responses:
-            counts[RESPONSE_UNOBSERVED] += 1
-        elif RESPONSE_KEPT in responses:
+        elif responses - {ROW_NOT_PASSED} == {RESPONSE_KEPT}:
             counts[RESPONSE_KEPT] += 1
+        elif entry["reached_the_builder"]:
+            counts["unobserved"] += 1
         else:
             counts["never_passed"] += 1
 
@@ -114,7 +115,7 @@ def summarise_discordant_rows(entries: list[dict[str, Any]]) -> dict[str, Any]:
         "rows": len(entries),
         "rejected_by_phospy": counts[RESPONSE_REJECTED],
         "kept_and_flagged_only_in_phospy_fasta_diagnostics": counts[RESPONSE_FLAGGED],
-        "phospy_response_unobserved": counts[RESPONSE_UNOBSERVED],
+        "phospy_response_unobserved": counts["unobserved"],
         "found_by_benchmark_only": counts[RESPONSE_KEPT] + counts["never_passed"],
         "found_by_benchmark_only_kept_by_phospy_without_a_flag": counts[RESPONSE_KEPT],
         "found_by_benchmark_only_never_passed_to_the_builder": counts["never_passed"],
