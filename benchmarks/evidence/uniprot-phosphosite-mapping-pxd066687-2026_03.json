@@ -24,9 +24,9 @@
       "--intensity-column",
       "Reporter intensity corrected 4 Rep 1 horas___1",
       "--report-path",
-      ".build/uniprot-18/PXD066687/a-dataset.json",
+      ".build/uniprot-20/PXD066687/a-dataset.json",
       "--rows-table",
-      ".build/uniprot-18/PXD066687/a-dataset.tsv"
+      ".build/uniprot-20/PXD066687/a-dataset.tsv"
     ],
     "environment": {
       "numpy": "2.2.6",
@@ -35,7 +35,7 @@
       "platform": "Windows-11-10.0.26300-SP0",
       "python": "3.12.10"
     },
-    "generated_at_utc": "2026-12-18T13:40:13+00:00",
+    "generated_at_utc": "2026-12-18T15:13:21+00:00",
     "network": "socket creation blocked for the whole run",
     "paths": {
       "expected_reference_manifest": "benchmarks/uniprot_phosphosite_mapping/human-reference-manifest.json",
@@ -43,7 +43,7 @@
       "reference_directory": ".build/uniprot-baseline-replay/stage/reference_human"
     },
     "source": {
-      "git_commit": "a11bdb9fbce66c6c7e0fbc412bcfa516f72c2e44",
+      "git_commit": "acf899fe01d96e9e6466e682c5ac3e034fdf28e9",
       "working_tree_clean": true
     }
   },
@@ -329,7 +329,7 @@
         },
         "discordant_rows": {
           "counting_unit": "staged table row",
-          "definition": "rows the independent comparison found discordant: sequence disagreement, or a supplied window that differs from the reference window. Count each row once across build modes. A failure naming the site takes precedence, followed by a FASTA flag, then retention without a flag. A row passed to the builder with no observed response counts as unobserved.",
+          "definition": "rows the independent comparison found discordant: sequence disagreement, or a supplied window that differs from the reference window. Count each row once across build modes. A failure naming the site takes precedence, followed by a FASTA flag. Otherwise, count a row as unobserved if any build mode that received it failed to report on it, as kept without a flag if every mode that received it kept it without a flag, or as never passed if no mode received it.",
           "entries": [
             {
               "benchmark_finding": {
@@ -2605,5 +2605,5 @@
     }
   },
   "scientific_output_digest_scope": "canonical JSON of the complete scientific output, per-row records included",
-  "scientific_output_sha256": "a22f3d5a5a9e726ba46f3e371c93a1bec70d78f878eed3e8d9b2b23b97fc4a96"
+  "scientific_output_sha256": "4b40ac058c83c6e4a0fd06bf543e144d1f087f88ae0df7c451c1e3e6766ab900"
 }

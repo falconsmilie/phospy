@@ -1,6 +1,6 @@
 {
   "baseline_report_path": "benchmarks/evidence/uniprot-phosphosite-mapping-pxd063667-2026_03.json",
-  "benchmark_revision": "a11bdb9fbce66c6c7e0fbc412bcfa516f72c2e44",
+  "benchmark_revision": "acf899fe01d96e9e6466e682c5ac3e034fdf28e9",
   "dataset": {
     "accession": "PXD063667",
     "article_doi": "10.1038/s44318-026-00781-5",
@@ -74,11 +74,11 @@
       "per_row_tsv_rows": 7793,
       "per_row_tsv_sha256": "69e138960b6b11ff889d346f8ca65390c45966cce1d0f9ee901639ee2a85d5bf",
       "run_timestamps_utc": [
-        "2026-12-18T13:39:43+00:00",
-        "2026-12-18T13:40:48+00:00"
+        "2026-12-18T15:12:51+00:00",
+        "2026-12-18T15:13:51+00:00"
       ],
       "scientific_output_identical": true,
-      "scientific_output_sha256": "ddef700d93b008542e7956cf34f9fc5fc6b69789e39a16bb6dc2b6ec1ff0da5c"
+      "scientific_output_sha256": "f6b2d75d1628571820aa2448246ea7a9dab7e4dc4102f487215c477328bdd68f"
     },
     "fixture": {
       "fixture_checks_per_run": 486,
@@ -86,33 +86,29 @@
       "per_row_tsv_rows": 36,
       "per_row_tsv_sha256": "4fa5700ef854866ebd8f148311ce7f8c2926c2b07011de596cbb745da6f7460b",
       "run_timestamps_utc": [
-        "2026-12-18T13:39:17+00:00",
-        "2026-12-18T13:40:16+00:00"
+        "2026-12-18T15:12:21+00:00",
+        "2026-12-18T15:13:24+00:00"
       ],
       "scientific_output_identical": true,
-      "scientific_output_sha256": "5e6b15cf8e3db8b3d2800372b2fa4a76587dd4d77d73c1fed92a89dd34e218d4"
+      "scientific_output_sha256": "0ebc0b33913942d9bc40622585df9880c5fc6a8a0083ccff922ecb6b52f2e1a1"
     }
   },
   "previous_baseline_comparison": {
     "differences_by_ticket": {
-      "PHOSPY-MAXQUANT-06": "Counts prefix-derived removals and reconciles them with source flags. Adds fixture main row 30, the reference absence declaration and updated expectations. In PXD066687 alone, removes reverse-prefixed row 7035, allowing both builds to succeed.",
-      "PHOSPY-MAXQUANT-08": "Reports gene_group_rows_changed_from_first_symbol. The fixture tables report zero, PXD063667 reports eight and PXD066687 reports 22.",
-      "PHOSPY-UNIPROT-16": "Credits a rejection only to a site named by the failure and records unobserved responses separately. The earlier failed PXD066687 batch had incorrectly credited 17 unrelated discordant rows.",
-      "PHOSPY-UNIPROT-17": "Requires a distinct external pin for verified status. Both dataset runs used the repository pin and passed.",
-      "PHOSPY-UNIPROT-18": "Replaces run and publication metadata with the shared clean revision, constrained environment, verified inputs and repeat-run results. Aligns the installed-distribution probe with the 67 ordinary API exports already approved in ADR-0056."
+      "PHOSPY-UNIPROT-20": "Only discordant_rows.definition changed in the scientific reports. Every counter and row TSV matched the preceding publication."
     },
     "matched_dataset_rows": 7793,
     "previous_digests": {
       "dataset": {
         "per_row_tsv_sha256": "69e138960b6b11ff889d346f8ca65390c45966cce1d0f9ee901639ee2a85d5bf",
-        "scientific_output_sha256": "e232270b483222473d9cccf148ecb1640b25c233c917a5c3591b5051a7ddd84c"
+        "scientific_output_sha256": "ddef700d93b008542e7956cf34f9fc5fc6b69789e39a16bb6dc2b6ec1ff0da5c"
       },
       "fixture": {
-        "per_row_tsv_sha256": "cb20a6a678b66a0b8561a9aaeb79ecdd2e367abebec09cfaaf1c5b1d75c59fff",
-        "scientific_output_sha256": "14ad6b73249b60d7e4cbb7a55831c3b7064bc041acd2c9e8577000b94b1724a3"
+        "per_row_tsv_sha256": "4fa5700ef854866ebd8f148311ce7f8c2926c2b07011de596cbb745da6f7460b",
+        "scientific_output_sha256": "5e6b15cf8e3db8b3d2800372b2fa4a76587dd4d77d73c1fed92a89dd34e218d4"
       }
     },
-    "publication_commit": "a47e39ae9747984e88f898892ec7f3b0094947a3",
+    "publication_commit": "0fec51b7591e52e5a8fa413fb2025d2fc4afa046",
     "staged_summary_identical": true
   },
   "reference": {

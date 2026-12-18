@@ -365,6 +365,7 @@ build.
 | `build_failed_response_unobserved` | The failure names another site or gives no site. `check` describes the batch failure and `row_named_in_error` is false. |
 | `kept_and_flagged_in_fasta_diagnostics` | The row was built. The FASTA stage recorded `residue_mismatch`, `site_out_of_bounds` or `existing_sequence_conflict` for it. |
 | `kept_without_a_flag` | The row was built and nothing PhosPy exposes marks it. |
+| `missing_from_dataset` | The benchmark passed the row to this build but could not trace it into the output dataset. Retention is unobserved. |
 | `not_passed` | The row never reached the builder. |
 
 `detected_by` then lists `benchmark_reference_comparison`, and
@@ -489,12 +490,14 @@ disagreement.
 
 ### Republished baseline verification
 
-PHOSPY-UNIPROT-18 ran the fixture and both staged tables twice offline at
-clean revision `a11bdb9fbce66c6c7e0fbc412bcfa516f72c2e44` with the CI
+PHOSPY-UNIPROT-20 ran the fixture and both staged tables twice offline at
+clean revision `acf899fe01d96e9e6466e682c5ac3e034fdf28e9` with the CI
 constraints on CPython 3.12.10. Each pair matched in scientific objects,
 complete scientific digests and row TSV bytes. Each fixture run passed 486
 checks across 36 cases. Both builder modes produced 5,047 site keys for
-PXD063667 and 5,724 for PXD066687. The guide records the input identities,
+PXD063667 and 5,724 for PXD066687. Compared with the evidence at `0fec51b7`,
+only the discordant-row definition changed in the scientific reports. All
+three row TSVs matched byte for byte. The guide records the input identities,
 digests and changes since the previous publication. [Baseline and rerun guide](baseline-and-rerun-guide.md#changes-from-the-previous-publication)
 
 ## 9. Unavailable observations and inherited constraints

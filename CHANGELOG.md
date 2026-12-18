@@ -24,6 +24,12 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- The UniProtKB benchmark now counts a discordant row as unobserved when one
+  build kept it and the other failed on another row. Two offline runs each of
+  the fixture, PXD063667 and PXD066687 reproduced every published row and
+  counter. Only the definition changed in the scientific reports.
+  [Baseline digests and comparison](benchmarks/uniprot_phosphosite_mapping/baseline-and-rerun-guide.md#run-and-compare-pxd063667-offline)
+
 - MaxQuant identity errors now count failing rows retained by each flag policy
   and explain how to remove them.
 

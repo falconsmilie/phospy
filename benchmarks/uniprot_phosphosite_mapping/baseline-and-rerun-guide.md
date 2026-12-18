@@ -6,7 +6,7 @@ The baseline uses the MaxQuant 2.6.7.0 site table from the human Ramos SILAC
 experiment PXD063667 (DOI `10.6019/PXD063667`). The reference is the whole
 human subset of UniProtKB/Swiss-Prot 2026_03 (taxon 9606). Both baselines were
 republished on 2026-12-18 with PhosPy 1.8.1 from clean revision
-`a11bdb9fbce66c6c7e0fbc412bcfa516f72c2e44`. [PRIDE project](https://www.ebi.ac.uk/pride/archive/projects/PXD063667) · [UniProt release descriptor](uniprot-release-2026_03.json) · [Prepared reference manifest](human-reference-manifest.json)
+`acf899fe01d96e9e6466e682c5ac3e034fdf28e9`. [PRIDE project](https://www.ebi.ac.uk/pride/archive/projects/PXD063667) · [UniProt release descriptor](uniprot-release-2026_03.json) · [Prepared reference manifest](human-reference-manifest.json)
 
 - The report records the configuration, comparisons, attrition and digests. [Baseline JSON](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03.json)
 - The compressed TSV records one classification per staged row, including excluded rows. [Per-row classifications](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-rows.tsv.gz)
@@ -128,6 +128,19 @@ and zero intensities are carried from the source table. These observations
 cover site identity and sequence context.
 
 ### Changes from the previous publication
+
+PHOSPY-UNIPROT-20 compared all three modes with the evidence published at
+`0fec51b7`. After removing only `discordant_rows.definition` from each
+table, the scientific objects matched exactly. All row TSVs matched byte for
+byte. The fixture main table and the two staged datasets each had zero
+unobserved discordant rows under both definitions.
+
+| Ticket | Observed difference |
+| --- | --- |
+| PHOSPY-UNIPROT-20 | Revises the definition in all five fixture tables and each dataset report. A named rejection or FASTA flag takes precedence over an unobserved response. A row kept by one mode with an unobserved response in the other now counts as unobserved. |
+| PHOSPY-MAXQUANT-10, PHOSPY-MAXQUANT-11, PHOSPY-UNIPROT-19 | The flag-source diagnostics, retained-decoy error messages and absence-scope validation produced identical scientific fields in these runs. |
+
+### Changes in PHOSPY-UNIPROT-18
 
 PHOSPY-UNIPROT-18 compared both datasets and the fixture with the evidence at
 `a47e39ae`. Both staged summaries matched, including every sequence, window
@@ -405,17 +418,17 @@ Both dataset runs reproduced the totals above and all 7,793 row
 classifications. The comparison command matched the published report and
 decompressed TSV. [Repeat-run provenance](../evidence/uniprot-phosphosite-mapping-pxd063667-2026_03-provenance.json)
 
-At the recorded revision, the full unit and architecture suites passed 6,101
+At the recorded revision, the full unit and architecture suites passed 6,122
 tests with four skipped. The release suite passed 363 with one skipped.
 
-| Mode | Artifact | SHA-256 at `a47e39ae` | SHA-256 at `a11bdb9f` |
-| --- | --- | --- | --- |
-| Frozen fixture | Scientific output | `14ad6b73249b60d7e4cbb7a55831c3b7064bc041acd2c9e8577000b94b1724a3` | `5e6b15cf8e3db8b3d2800372b2fa4a76587dd4d77d73c1fed92a89dd34e218d4` |
-| Frozen fixture | Uncompressed row TSV | `cb20a6a678b66a0b8561a9aaeb79ecdd2e367abebec09cfaaf1c5b1d75c59fff` | `4fa5700ef854866ebd8f148311ce7f8c2926c2b07011de596cbb745da6f7460b` |
-| PXD063667 | Scientific output | `e232270b483222473d9cccf148ecb1640b25c233c917a5c3591b5051a7ddd84c` | `ddef700d93b008542e7956cf34f9fc5fc6b69789e39a16bb6dc2b6ec1ff0da5c` |
-| PXD063667 | Uncompressed row TSV | `69e138960b6b11ff889d346f8ca65390c45966cce1d0f9ee901639ee2a85d5bf` | `69e138960b6b11ff889d346f8ca65390c45966cce1d0f9ee901639ee2a85d5bf` |
-| PXD066687 | Scientific output | `0cb616436360ec48f38538e74617eba0f0d20c87be617754c3c8e0a2dd458a1c` | `a22f3d5a5a9e726ba46f3e371c93a1bec70d78f878eed3e8d9b2b23b97fc4a96` |
-| PXD066687 | Uncompressed row TSV | `c3288105fef50e8c80b61854833464764ba7613c20f6c4762b0c745b6f69e39c` | `8804fc5349ffa5b12129ebb87514480797852284e39e6573552ef002928a89ef` |
+| Mode | Artifact | SHA-256 at `a47e39ae` | SHA-256 at `a11bdb9f` | SHA-256 at `acf899fe` |
+| --- | --- | --- | --- | --- |
+| Frozen fixture | Scientific output | `14ad6b73249b60d7e4cbb7a55831c3b7064bc041acd2c9e8577000b94b1724a3` | `5e6b15cf8e3db8b3d2800372b2fa4a76587dd4d77d73c1fed92a89dd34e218d4` | `0ebc0b33913942d9bc40622585df9880c5fc6a8a0083ccff922ecb6b52f2e1a1` |
+| Frozen fixture | Uncompressed row TSV | `cb20a6a678b66a0b8561a9aaeb79ecdd2e367abebec09cfaaf1c5b1d75c59fff` | `4fa5700ef854866ebd8f148311ce7f8c2926c2b07011de596cbb745da6f7460b` | `4fa5700ef854866ebd8f148311ce7f8c2926c2b07011de596cbb745da6f7460b` |
+| PXD063667 | Scientific output | `e232270b483222473d9cccf148ecb1640b25c233c917a5c3591b5051a7ddd84c` | `ddef700d93b008542e7956cf34f9fc5fc6b69789e39a16bb6dc2b6ec1ff0da5c` | `f6b2d75d1628571820aa2448246ea7a9dab7e4dc4102f487215c477328bdd68f` |
+| PXD063667 | Uncompressed row TSV | `69e138960b6b11ff889d346f8ca65390c45966cce1d0f9ee901639ee2a85d5bf` | `69e138960b6b11ff889d346f8ca65390c45966cce1d0f9ee901639ee2a85d5bf` | `69e138960b6b11ff889d346f8ca65390c45966cce1d0f9ee901639ee2a85d5bf` |
+| PXD066687 | Scientific output | `0cb616436360ec48f38538e74617eba0f0d20c87be617754c3c8e0a2dd458a1c` | `a22f3d5a5a9e726ba46f3e371c93a1bec70d78f878eed3e8d9b2b23b97fc4a96` | `4b40ac058c83c6e4a0fd06bf543e144d1f087f88ae0df7c451c1e3e6766ab900` |
+| PXD066687 | Uncompressed row TSV | `c3288105fef50e8c80b61854833464764ba7613c20f6c4762b0c745b6f69e39c` | `8804fc5349ffa5b12129ebb87514480797852284e39e6573552ef002928a89ef` | `8804fc5349ffa5b12129ebb87514480797852284e39e6573552ef002928a89ef` |
 
 ## PXD066687 reviewed-only baseline
 
@@ -487,7 +500,7 @@ compare_uniprot_runs "$pxd066687_out" "$pxd066687_baseline" dataset
 ~~~
 
 Both offline runs matched the published scientific object, digest and decompressed
-10,680-row TSV. The digest table above records both publications.
+10,680-row TSV. The digest table above records the publication history.
 
 ### Results and attrition
 
