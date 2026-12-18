@@ -481,7 +481,8 @@ Exposure categories:
 
 ## Release Notes
 
-- Current release notes: [Version 1.8.1](release-notes.md)
+- Current release notes: [Version 1.8.2](release-notes.md)
+- [Version 1.8.1 release notes](release-notes-1.8.1.md)
 - Historical release notes: [Version 1.8.0](release-notes-1.8.0.md)
 - Changelog: [`CHANGELOG.md`](https://github.com/falconsmilie/phospy/blob/main/CHANGELOG.md)
 - Citation metadata: [`CITATION.cff`](https://github.com/falconsmilie/phospy/blob/main/CITATION.cff)

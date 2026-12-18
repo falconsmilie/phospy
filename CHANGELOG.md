@@ -4,67 +4,52 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-18
+
 ### Added
 
-- Added `phospy.api.import_maxquant_site_table`. It accepts a pandas DataFrame
-  or a path to a MaxQuant phosphosite table and returns a
-  `PhosphositeImportResult` with site candidates and import diagnostics.
-  [ADR-0056](docs/adr/adr_0056_supported_maxquant_site_table_import.md)
-- Added `blank_gene_policy="remove"` to the MaxQuant site-table importer.
-  It drops rows with blank gene names after flag filtering and records the
-  removal in diagnostics, the quality report and a warning. The default
-  remains `"error"`.
-- Added `benchmarks/measure_uniprot_phosphosite_mapping.py` for the offline
-  UniProtKB phosphosite mapping benchmark and republished the PXD063667 and
-  PXD066687 baselines against UniProtKB/Swiss-Prot 2026_03 at one clean,
-  CI-constrained revision. Reference checks report `self_consistent` when
-  checked against the staged manifest alone and `verified` after a match
-  with a distinct external pin.
+- Import a MaxQuant `Phospho (STY)Sites.txt` path or DataFrame through
+  `phospy.api.import_maxquant_site_table`. The returned `PhosphositeImportResult`
+  contains site candidates and diagnostics and can create a dataset build request.
+  [MaxQuant importer guide](docs/importers.md#sample-intensity-inference)
+- Set `blank_gene_policy="remove"` to drop rows with blank gene names after
+  flag filtering. Diagnostics and the quality report record removals and flag
+  counts. The default policy raises an error.
+- Inspect FASTA validation outcomes in the dataset build report and saved
+  processing state, including the number of supplied windows confirmed and
+  the total number of rows entering validation.
+- Run an offline UniProtKB/Swiss-Prot 2026_03 mapping benchmark against a
+  frozen fixture or staged MaxQuant data. The PXD063667 and reviewed-only
+  PXD066687 baselines include per-row classifications, agreement and
+  annotation coverage by protein-group composition, checksums and replay
+  commands. Reference checks report `self_consistent` for the staged manifest
+  alone and `verified` after matching a distinct external pin.
   [Baseline and rerun guide](benchmarks/uniprot_phosphosite_mapping/baseline-and-rerun-guide.md)
 
 ### Fixed
 
-- The UniProtKB benchmark now counts a discordant row as unobserved when one
-  build kept it and the other failed on another row. Two offline runs each of
-  the fixture, PXD063667 and PXD066687 reproduced every published row and
-  counter. Only the definition changed in the scientific reports.
-  [Baseline digests and comparison](benchmarks/uniprot_phosphosite_mapping/baseline-and-rerun-guide.md#run-and-compare-pxd063667-offline)
-
-- MaxQuant identity errors now count failing rows retained by each flag policy
-  and explain how to remove them.
-
-- MaxQuant reverse and contaminant counts now identify missing flag columns and
-  report when carried accession prefix matches contribute to a count.
-
-- MaxQuant applies reverse and contaminant policies to carried accessions with
-  the exact prefixes `REV__` and `CON__` even when their flags are unset.
-  Import diagnostics and the quality report count flag and prefix matches separately.
-
-- MaxQuant site-table imports report malformed, out-of-range and mismatched
-  peptide positions together with example source row IDs. Blank-gene removals
-  now report the contaminant and reverse counts. Mapping any peptide-evidence
-  column in the internal reader selects the peptide route under automatic layout.
-- MaxQuant site-table imports keep the first listed gene name and warn when the
-  matching header's `GN=` value ends the cell and may be truncated. Diagnostics
-  now count how many labels changed from the first listed name.
-- Match multi-gene MaxQuant site-table labels to the selected accession's
-  FASTA header when it supplies a listed gene name. Report unconfirmed
-  labels that may belong to another protein group member and feed `display_id`.
-- Preserve peptide evidence in MaxQuant auto routing when a peptide sequence
-  column is present, and ignore empty residue and position list elements on
-  the peptide route. For site-table probability strings, read localisation
-  at `Position in peptide` and record the source column and parsing rule.
-- MaxQuant default inference now requires explicit `intensity_columns` when
-  multiplicity columns lack unsuffixed counterparts, multiple intensity prefixes
-  occur, or sample names nest. This prevents pooled precursor intensities from
-  being selected silently on reporter-ion tables. Paired multiplicity columns
-  are excluded and counted.
-- Read MaxQuant `Phospho (STY)Sites.txt` as site-level input without peptide
-  sequence columns. Each retained row carries the scalar `Protein` and
-  `Position` pair or the selected leading accession's own group position.
-  The importer reports malformed identities, blank gene counts and multiple
-  sequence windows. Caller-shaped tables still support explicit multi-site
-  peptide evidence.
+- Site-table imports preserve the scalar protein and position or pair the
+  selected leading accession with its own group position. For multi-gene
+  rows the importer checks the selected accession's FASTA header, counts
+  changed labels and warns when the gene assignment is uncertain.
+- Site-table probability strings use `Position in peptide` for localisation.
+  Diagnostics identify malformed positions and multiple sequence windows.
+  Automatic layout detection preserves peptide evidence when peptide columns
+  are mapped, and peptide lists tolerate empty elements.
+- Intensity inference selects one unambiguous per-sample family and excludes
+  paired multiplicity columns. Supply `intensity_columns` for unpaired
+  multiplicities, mixed families, duplicate sample IDs or nested sample names.
+- Reverse and contaminant policies recognize both flags and the carried
+  accession prefixes `REV__` and `CON__`. Diagnostics distinguish missing
+  flags and prefix matches and identify retained flagged rows with identity errors.
+- FASTA validation now checks supplied MaxQuant terminal windows using
+  underscores for positions beyond the protein sequence. The PXD063667 replay
+  confirmed 290 previously unresolved terminal windows.
+  [Terminal-window replay](benchmarks/uniprot_phosphosite_mapping/baseline-and-rerun-guide.md#terminal-window-replay)
+- The UniProtKB benchmark attributes a rejection to a discordant row only
+  when the failure identifies it. Retention requires confirmation in every
+  receiving build mode. A batch failure on another row leaves that response
+  unobserved, even if a different mode retained the discordant row.
 
 ## [1.8.1] - 2026-10-31
 
@@ -972,5 +957,6 @@ All notable changes to this project are documented here.
 - First supported PhosPy release.
 - Covered core preprocessing, kinase analysis, a small public API, and CLI support for the initial workflow lane.
 
-[Unreleased]: https://github.com/falconsmilie/phospy/compare/v1.8.1...HEAD
+[Unreleased]: https://github.com/falconsmilie/phospy/compare/v1.8.2...HEAD
+[1.8.2]: https://github.com/falconsmilie/phospy/compare/v1.8.1...v1.8.2
 [1.8.1]: https://github.com/falconsmilie/phospy/compare/v1.8.0...v1.8.1

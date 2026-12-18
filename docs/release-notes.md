@@ -1,177 +1,76 @@
-# PhosPy Release Notes
+# PhosPy 1.8.2 Release Notes
 
-## Version 1.8.1
+PhosPy 1.8.2 adds a public importer for MaxQuant phosphosite tables, reports
+how many supplied sequence windows a local FASTA confirms, and provides two
+offline UniProtKB mapping benchmarks. For the previous release, see the
+[1.8.1 release notes](release-notes-1.8.1.md).
 
-Publication date: 2026-10-31.
+## Import a MaxQuant site table
 
-Compare the complete change set from
-[v1.8.0 to v1.8.1](https://github.com/falconsmilie/phospy/compare/v1.8.0...v1.8.1),
-or read the [Version 1.8.0 release notes](release-notes-1.8.0.md).
-
-## Release Overview
-
-PhosPy 1.8.1 completes the supported API and owner-namespace consolidation
-started in Version 1.8.0. Ordinary scientific imports now come from
-`phospy.api`, specialist imports come from `phospy.api.advanced`, and the
-package root exposes version metadata only. The release also adds a governed
-route for supplying caller-attested output from an external batch correction
-and makes kinase and signalome bundles preserve the complete kinase-scoring
-state.
-
-This release does not add or change a scientific estimator, alter analysis
-defaults, expand an external parity claim, or strengthen biological
-interpretation. Python support remains 3.11 and 3.12, with
-`Requires-Python: >=3.11,<3.13`.
-
-## Compatibility Warning
-
-Although numbered as a patch release, Version 1.8.1 contains breaking import
-and reloadable-bundle changes. This follows the repository's accepted beta API
-reset policy, but applications that import from the Version 1.8.0 package root
-or `phospy.advanced` must update before upgrading. No forwarding modules or
-compatibility shims are provided.
-
-Install and test the candidate in a clean environment before updating a
-production analysis environment:
-
-```bash
-python -m pip install --upgrade "phospy==1.8.1"
-```
-
-## Update Supported Imports
-
-Move the three former package-root conveniences to the ordinary aggregate:
+Pass a path to `Phospho (STY)Sites.txt` or a pandas DataFrame to
+`import_maxquant_site_table`. Each retained row carries its scalar protein
+accession and position, or the selected leading accession and its own position
+in the protein group. The result contains site candidates and import
+diagnostics. To build a dataset, supply the organism and the scale of the
+selected measurements.
 
 ```python
-from phospy.api import (
-    AnalysisReadyDatasetBuilder,
-    KinaseWorkflow,
-    SignalomeWorkflow,
+from phospy.api import AnalysisReadyDatasetBuilder, Organism, import_maxquant_site_table
+
+result = import_maxquant_site_table(
+    "Phospho (STY)Sites.txt",
+    intensity_columns={"Intensity Control": "Control", "Intensity Treated": "Treated"},
 )
-```
-
-Move specialist configuration, diagnostics, reference helpers, and publishers
-from `phospy.advanced` to the nested specialist aggregate:
-
-```python
-from phospy.api.advanced import (
-    KinaseScoringConfig,
-    ReferenceContextCompatibilityPolicy,
-    publish_kinase_workflow,
-)
-```
-
-The ordinary `phospy.api` inventory retains its 66 supported names. The
-specialist inventory retains its Version 1.8.0 names and adds
-`CorrectedPreprocessingOutput` and
-`create_external_corrected_preprocessing_output`, for 126 names in total.
-
-Reusable implementation packages such as the former `phospy.errors`,
-`phospy.references`, `phospy.quantitative`, `phospy.provenance`, and
-`phospy.validation` locations moved beneath `phospy.core`. Those owner modules
-remain unsupported external import targets. Import a documented retained name
-from `phospy.api` or `phospy.api.advanced`; internal-only helpers have no
-supported replacement.
-
-## Supply Externally Corrected Preprocessing Output
-
-Version 1.8.1 adds an advanced typed route for a supported SPS/RUV-style
-correction executed outside PhosPy:
-
-```python
-from phospy.api import AnalysisReadyDatasetBuilder, DatasetBuildRequest
-from phospy.api.advanced import create_external_corrected_preprocessing_output
-
-corrected_output = create_external_corrected_preprocessing_output(
-    pre_correction_matrix=phospho,
-    corrected_matrix=externally_corrected,
-    method="sps_ruv_style",
-    source_software="external-correction-tool",
-    source_version="2.1",
-    control_site_set=controls,
-    n_unwanted_factors=1,
-    batch_column="batch",
-    condition_columns=("condition",),
-)
-
 dataset = AnalysisReadyDatasetBuilder().run(
-    DatasetBuildRequest(
-        phospho=phospho,
-        site_metadata=site_metadata,
-        organism=organism,
-        input_intensity_scale="log2",
-        preprocessing_config=preprocessing_config,
-        corrected_preprocessing_output=corrected_output,
-    )
+    result.to_dataset_build_request(organism=Organism.HUMAN, input_intensity_scale="linear")
 )
 ```
 
-The factory supports `sps_ruv_style` and `ruv_iii_style`; the latter also
-requires `replicate_column`. It requires finite, axis-aligned input and output,
-eligible controls, a positive unwanted-factor count, a batch column, protected
-condition columns, and preservation of condition effects. PhosPy validates and
-fingerprints the supplied state, but records the execution as caller-attested
-and does not claim to have verified the external method or environment.
+Omit `intensity_columns` when the export contains one unambiguous per-sample
+intensity family. The importer ignores the bare `Intensity` total and skips
+multiplicity columns such as `Intensity Control___1` when the unsuffixed
+counterpart exists. Supply the desired headers, as a sequence or a mapping
+to sample IDs, in these cases:
 
-Externally corrected output must be the only matrix-changing preprocessing
-input. It cannot be combined with configured total-protein correction,
-site-matrix construction, normalisation, comparison building, or another batch
-correction. See [Prepare a Dataset](api/dataset-build-workflow.md) for the full
-validated example and rejection boundaries.
+- A multiplicity column lacks its unsuffixed counterpart. For reporter-ion
+  exports, select the desired reporter channels explicitly.
+- Multiple intensity prefixes occur, including raw and LFQ intensities.
+- A sample name matches the start or end of another at a whitespace boundary,
+  as with `Control` and `Control 2`.
+- The table has no recognizable per-sample family or inference yields
+  duplicate sample IDs.
 
-## Regenerate Reloadable Bundles
+Diagnostics record how reverse and contaminant flags and accession prefixes
+affected the imported rows. Blank gene names raise an error by default.
+Use `blank_gene_policy="remove"` to drop and count those rows after flag
+filtering. [MaxQuant importer guide](importers.md#sample-intensity-inference)
 
-Current internal bundle writers emit kinase manifest version 4 and signalome
-manifest version 3. Both formats now store the complete typed kinase-scoring
-state, including all optional score tables, score-source data, diagnostics,
-validation results, policies, dtypes, and `None` versus empty distinctions.
-Loaders reconstruct the original `KinaseScoringResult` through its validating
-constructor instead of substituting defaults.
+## Check supplied windows against FASTA
 
-Readers accept only the current schema. Kinase bundle versions 1 through 3 and
-signalome versions 1 and 2 are rejected because they do not contain enough
-state for faithful reconstruction. Regenerate reloadable bundles with Version
-1.8.1 before relying on them. User-facing `publish_*` table directories remain
-the supported output route and are distinct from these internal reloadable
-codecs. See [Output Bundles](output_bundles.md) for details.
+When the builder validates a supplied window, it now checks terminal padding
+against the protein sequence. Each in-bounds residue must match, and each
+position beyond a terminus must contain an underscore. Inspect
+`dataset.preprocessing_report.site_sequence_resolution_summary().fasta_validation`
+for the denominator and counts of confirmed windows, conflicts and other
+outcomes. [Dataset build guide](api/dataset-build-workflow.md#reading-the-fasta-validation-summary)
 
-## Runtime Version and Release Verification
+## Reproduce the offline mapping benchmarks
 
-`pyproject.toml` remains the single package-version authority. An installed
-distribution now takes precedence when resolving `phospy.__version__`; an
-uninstalled fixed-layout source checkout falls back only to its own verified
-project file and otherwise reports `0+unknown`. Reinstall editable metadata
-after changing the project version.
+The benchmark runs the public importer and dataset builder against a pinned
+human UniProtKB/Swiss-Prot 2026_03 reference. A frozen fixture checks expected
+outcomes. Two real-data baselines record row-level classifications, sequence
+agreement and annotation coverage. PXD063667 exercises isoform mapping.
+The reviewed-only PXD066687 dataset provides a second comparison with 10,452
+sequence-evaluable rows out of 10,529 compared.
 
-Release tooling now:
+A reference checked against its own manifest is reported as `self_consistent`.
+The `verified` designation requires a match to a distinct external pin.
+A discordant row counts as retained only when every receiving build mode
+confirms retention. If a batch fails on another row, that mode's response to
+the discordant row is unobserved. In a subsequent PXD063667 replay, all 290
+previously unresolved terminal windows matched the padded reference.
 
-- verifies architecture inventory generation through its package module entry;
-- checks all supported public aggregates during installed wheel and source
-  distribution verification;
-- enforces namespace-aware logical ownership after the `phospy.core` moves; and
-- keeps strict Pyright coverage aligned with every supported aggregate and
-  owner package.
-
-These are release and architecture checks, not new scientific capabilities or
-performance claims.
-
-## Scientific and Environment Continuity
-
-The directory and API changes do not change the supported workflow
-request-and-`run()` shape, scientific calculations, defaults, dataset
-invariants, dependency lower bounds, or external validation scope. Existing
-PhosR, limma, RUV-III, and other parity claims remain limited to their
-documented fixtures and semantics. The external-correction handoff records
-caller declarations and validation evidence; it does not create a new native
-estimator or a broader PhosR/RUV equivalence claim.
-
-Review [Scientific Coverage](scientific-coverage.md), [Parity](parity.md), and
-the workflow-specific caveats before interpreting results.
-
-## Continue With the Current Guides
-
-After updating imports and regenerating any reloadable bundles, run the
-[Quickstart](quickstart.md) or the relevant workflow guide. The
-[Public Python API](api/guide.md) is the supported import authority, and the
-[changelog](https://github.com/falconsmilie/phospy/blob/main/CHANGELOG.md)
-preserves the complete release history.
+Run `make benchmark-uniprot-phosphosite-mapping-fixture` from the checkout
+to exercise the frozen fixture offline. The rerun guide lists the inputs,
+checksums, commands and denominators for both real-data baselines.
+[Baseline and rerun guide](https://github.com/falconsmilie/phospy/blob/main/benchmarks/uniprot_phosphosite_mapping/baseline-and-rerun-guide.md)

@@ -18,7 +18,9 @@ class DocumentedImport:
 
 
 SUPPORTED_AGGREGATES = frozenset({"phospy", "phospy.api", "phospy.api.advanced"})
-HISTORICAL_MARKDOWN_PATHS = frozenset({"docs/release-notes-1.8.0.md"})
+HISTORICAL_MARKDOWN_PATHS = frozenset(
+    {"docs/release-notes-1.8.0.md", "docs/release-notes-1.8.1.md"}
+)
 _NAV_MARKDOWN = re.compile(r":\s+([^#\s]+\.md)\s*$", re.MULTILINE)
 
 
