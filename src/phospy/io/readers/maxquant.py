@@ -295,6 +295,7 @@ class MaxQuantPhosphositeImporter:
         adapted, adapter_diagnostics, adapter_warnings = _adapt_maxquant_source(
             filtered,
             resolved=resolved,
+            flags=flags,
             gene_groups=gene_groups,
         )
         has_peptide_evidence = resolved.peptide_sequence is not None
@@ -856,6 +857,7 @@ def _adapt_maxquant_source(
     source: pd.DataFrame,
     *,
     resolved: _ResolvedMaxQuantColumns,
+    flags: pd.DataFrame,
     gene_groups: list[list[str]],
 ) -> tuple[pd.DataFrame, dict[str, object], tuple[str, ...]]:
     adapted = source.copy(deep=True)
@@ -864,7 +866,7 @@ def _adapt_maxquant_source(
     if site_table:
         gene_groups = [list(dict.fromkeys(genes)) for genes in gene_groups]
     gene_group_rows = sum(len(genes) > 1 for genes in gene_groups)
-    identities = _resolve_row_identities(source, resolved=resolved)
+    identities = _resolve_row_identities(source, resolved=resolved, flags=flags)
     protein_values = [protein for protein, _ in identities]
     site_values = [",".join(sites) for _, sites in identities]
     protein_group_column = resolved.identity.group_proteins
@@ -1042,7 +1044,7 @@ def _format_row_examples(
 
 
 def _resolve_row_identities(
-    source: pd.DataFrame, *, resolved: _ResolvedMaxQuantColumns
+    source: pd.DataFrame, *, resolved: _ResolvedMaxQuantColumns, flags: pd.DataFrame
 ) -> list[tuple[str, tuple[str, ...]]]:
     identity = resolved.identity
     columns = tuple(
@@ -1085,12 +1087,22 @@ def _resolve_row_identities(
             if len(reasons) < 5:
                 reasons.append(str(error))
     if invalid_positions:
-        raise PhosPyInputError(
+        message = (
             f"MaxQuant invalid identity in {len(invalid_positions)} retained row(s) "
             f"using columns {', '.join(map(repr, columns))}; examples: "
             f"{_format_row_examples(source, resolved.row_id, invalid_positions)}; "
             + "; ".join(reasons)
         )
+        failing_flags = flags.take(invalid_positions)
+        reverse = int(failing_flags[_MAXQUANT_REVERSE_OUTPUT_COLUMN].sum())
+        contaminant = int(failing_flags[_MAXQUANT_CONTAMINANT_OUTPUT_COLUMN].sum())
+        if reverse or contaminant:
+            message += (
+                f'. Among the failing rows, reverse_policy="flag" kept {reverse} '
+                f'and contaminant_policy="flag" kept {contaminant}, and switching '
+                'the corresponding policy to "remove" drops those rows.'
+            )
+        raise PhosPyInputError(message)
     return identities
 
 

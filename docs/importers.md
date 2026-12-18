@@ -217,7 +217,12 @@ Before validating row identity, MaxQuant applies `reverse_policy` to a set
 accession starting with `CON__`. Matching is case-sensitive and checks only
 the selected accession. The default `remove` drops matching rows. With
 `flag`, retained rows carry the corresponding boolean metadata flag and
-undergo ordinary identity validation. With `error`, a match fails the import.
+undergo ordinary identity validation. When MaxQuant lists a decoy accession
+in `Leading proteins` but omits it from `Proteins`, a retained reverse row
+fails the group-route membership check. Rows that pass the importer reach
+the dataset builder through the build request, where the builder validates
+them like any other row. Use `remove` for the corresponding policy to exclude
+those rows before building. With `error`, a match fails the import.
 
 In the diagnostics and quality report, MaxQuant's `filtering` section gives
 `reverse_flag_rows`, `reverse_prefix_rows`, `potential_contaminant_flag_rows`

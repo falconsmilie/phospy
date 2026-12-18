@@ -24,6 +24,9 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- MaxQuant identity errors now count failing rows retained by each flag policy
+  and explain how to remove them.
+
 - MaxQuant reverse and contaminant counts now identify missing flag columns and
   report when carried accession prefix matches contribute to a count.
 

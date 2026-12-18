@@ -438,24 +438,15 @@ def test_maxquant_rejects_malformed_group_pairings_with_source_rows() -> None:
                 source=FIXTURES / "phospho_sty_sites_group_invalid.txt"
             )
         )
-    message = str(caught.value)
-    for fragment in (
-        "'Proteins'",
-        "'Positions within proteins'",
-        "'Leading proteins'",
-        "id='30'",
-        "id='31'",
-        "id='32'",
-        "id='33'",
-        "id='34'",
-        "has no match",
-        "conflicting group positions",
-        "equal lengths",
-        "expected one protein accession",
-        "expected a positive one-based position",
-    ):
-        assert fragment in message
-    assert "id='35'" not in message
+    assert str(caught.value) == (
+        "MaxQuant invalid identity in 5 retained row(s) using columns 'Proteins', "
+        "'Positions within proteins', 'Leading proteins', 'Amino acid'; examples: "
+        "id='30', id='31', id='32', id='33', id='34'; selected accession 'P22222' "
+        "has no match in the protein group; selected accession 'P11111' has "
+        "conflicting group positions; protein and position lists must have equal "
+        "lengths; expected one protein accession, got ''; expected a positive "
+        "one-based position, got '0'"
+    )
 
 
 @pytest.mark.parametrize("column", ["Protein", "Position"])
@@ -1313,10 +1304,16 @@ def test_maxquant_carried_accession_policy(
     if route == "group":
         source = source.drop(columns=["Protein", "Position"])
         if policy == "flag" and name == "reverse":
-            with pytest.raises(
-                PhosPyInputError, match="has no match in the protein group"
-            ):
+            with pytest.raises(PhosPyInputError) as caught:
                 import_maxquant_site_table(source, reverse_policy=policy)
+            assert str(caught.value) == (
+                "MaxQuant invalid identity in 1 retained row(s) using columns "
+                "'Proteins', 'Positions within proteins', 'Leading proteins', "
+                "'Amino acid'; examples: id='7035'; selected accession 'REV__H3BV60' "
+                "has no match in the protein group. Among the failing rows, "
+                'reverse_policy="flag" kept 1 and contaminant_policy="flag" kept 0, '
+                'and switching the corresponding policy to "remove" drops those rows.'
+            )
             source.loc[source["id"] == row_id, "Proteins"] = "REV__H3BV60"
     kwargs = {f"{name}_policy": policy}
     if policy == "error":
@@ -1340,6 +1337,24 @@ def test_maxquant_carried_accession_policy(
         assert metadata["protein_accession"].tolist() == ["P55555"]
     else:
         assert metadata[f"maxquant_{label}"].tolist() == [True, False]
+
+
+def test_maxquant_scalar_identity_error_counts_only_failing_flagged_rows() -> None:
+    source = _site_fixture("prefix_flags")
+    source.loc[source["id"] != "7036", "Position"] = "0"
+    with pytest.raises(PhosPyInputError) as caught:
+        import_maxquant_site_table(
+            source, reverse_policy="flag", contaminant_policy="flag"
+        )
+    assert str(caught.value) == (
+        "MaxQuant invalid identity in 3 retained row(s) using columns "
+        "'Protein', 'Position', 'Amino acid'; examples: id='7035', id='7037', "
+        "id='7038'; "
+        + "; ".join(["expected a positive one-based position, got '0'"] * 3)
+        + '. Among the failing rows, reverse_policy="flag" kept 1 and '
+        'contaminant_policy="flag" kept 1, and switching the corresponding '
+        'policy to "remove" drops those rows.'
+    )
 
 
 @pytest.mark.parametrize(
