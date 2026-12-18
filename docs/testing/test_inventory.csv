@@ -10,7 +10,7 @@ tests/architecture/test_dataset_boundary.py,architecture,473,12,true,true,,,,,,[
 tests/architecture/test_dataset_builder_preprocessor_contract.py,architecture,128,3,false,false,,,,,,[auto-orchestration] 3 hit(s); indicators: private_member_access
 tests/architecture/test_deprecation_governance.py,architecture,21,1,false,false,,,,,,[auto-orchestration] 1 hit(s); indicators: private_member_access
 tests/architecture/test_differential_ownership.py,architecture,311,8,true,true,,,,,,[auto-orchestration] 1 hit(s); indicators: private_member_access
-tests/architecture/test_documentation_imports.py,architecture,104,4,false,false,,,,,,
+tests/architecture/test_documentation_imports.py,architecture,109,4,false,false,,,,,,
 tests/architecture/test_duplicate_correlation_internal_contracts.py,architecture,137,2,false,false,,,,,,
 tests/architecture/test_enrichment_capability_boundaries.py,architecture,185,4,true,true,,,,,,
 tests/architecture/test_exported_json_state_immutability.py,architecture,532,3,false,false,,,,,,[auto-orchestration] 1 hit(s); indicators: private_member_access
@@ -19,7 +19,7 @@ tests/architecture/test_kinase_activity_ownership.py,architecture,94,3,true,true
 tests/architecture/test_kinase_reference_projection_attrition.py,architecture,44,3,false,false,,,,,,[auto-orchestration] 1 hit(s); indicators: private_member_access
 tests/architecture/test_kinase_reference_scoring_ownership.py,architecture,341,10,true,true,,,,,,[auto-orchestration] 4 hit(s); indicators: private_member_access
 tests/architecture/test_kinase_result_boundary.py,architecture,327,7,false,false,,,,,,[auto-orchestration] 1 hit(s); indicators: private_member_access
-tests/architecture/test_logical_ownership_policy.py,architecture,1146,31,true,true,,,,,,[auto-orchestration] 14 hit(s); indicators: private_member_access
+tests/architecture/test_logical_ownership_policy.py,architecture,1154,32,true,true,,,,,,[auto-orchestration] 14 hit(s); indicators: private_member_access
 tests/architecture/test_nested_owner_namespaces.py,architecture,230,4,false,false,,,,,,[auto-orchestration] 5 hit(s); indicators: private_member_access
 tests/architecture/test_package_dependency_dag.py,architecture,871,16,true,true,,,,,,
 tests/architecture/test_protein_aware_boundary.py,architecture,215,7,true,true,,,,,,
@@ -63,8 +63,9 @@ tests/integration/test_kinase_scoring_contract_integration.py,integration,277,4,
 tests/integration/test_kinase_site_attrition_summary.py,integration,404,3,true,false,public API contract,keep,Loss of this file would weaken documented public API/workflow contract coverage for kinase site attrition summary and increase risk of boundary regressions.,codex-audit,,
 tests/integration/test_kinase_workflow_integration.py,integration,1245,17,true,true,public API contract,keep,Loss of this file would weaken documented public API/workflow contract coverage for kinase workflow integration and increase risk of boundary regressions.,codex-audit,,Public workflow contract coverage; treat as high-risk keep surface.
 tests/integration/test_localisation_policy_integration.py,integration,196,4,true,false,,,,,,
-tests/integration/test_maxquant_importer_dataset_integration.py,integration,77,2,true,false,,,,,,
+tests/integration/test_maxquant_importer_dataset_integration.py,integration,136,3,true,false,,,,,,
 tests/integration/test_public_examples_smoke.py,integration,85,1,true,true,public API contract,keep,Loss of this file would weaken documented public API/workflow contract coverage for public examples smoke and increase risk of boundary regressions.,codex-audit,,Public workflow contract coverage; treat as high-risk keep surface.
+tests/integration/test_public_maxquant_site_table.py,integration,357,10,true,true,,,,,,
 tests/integration/test_quantitative_meaning_output_audit.py,integration,459,7,true,false,scientific invariant,keep,"Loss of this file would remove scientific invariant protection for quantitative meaning output audit, allowing numerically plausible but scientifically invalid behavior.",codex-audit,,[auto-orchestration] 1 hit(s); indicators: private_member_access
 tests/integration/test_readme_kinase_workflow_integration.py,integration,129,2,true,false,,,,,,
 tests/integration/test_reference_bundle_builder_integration.py,integration,133,2,true,false,,,,,,
@@ -128,10 +129,10 @@ tests/release/test_release_selector_coverage.py,release,19,1,true,false,,,,,,
 tests/release/test_scientific_claims_audit.py,release,216,7,true,false,,,,,,
 tests/release/test_scientific_validation_fixtures.py,release,677,10,true,true,,,,,,
 tests/release/test_signalome_safety_regression_fixtures.py,release,177,6,true,false,,,,,,
-tests/release/test_uniprot_phosphosite_mapping_benchmark.py,release,755,21,true,true,,,,,,
-tests/release/test_uniprot_phosphosite_mapping_fixture.py,release,580,17,true,true,,,,,,
+tests/release/test_uniprot_phosphosite_mapping_benchmark.py,release,947,23,true,true,,,,,,
+tests/release/test_uniprot_phosphosite_mapping_fixture.py,release,621,19,true,true,,,,,,
 tests/unit/api/test_public_api_dataset_construction.py,api,205,5,false,false,,,,,,
-tests/unit/api/test_public_api_surface.py,api,179,5,true,true,,,,,,
+tests/unit/api/test_public_api_surface.py,api,185,5,true,true,,,,,,
 tests/unit/api/test_public_import_order.py,api,102,4,false,false,,,,,,[auto-orchestration] 1 hit(s); indicators: private_member_access
 tests/unit/api/test_validation_not_public_api.py,api,97,5,false,false,,,,,,
 tests/unit/references/test_reference_context.py,references,161,9,false,false,,,,,,
@@ -179,9 +180,9 @@ tests/unit/test_dataset_peptide_evidence_resolution.py,unit,1839,50,true,true,,,
 tests/unit/test_dataset_preprocessing_collaborators.py,unit,645,20,true,true,internal implementation detail,rewrite,Loss of this file would remove checks tied to current orchestration internals in dataset preprocessing collaborators; rewrite toward stable boundary contracts before consolidation.,codex-audit,TST-ORCH-002,Route to TST-ORCH-002 for collaborator/orchestration rewrite planning with explicit boundary-contract replacements before consolidation.
 tests/unit/test_dataset_preprocessing_subsystem.py,unit,3159,72,true,true,public API contract,keep,Loss of this file would weaken documented public API/workflow contract coverage for dataset preprocessing subsystem and increase risk of boundary regressions.,codex-audit,,
 tests/unit/test_dataset_run_provenance.py,unit,892,19,false,false,provenance/golden contract,keep,"Loss of this file would remove reproducibility/provenance golden checks for dataset run provenance, making artifact and output drift unsafe.",codex-audit,,[auto-orchestration] 3 hit(s); indicators: private_member_access
-tests/unit/test_dataset_sequence_resolution_report.py,unit,260,6,false,false,,,,,,
+tests/unit/test_dataset_sequence_resolution_report.py,unit,288,7,false,false,,,,,,
 tests/unit/test_dataset_site_sequence_deriver.py,unit,96,4,false,false,,,,,,
-tests/unit/test_dataset_site_sequence_resolution.py,unit,545,13,true,true,scientific invariant,keep,"Loss of this file would remove scientific invariant protection for dataset site sequence resolution, allowing numerically plausible but scientifically invalid behavior.",codex-audit,,[auto-orchestration] 1 hit(s); indicators: private_member_access
+tests/unit/test_dataset_site_sequence_resolution.py,unit,558,13,true,true,scientific invariant,keep,"Loss of this file would remove scientific invariant protection for dataset site sequence resolution, allowing numerically plausible but scientifically invalid behavior.",codex-audit,,[auto-orchestration] 1 hit(s); indicators: private_member_access
 tests/unit/test_dataset_site_sequence_resolution_collaborators.py,unit,86,3,true,true,,,,,,
 tests/unit/test_dataset_transformation_state_establishment.py,unit,1273,40,false,false,public API contract,keep,Loss of this file would weaken documented public API/workflow contract coverage for dataset transformation state establishment and increase risk of boundary regressions.,codex-audit,,[auto-orchestration] 4 hit(s); indicators: private_member_access
 tests/unit/test_decomposed_ownership_facades.py,unit,134,4,false,false,,,,,,
@@ -233,7 +234,7 @@ tests/unit/test_experimental_design_contract.py,unit,1135,38,false,false,,,,,,[a
 tests/unit/test_external_corrected_output_contract.py,unit,170,6,true,true,,,,,,
 tests/unit/test_fasta_sequence_repository.py,unit,125,8,false,false,public API contract,keep,Loss of this file would weaken documented public API/workflow contract coverage for fasta sequence repository and increase risk of boundary regressions.,codex-audit,,
 tests/unit/test_final_numeric_semantic_dataset_coherence.py,unit,421,9,true,true,,,,,,
-tests/unit/test_fixture_byte_policy.py,unit,121,5,true,true,,,,,,
+tests/unit/test_fixture_byte_policy.py,unit,137,5,true,true,,,,,,
 tests/unit/test_fragpipe_ptmprophet_importer.py,unit,820,24,true,true,,,,,,
 tests/unit/test_frame_ownership_policy.py,unit,3842,65,true,true,public API contract,keep,Loss of this file would weaken documented public API/workflow contract coverage for frame ownership policy and increase risk of boundary regressions.,codex-audit,,[auto-orchestration] 90 hit(s); indicators: private_member_access
 tests/unit/test_generate_test_inventory_tool.py,unit,132,1,true,true,public API contract,keep,Loss of this file would weaken protection for the testing audit inventory generator and could allow manual audit classifications to be lost during regeneration.,codex-audit,TST-AUDIT-TOOL-001,Audit tooling regression coverage; keep as part of testing-governance infrastructure.
@@ -267,7 +268,7 @@ tests/unit/test_l6_prediction_sensitivity.py,unit,202,6,false,false,,,,,,
 tests/unit/test_localisation_policy_preprocessing.py,unit,187,6,true,true,,,,,,
 tests/unit/test_log2_transformer.py,unit,206,7,true,true,,,,,,[auto-orchestration] 3 hit(s); indicators: private_member_access
 tests/unit/test_maintainer_scripts_smoke.py,unit,425,9,true,true,provenance/golden contract,keep,"Active maintainer scripts for parity fixtures, provenance goldens, and public workflow references must remain import-safe and path-stable without generation side effects on import.",codex-audit,TST-SCRIPTS-001,"Smoke coverage for protected release-maintainer scripts under scripts/active, scripts/support, and scripts/run_pyright.py."
-tests/unit/test_maxquant_phosphosite_importer.py,unit,770,21,true,true,,,,,,
+tests/unit/test_maxquant_phosphosite_importer.py,unit,1741,67,true,true,,,,,,
 tests/unit/test_missing_data_mask_hashing.py,unit,35,1,false,false,,,,,,
 tests/unit/test_missing_data_split_modules.py,unit,1188,35,true,true,scientific invariant,keep,"Loss of this file would remove scientific invariant protection for missing data split modules, allowing numerically plausible but scientifically invalid behavior.",codex-audit,,
 tests/unit/test_multiple_testing_correction.py,unit,226,10,true,true,,,,,,
@@ -295,7 +296,7 @@ tests/unit/test_preprocessing_stage_provenance_fingerprints.py,unit,392,7,false,
 tests/unit/test_preprocessing_stage_registry.py,unit,978,32,false,false,public API contract,keep,Loss of this file would weaken documented public API/workflow contract coverage for preprocessing stage registry and increase risk of boundary regressions.,codex-audit,,[auto-orchestration] 2 hit(s); indicators: private_member_access
 tests/unit/test_preprocessing_stage_results.py,unit,1641,41,false,false,public API contract,keep,Loss of this file would weaken documented public API/workflow contract coverage for preprocessing stage results and increase risk of boundary regressions.,codex-audit,,
 tests/unit/test_processing_state.py,unit,791,33,true,true,,,,,,
-tests/unit/test_processing_state_bundle_payload.py,unit,1746,47,true,true,provenance/golden contract,keep,"Loss of this file would remove reproducibility/provenance golden checks for processing state bundle payload, making artifact and output drift unsafe.",codex-audit,,[auto-orchestration] 1 hit(s); indicators: private_member_access
+tests/unit/test_processing_state_bundle_payload.py,unit,1757,47,true,true,provenance/golden contract,keep,"Loss of this file would remove reproducibility/provenance golden checks for processing state bundle payload, making artifact and output drift unsafe.",codex-audit,,[auto-orchestration] 1 hit(s); indicators: private_member_access
 tests/unit/test_processing_state_import_contract.py,unit,47,1,false,false,public API contract,keep,Loss of this file would weaken documented public API/workflow contract coverage for processing state import contract and increase risk of boundary regressions.,codex-audit,,
 tests/unit/test_protein_aware_preparation_boundary.py,unit,983,24,false,false,,,,,,[auto-orchestration] 1 hit(s); indicators: private_member_access
 tests/unit/test_protein_aware_preparation_config.py,unit,100,6,false,false,,,,,,
@@ -383,8 +384,8 @@ tests/unit/test_taxonomy.py,unit,86,3,true,true,,,,,,
 tests/unit/test_total_protein_correction_identity_mapping.py,unit,569,22,false,false,scientific invariant,keep,"Loss of this file would remove scientific invariant protection for total protein correction identity mapping, allowing numerically plausible but scientifically invalid behavior.",codex-audit,,
 tests/unit/test_transformation_provenance.py,unit,393,10,true,true,,,,,,[auto-orchestration] 2 hit(s); indicators: private_member_access
 tests/unit/test_transformer_identifiers.py,unit,276,4,false,false,,,,,,
-tests/unit/test_uniprot_phosphosite_mapping_benchmark_logic.py,unit,974,26,true,true,,,,,,
-tests/unit/test_uniprot_reference_preparation.py,unit,652,13,false,false,,,,,,
+tests/unit/test_uniprot_phosphosite_mapping_benchmark_logic.py,unit,1291,32,true,true,,,,,,
+tests/unit/test_uniprot_reference_preparation.py,unit,919,18,true,true,,,,,,
 tests/unit/test_validation_common_ownership.py,unit,13,1,false,false,,,,,,
 tests/unit/test_validation_ownership.py,unit,222,9,false,false,internal implementation detail,rewrite,Loss of this file would remove checks tied to current orchestration internals in validation ownership; rewrite toward stable boundary contracts before consolidation.,codex-audit,TST-OWN-001,[auto-orchestration] 5 hit(s); indicators: private_member_access
 tests/unit/test_validation_ownership_contracts.py,unit,108,4,false,false,,,,,,[auto-orchestration] 2 hit(s); indicators: private_member_access
