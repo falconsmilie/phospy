@@ -36,8 +36,9 @@ construct analysis-ready datasets, infer differential design, or bypass builder
 validation. MaxQuant regression fixtures use genuine site-table headers to
 exercise authoritative scalar identity, exact leading-isoform lookup in aligned
 group lists, exact-accession gene label selection from FASTA headers, the
-site-level handoff, multiplicity exclusion, and rejection of mixed summed and
-label-resolved intensity families. Caller-shaped MaxQuant fixtures cover
+site-level handoff, paired multiplicity exclusion, rejection of multiplicity-only
+reporter channels during inference, explicit reporter selection, and rejection of
+mixed prefixes and nested sample names. Caller-shaped MaxQuant fixtures cover
 explicit multi-site peptide evidence. The importer fixtures also cover targeted
 localisation, flagging, intensity-column and ambiguity cases.
 Dedicated Spectronaut and DIA-NN semantic importers are not currently

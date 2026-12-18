@@ -26,6 +26,9 @@ policy of ADR-0054 and ADR-0055. The function accepts a table or path plus
 optional source-column and intensity overrides, flag policies, localisation
 scale and source name. It selects the site-table layout, delegates to the IO
 reader, and returns `PhosphositeImportResult` with the reader's diagnostics.
+Default intensity inference requires a single prefix, unsuffixed counterparts
+for multiplicity columns, and unique sample names without whitespace-delimited
+nesting. Callers can select ambiguous families explicitly with `intensity_columns`.
 The reader, its request and its mapping class remain IO implementation details.
 
 The site-level handoff uses `PhosphositeImportResult.to_dataset_build_request`

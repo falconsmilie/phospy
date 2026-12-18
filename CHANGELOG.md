@@ -28,10 +28,11 @@ All notable changes to this project are documented here.
   column is present, and ignore empty residue and position list elements on
   the peptide route. For site-table probability strings, read localisation
   at `Position in peptide` and record the source column and parsing rule.
-- Infer per-experiment intensities from MaxQuant site tables by excluding
-  multiplicity-resolved headers and reporting the exclusion count. Tables
-  with summed and label-resolved intensity families require an explicit
-  `intensity_columns` selection.
+- MaxQuant default inference now requires explicit `intensity_columns` when
+  multiplicity columns lack unsuffixed counterparts, multiple intensity prefixes
+  occur, or sample names nest. This prevents pooled precursor intensities from
+  being selected silently on reporter-ion tables. Paired multiplicity columns
+  are excluded and counted.
 - Read MaxQuant `Phospho (STY)Sites.txt` as site-level input without peptide
   sequence columns. Each retained row carries the scalar `Protein` and
   `Position` pair or the selected leading accession's own group position.

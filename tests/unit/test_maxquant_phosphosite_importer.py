@@ -962,15 +962,19 @@ def test_maxquant_lfq_intensity_columns_are_detected_when_raw_absent() -> None:
 
 
 def test_maxquant_mixed_raw_and_lfq_detection_requires_explicit_mapping() -> None:
-    with pytest.raises(
-        PhosPyInputError,
-        match="multiple intensity columns for the same inferred sample IDs",
-    ):
+    with pytest.raises(PhosPyInputError) as error:
         MaxQuantPhosphositeImporter().run(
             MaxQuantPhosphositeImportRequest(
                 source=FIXTURES / "phospho_sty_sites_raw_and_lfq.txt"
             )
         )
+    assert str(error.value) == (
+        "MaxQuant importer inferred multiple intensity columns for the same inferred "
+        "sample IDs. Configure MaxQuantColumnMapping.intensity_columns to select one "
+        "quantitative family or provide unique sample IDs. ambiguous_sample_ids="
+        "'Control': Intensity Control, LFQ intensity Control; "
+        "'Stim': Intensity Stim, LFQ intensity Stim"
+    )
 
 
 def test_maxquant_infers_one_per_experiment_family_without_multiplicity() -> None:
@@ -990,16 +994,34 @@ def test_maxquant_infers_one_per_experiment_family_without_multiplicity() -> Non
     assert maxquant["excluded_multiplicity_columns"] == 6
 
 
-def test_maxquant_multiplicity_only_table_has_no_inferred_samples() -> None:
+def test_maxquant_multiplicity_only_table_reports_missing_counterparts() -> None:
     source = _site_fixture("label_free").drop(
         columns=["Intensity A1.1", "Intensity A1.2"]
     )
+    with pytest.raises(PhosPyInputError) as error:
+        import_maxquant_site_table(source)
+    assert str(error.value) == (
+        "MaxQuant multiplicity columns lack unsuffixed counterparts "
+        "('Intensity ': 6). Pass intensity_columns."
+    )
+    header = "Intensity A1.1___1"
+    result = import_maxquant_site_table(source, intensity_columns=[header])
+    assert result.phospho_matrix_candidate.columns.tolist() == [header]
 
-    with pytest.raises(PhosPyInputError, match="could not infer intensity columns"):
-        MaxQuantPhosphositeImporter().run(MaxQuantPhosphositeImportRequest(source))
+
+def test_maxquant_unpaired_counts_precede_duplicate_sample_ids() -> None:
+    source = _site_fixture("reporter_ion").rename(
+        columns={"Intensity Rep 1 horas": "LFQ intensity Rep 2 horas"}
+    )
+    with pytest.raises(PhosPyInputError) as error:
+        import_maxquant_site_table(source)
+    assert str(error.value) == (
+        "MaxQuant multiplicity columns lack unsuffixed counterparts "
+        "('Intensity ': 3, 'Reporter intensity corrected ': 48). Pass intensity_columns."
+    )
 
 
-def test_maxquant_detects_labels_only_with_both_same_prefix_headers() -> None:
+def test_maxquant_rejects_multiple_prefixes_before_checking_nested_names() -> None:
     source = (
         _site_fixture("labelled")
         .loc[
@@ -1017,16 +1039,63 @@ def test_maxquant_detects_labels_only_with_both_same_prefix_headers() -> None:
         ]
         .rename(columns={"Intensity A1.1": "LFQ intensity A1.1"})
     )
+    with pytest.raises(PhosPyInputError) as error:
+        import_maxquant_site_table(source)
+    assert str(error.value) == (
+        "MaxQuant matched multiple intensity prefixes "
+        "('Intensity ': 2, 'LFQ intensity ': 1). Pass intensity_columns."
+    )
+    headers = ["Intensity L", "Intensity L A1.1"]
+    result = import_maxquant_site_table(source, intensity_columns=headers)
+    assert result.phospho_matrix_candidate.columns.tolist() == headers
 
-    result = MaxQuantPhosphositeImporter().run(MaxQuantPhosphositeImportRequest(source))
-    assert result.phospho_matrix_candidate.columns.tolist() == ["L", "L A1.1", "A1.1"]
 
-    source = source.rename(columns={"LFQ intensity A1.1": "Intensity A1.1"})
-    with pytest.raises(
-        PhosPyInputError,
-        match="summed per-experiment: 1, label-total: 1, label-by-experiment: 1",
-    ):
-        MaxQuantPhosphositeImporter().run(MaxQuantPhosphositeImportRequest(source))
+@pytest.mark.parametrize("fixture", ["label_totals", "experiment_totals"])
+def test_maxquant_detects_nesting_with_either_total(fixture: str) -> None:
+    source = _site_fixture(fixture)
+    with pytest.raises(PhosPyInputError, match="nested: 4, non-nested: 2"):
+        import_maxquant_site_table(source)
+    headers = ["Intensity L A", "Intensity H B"]
+    result = import_maxquant_site_table(source, intensity_columns=headers)
+    assert result.phospho_matrix_candidate.columns.tolist() == headers
+
+
+@pytest.mark.parametrize("short_name", ["Control", "Control 2", "2 horas", "horas"])
+def test_maxquant_checks_every_whitespace_boundary(short_name: str) -> None:
+    source = (
+        _site_fixture("experiment_totals")
+        .rename(
+            columns={
+                "Intensity A": "Intensity " + short_name,
+                "Intensity B": "Intensity Control 2 horas",
+            }
+        )
+        .drop(
+            columns=["Intensity L A", "Intensity H A", "Intensity L B", "Intensity H B"]
+        )
+    )
+    with pytest.raises(PhosPyInputError, match="nested: 1, non-nested: 1"):
+        import_maxquant_site_table(source)
+    headers = ["Intensity " + short_name, "Intensity Control 2 horas"]
+    result = import_maxquant_site_table(source, intensity_columns=headers)
+    assert result.phospho_matrix_candidate.columns.tolist() == headers
+
+
+def test_maxquant_infers_complete_experiment_names_with_spaces() -> None:
+    source = _site_fixture("reporter_ion").filter(regex="^(?!Reporter )")
+    result = import_maxquant_site_table(source)
+    assert result.phospho_matrix_candidate.columns.tolist() == [
+        f"Rep {i} horas" for i in range(1, 5)
+    ]
+
+
+def test_maxquant_no_matching_prefix_requests_public_override() -> None:
+    source = _site_fixture("label_free").filter(regex="^(?!Intensity )")
+    with pytest.raises(PhosPyInputError) as error:
+        import_maxquant_site_table(source)
+    assert str(error.value) == (
+        "MaxQuant importer could not infer intensity columns. Pass intensity_columns."
+    )
 
 
 def test_maxquant_localisation_probability_strings_become_threshold_ready_numeric() -> (

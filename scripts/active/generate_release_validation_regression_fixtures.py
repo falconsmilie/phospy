@@ -1200,6 +1200,9 @@ def _importer_fixture_index() -> dict[str, object]:
         "tests/fixtures/maxquant/phospho_sty_sites_lfq_only.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_label_free.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_labelled.txt",
+        "tests/fixtures/maxquant/phospho_sty_sites_reporter_ion.txt",
+        "tests/fixtures/maxquant/phospho_sty_sites_label_totals.txt",
+        "tests/fixtures/maxquant/phospho_sty_sites_experiment_totals.txt",
         "tests/fixtures/maxquant/phospho_sty_sites_multisite.txt",
         "tests/fixtures/maxquant/peptide_scalar_headers_single.txt",
         "tests/fixtures/maxquant/peptide_scalar_headers_peptide_sequence.txt",
@@ -1236,7 +1239,8 @@ def _importer_fixture_index() -> dict[str, object]:
                 "raw/LFQ intensity ambiguity",
                 "LFQ-only intensity detection",
                 "per-experiment intensity inference with multiplicity columns excluded",
-                "summed and label-resolved intensity ambiguity",
+                "nested intensity names with label or experiment totals",
+                "reporter multiplicity columns without unsuffixed counterparts",
                 "protein group and gene symbol diagnostics",
                 "exact FASTA accession matching and unconfirmed gene labels",
                 "localisation probability normalization",
@@ -1285,7 +1289,8 @@ def generate_importer_edge_case_manifest(
             "The MaxQuant label_free, labelled, and peptide_probabilities "
             "tables use MaxQuant 2.6.7.0 site-table header patterns from "
             "PXD063667 with synthetic rows. The gene-header tables use synthetic "
-            "rows shaped after PXD063667 to cover gene label selection and fallback."
+            "rows shaped after PXD063667 to cover gene label selection and fallback. "
+            "The reporter_ion table uses PXD066687 header patterns with synthetic intensities."
         ),
         extra_fields={
             "evidence_category": "regression",

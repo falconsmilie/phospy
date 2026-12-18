@@ -45,11 +45,27 @@ def test_public_maxquant_defaults_reject_summed_and_label_resolved_families() ->
         )
 
     assert str(error.value) == (
-        "MaxQuant importer found ambiguous intensity column families "
-        "(summed per-experiment: 2, label-total: 3, label-by-experiment: 6). "
-        "Excluded multiplicity-resolved columns (18). "
-        "Pass intensity_columns to select one family explicitly."
+        "MaxQuant sample names nest at whitespace boundaries "
+        "(nested: 6, non-nested: 5). MaxQuant also uses this pattern for label totals "
+        "and label-resolved columns. Pass intensity_columns."
     )
+
+
+def test_reporter_ion_site_table_requires_explicit_channels() -> None:
+    path = FIXTURES / "maxquant" / "phospho_sty_sites_reporter_ion.txt"
+    with pytest.raises(PhosPyInputError) as error:
+        import_maxquant_site_table(path)
+    assert str(error.value) == (
+        "MaxQuant multiplicity columns lack unsuffixed counterparts "
+        "('Reporter intensity corrected ': 48). Pass intensity_columns."
+    )
+
+    source = pd.read_csv(path, sep="\t")
+    headers = [header for header in source if header.startswith("Reporter ")]
+    result = import_maxquant_site_table(path, intensity_columns=headers)
+    matrix = result.phospho_matrix_candidate
+    assert matrix.columns.tolist() == headers
+    assert matrix.to_numpy().tolist() == source[headers].to_numpy().tolist()
 
 
 @pytest.mark.parametrize(

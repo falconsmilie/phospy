@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import re
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from os import PathLike
@@ -358,9 +359,9 @@ def import_maxquant_site_table(
 ) -> PhosphositeImportResult:
     """Import a MaxQuant phosphosite table for the site-level dataset builder.
 
-    Standard MaxQuant headers are inferred. Default sample inference excludes
-    multiplicity-resolved columns and rejects mixed summed and label-resolved
-    families. Override source headers by role,
+    Standard MaxQuant headers are inferred. Default sample inference requires one unambiguous
+    intensity family. Pass explicit intensity columns for reporter-ion tables.
+    Override source headers by role,
     for example with ``{"protein_accession": "Protein", "site_position":
     "Position"}``. Pass intensity headers as a sequence or as a mapping from
     headers to PhosPy sample IDs. The result carries site candidates and the
@@ -1346,16 +1347,36 @@ def _resolve_intensity_columns(
     *,
     intensity_column_prefixes: Sequence[str],
 ) -> tuple[dict[str, str], int]:
-    excluded: list[str] = []
+    excluded = 0
+    families: Counter[str] = Counter()
     if value is None:
-        intensity_column_prefixes = normalise_intensity_column_prefixes(
+        prefixes = normalise_intensity_column_prefixes(
             intensity_column_prefixes, request_label="maxquant"
         )
-        excluded = _check_inferred_intensity_families(
-            source.columns, intensity_column_prefixes
-        )
-        if excluded:
-            source = pd.DataFrame(columns=source.columns.drop(excluded))
+        candidates: list[str] = []
+        unpaired: Counter[str] = Counter()
+        for column in source.columns.astype(str):
+            prefix = next((p for p in prefixes if column.startswith(p)), None)
+            if prefix is None:
+                continue
+            suffix = _MULTIPLICITY_SUFFIX.search(column)
+            if suffix is None:
+                candidates.append(column)
+                families[prefix] += 1
+            elif column[: suffix.start()] in source.columns:
+                excluded += 1
+            else:
+                unpaired[prefix] += 1
+        if unpaired:
+            raise PhosPyInputError(
+                "MaxQuant multiplicity columns lack unsuffixed counterparts "
+                f"({_format_prefix_counts(unpaired)}). Pass intensity_columns."
+            )
+        if not candidates:
+            raise PhosPyInputError(
+                "MaxQuant importer could not infer intensity columns. Pass intensity_columns."
+            )
+        source = pd.DataFrame(columns=pd.Index(candidates))
     mapping = resolve_intensity_columns(
         source,
         value,
@@ -1365,56 +1386,35 @@ def _resolve_intensity_columns(
         mapping_class_name="MaxQuantColumnMapping",
         reject_duplicate_inferred_sample_ids=True,
     )
-    return mapping, len(excluded)
+    if value is None:
+        if len(families) > 1:
+            raise PhosPyInputError(
+                "MaxQuant matched multiple intensity prefixes "
+                f"({_format_prefix_counts(families)}). Pass intensity_columns."
+            )
+        _check_nested_sample_names(set(mapping.values()))
+    return mapping, excluded
 
 
-def _check_inferred_intensity_families(
-    columns: pd.Index,
-    prefixes: Sequence[str],
-) -> list[str]:
-    suffixes_by_prefix: dict[str, set[str]] = {prefix: set() for prefix in prefixes}
-    excluded: list[str] = []
-    for column in columns.astype(str).tolist():
-        prefix = next(
-            (prefix for prefix in prefixes if column.startswith(prefix)), None
+def _format_prefix_counts(counts: Counter[str]) -> str:
+    return ", ".join(f"{prefix!r}: {count}" for prefix, count in counts.items())
+
+
+def _check_nested_sample_names(names: set[str]) -> None:
+    nested = sum(
+        any(
+            name[: boundary.start()] in names or name[boundary.end() :] in names
+            for boundary in re.finditer(r"\s+", name)
         )
-        if prefix is None:
-            continue
-        if _MULTIPLICITY_SUFFIX.search(column):
-            excluded.append(column)
-        else:
-            suffixes_by_prefix[prefix].add(column[len(prefix) :])
-
-    label_totals = 0
-    label_by_experiment = 0
-    summed = 0
-    for suffixes in suffixes_by_prefix.values():
-        totals: set[str] = set()
-        by_experiment: set[str] = set()
-        for suffix in suffixes:
-            # Experiment names can contain spaces.
-            for space in re.finditer(" ", suffix):
-                label, experiment = suffix[: space.start()], suffix[space.end() :]
-                if label in suffixes and experiment in suffixes:
-                    totals.add(label)
-                    by_experiment.add(suffix)
-        label_totals += len(totals - by_experiment)
-        label_by_experiment += len(by_experiment)
-        summed += len(suffixes - totals - by_experiment)
-
-    if label_by_experiment:
-        excluded_detail = (
-            f" Excluded multiplicity-resolved columns ({len(excluded)})."
-            if excluded
-            else ""
-        )
+        for name in names
+    )
+    if nested:
         raise PhosPyInputError(
-            "MaxQuant importer found ambiguous intensity column families "
-            f"(summed per-experiment: {summed}, label-total: {label_totals}, "
-            f"label-by-experiment: {label_by_experiment}).{excluded_detail} "
-            "Pass intensity_columns to select one family explicitly."
+            "MaxQuant sample names nest at whitespace boundaries "
+            f"(nested: {nested}, non-nested: {len(names) - nested}). "
+            "MaxQuant also uses this pattern for label totals and label-resolved "
+            "columns. Pass intensity_columns."
         )
-    return excluded
 
 
 def _resolve_quantification_depth_kind(

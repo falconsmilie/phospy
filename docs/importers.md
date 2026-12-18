@@ -160,21 +160,24 @@ result = import_maxquant_site_table(
 
 ### Sample Intensity Inference
 
-The reader infers samples from headers with the prefixes `Intensity `,
-`LFQ intensity `, or `Reporter intensity corrected `. It uses the suffix as
-the sample ID and ignores the bare `Intensity` total. It excludes
-multiplicity-resolved headers ending in `___` followed by digits. Read
-`excluded_multiplicity_columns` under `result.diagnostics["maxquant"]` or
-`result.quality_report.format_specific["maxquant"]` for the exclusion count.
-If no sample columns remain, the reader reports an input error.
+Default inference requires one per-sample intensity family. For example,
+`Intensity Rep 1 horas` yields the sample ID `Rep 1 horas`. The reader
+ignores the bare `Intensity` total. It excludes a header ending in `___` and
+digits only when its unsuffixed counterpart exists. The exclusion count is
+available as `excluded_multiplicity_columns` in `result.diagnostics["maxquant"]`
+and `result.quality_report.format_specific["maxquant"]`.
 
-The reader recognises `Intensity L A1.1` as label by experiment when both
-`Intensity L` and `Intensity A1.1` are present. It classifies `Intensity L`
-as a label total. This check uses headers with the same prefix. When summed
-and label-resolved families are present, one input error reports their column
-counts. Raw and LFQ columns for the same sample still raise a duplicate
-sample-ID error. Pass `intensity_columns` to choose headers explicitly,
-including label and multiplicity columns.
+For reporter-ion site tables, pass the desired channels in `intensity_columns`.
+When reporter channels exist only in multiplicity-resolved form, inference
+reports the missing counterparts even if pooled precursor intensities are
+available. Raw and LFQ columns for the same sample raise a duplicate sample-ID
+error. Distinct sample IDs under different prefixes also require explicit selection.
+
+Within one prefix, inference rejects a sample name that matches the leading
+or trailing part of another name at a whitespace boundary. MaxQuant uses this
+pattern for label totals and label-resolved columns. Label-free experiment
+names such as `Control` and `Control 2` also trigger this check. Pass
+`intensity_columns` to select the intended headers in either case.
 
 ### Site-Table Identity and Localisation
 

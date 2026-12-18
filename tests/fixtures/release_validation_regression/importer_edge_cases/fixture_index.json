@@ -48,6 +48,18 @@
       "sha256": "b7d4c2c57e14da8883c9d6e68eecfc13b9c65d9b763265671190bc6a06e8dd83"
     },
     {
+      "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_reporter_ion.txt",
+      "sha256": "c6f4ad0a5ce5dba9928aacf67375686d5be80f96fb171965d1e83593f349525d"
+    },
+    {
+      "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_label_totals.txt",
+      "sha256": "5d76589e08df5c7170c9475f5e0c3b9d147dc7c7ea890c9adbdac0176ecb6f4b"
+    },
+    {
+      "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_experiment_totals.txt",
+      "sha256": "9bd0477411e462781f7cade9bef63600cf4d461ef05cabdfbe0d016e9c4012f1"
+    },
+    {
       "relative_path": "tests/fixtures/maxquant/phospho_sty_sites_multisite.txt",
       "sha256": "0d3bc433ed98e50a0831445d64d50f0232c7106e27a49c8df516f40ad17672bc"
     },
@@ -102,7 +114,8 @@
       "raw/LFQ intensity ambiguity",
       "LFQ-only intensity detection",
       "per-experiment intensity inference with multiplicity columns excluded",
-      "summed and label-resolved intensity ambiguity",
+      "nested intensity names with label or experiment totals",
+      "reporter multiplicity columns without unsuffixed counterparts",
       "protein group and gene symbol diagnostics",
       "exact FASTA accession matching and unconfirmed gene labels",
       "localisation probability normalization"
