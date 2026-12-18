@@ -1299,6 +1299,9 @@ def _augment_quality_report(
         "filtering": dict(filter_diagnostics),
         "adaptation": dict(adapter_diagnostics),
     }
+    accession_column = (
+        resolved.identity.leading_proteins or resolved.identity.protein_accession
+    )
     return replace(
         mapped_report,
         rows_read=_diagnostic_int(filter_diagnostics, "input_row_count"),
@@ -1309,19 +1312,18 @@ def _augment_quality_report(
             source_column=resolved.localisation_confidence,
         ),
         flagged_rows=ImporterFlaggedRowSummary(
-            contaminant=ImporterQualityCount(
-                status=IMPORTER_QUALITY_STATUS_REPORTED,
-                count=_diagnostic_int(
-                    filter_diagnostics,
-                    "potential_contaminant_rows",
-                ),
-                source_column=resolved.potential_contaminant,
+            contaminant=_maxquant_flag_quality_count(
+                filter_diagnostics,
+                flag="potential_contaminant",
+                flag_column=resolved.potential_contaminant,
+                accession_column=accession_column,
                 policy=contaminant_policy,
             ),
-            reverse=ImporterQualityCount(
-                status=IMPORTER_QUALITY_STATUS_REPORTED,
-                count=_diagnostic_int(filter_diagnostics, "reverse_rows"),
-                source_column=resolved.reverse,
+            reverse=_maxquant_flag_quality_count(
+                filter_diagnostics,
+                flag="reverse",
+                flag_column=resolved.reverse,
+                accession_column=accession_column,
                 policy=reverse_policy,
             ),
             decoy=ImporterQualityCount(
@@ -1331,6 +1333,32 @@ def _augment_quality_report(
         ),
         format_specific=format_specific,
         warnings=warnings,
+    )
+
+
+def _maxquant_flag_quality_count(
+    diagnostics: dict[str, object],
+    *,
+    flag: str,
+    flag_column: str | None,
+    accession_column: str,
+    policy: str,
+) -> ImporterQualityCount:
+    label = flag.replace("_", " ")
+    reason = None
+    if flag_column is None:
+        reason = (
+            f"MaxQuant {label} column was not found. "
+            "Count derived from carried accession prefixes"
+        )
+    elif _diagnostic_int(diagnostics, f"{flag}_prefix_rows"):
+        reason = f"{label} count includes carried accession prefix matches"
+    return ImporterQualityCount(
+        status=IMPORTER_QUALITY_STATUS_REPORTED,
+        count=_diagnostic_int(diagnostics, f"{flag}_rows"),
+        source_column=flag_column or accession_column,
+        policy=policy,
+        reason=reason,
     )
 
 

@@ -1342,6 +1342,56 @@ def test_maxquant_carried_accession_policy(
         assert metadata[f"maxquant_{label}"].tolist() == [True, False]
 
 
+@pytest.mark.parametrize(
+    "accession_column", ["Protein", "Leading proteins", "Proteins"]
+)
+@pytest.mark.parametrize(
+    "has_flags", [True, False], ids=["flag-columns", "no-flag-columns"]
+)
+@pytest.mark.parametrize("has_prefixes", [True, False], ids=["prefixes", "no-prefixes"])
+def test_maxquant_flagged_rows_report_sources(
+    accession_column: str, has_flags: bool, has_prefixes: bool
+) -> None:
+    source = _site_fixture("prefix_flags")
+    if accession_column == "Proteins":
+        source["Proteins"] = source["Protein"]
+        source["Positions within proteins"] = source["Position"]
+        source = source.drop(columns=["Leading proteins"])
+    if accession_column != "Protein":
+        source = source.drop(columns=["Protein", "Position"])
+    if not has_prefixes:
+        source = source.loc[source["id"].isin(["7037", "7038"])].copy()
+        source.loc[source["id"] == "7037", "Reverse"] = "+"
+    if not has_flags:
+        source = source.drop(columns=["Reverse", "Potential contaminant"])
+
+    flags = import_maxquant_site_table(source).quality_report.flagged_rows
+    for metric, column, count in (
+        (flags.reverse, "Reverse", int(has_prefixes or has_flags)),
+        (
+            flags.contaminant,
+            "Potential contaminant",
+            int(has_prefixes) + int(has_flags),
+        ),
+    ):
+        assert metric.status == IMPORTER_QUALITY_STATUS_REPORTED
+        assert metric.policy == "remove"
+        assert metric.count == count
+        assert metric.source_column == (column if has_flags else accession_column)
+        if not has_flags:
+            assert metric.reason == (
+                f"MaxQuant {column.lower()} column was not found. "
+                "Count derived from carried accession prefixes"
+            )
+        elif has_prefixes:
+            assert (
+                metric.reason
+                == f"{column.lower()} count includes carried accession prefix matches"
+            )
+        else:
+            assert metric.reason is None
+
+
 def test_maxquant_absent_flag_columns_use_only_exact_carried_prefixes() -> None:
     source = _site_fixture("prefix_flags").drop(
         columns=["Reverse", "Potential contaminant"]

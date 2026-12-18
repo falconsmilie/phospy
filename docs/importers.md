@@ -84,7 +84,12 @@ Useful fields include:
 - `localisation_confidence`: the localisation source column, output column,
   scale, missing count, and invalid count when a localisation field is mapped.
 - `flagged_rows`: contaminant, reverse, and decoy counts when that format
-  supports them.
+  supports them. For MaxQuant, `source_column` names the flag column when present.
+  If carried accession prefixes contribute additional rows, `reason` says so.
+  When the flag column is missing, `reason` identifies it and `source_column`
+  names the accession column used for prefix matching, even for a count of zero.
+  On group tables this is the resolved leading-proteins column when available,
+  otherwise the group accession column.
 - `duplicate_keys`: duplicate mapped `site_key`, `display_id`, and
   gene/site candidate counts when those fields are available.
 - `format_specific`: adapter details such as resolved source columns,

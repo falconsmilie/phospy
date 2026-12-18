@@ -24,6 +24,9 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- MaxQuant reverse and contaminant counts now identify missing flag columns and
+  report when carried accession prefix matches contribute to a count.
+
 - MaxQuant applies reverse and contaminant policies to carried accessions with
   the exact prefixes `REV__` and `CON__` even when their flags are unset.
   Import diagnostics and the quality report count flag and prefix matches separately.
